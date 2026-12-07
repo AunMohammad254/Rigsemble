@@ -49,11 +49,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Timeout(60)
 class OrderServiceTest {
 
-    /** Scripted gateway that records every call. Idempotent per order number, like a real one must be. */
+    /** Scripted gateway that records every call and follows the PaymentGateway contract for charged order numbers. */
     static final class FakeGateway implements PaymentGateway {
         final List<String> calls = new CopyOnWriteArrayList<>();
         final List<Long> amounts = new CopyOnWriteArrayList<>();
+        /** One entry per real charge. */
         final List<String> charged = new CopyOnWriteArrayList<>();
+        private final java.util.Map<String, Long> approvedAmounts = new java.util.HashMap<>();
         volatile PaymentResult next = PaymentResult.APPROVED;
         volatile RuntimeException toThrow;
         volatile Error errorToThrow;
@@ -70,13 +72,20 @@ class OrderServiceTest {
             if (toThrow != null) {
                 throw toThrow;
             }
-            if (charged.contains(orderNumber)) {
-                return PaymentResult.APPROVED;
+            synchronized (this) {
+                Long already = approvedAmounts.get(orderNumber);
+                if (already != null) {
+                    if (already == amountPkr) {
+                        return PaymentResult.APPROVED;
+                    }
+                    throw new IllegalStateException("Already charged a different amount");
+                }
+                if (next == PaymentResult.APPROVED) {
+                    approvedAmounts.put(orderNumber, amountPkr);
+                    charged.add(orderNumber);
+                }
+                return next;
             }
-            if (next == PaymentResult.APPROVED) {
-                charged.add(orderNumber);
-            }
-            return next;
         }
     }
 
@@ -100,6 +109,12 @@ class OrderServiceTest {
         }
     }
 
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        jul.removeHandler(handler);
+        jul.setUseParentHandlers(true);
+    }
+
     @TempDir
     Path dir;
 
@@ -109,9 +124,20 @@ class OrderServiceTest {
     OrderRepository repo;
     OrderService service;
     Cart cart;
+    final List<java.util.logging.LogRecord> logged = new CopyOnWriteArrayList<>();
+    java.util.logging.Logger jul;
+    java.util.logging.Handler handler;
 
     @BeforeEach
     void setUp() {
+        jul = java.util.logging.Logger.getLogger("com.rigsemble.checkout.OrderService");
+        jul.setUseParentHandlers(false);
+        handler = new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord r) { logged.add(r); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        };
+        jul.addHandler(handler);
         db = Database.open(dir.resolve("rigsemble.db"));
         repo = new OrderRepository(db);
         service = new OrderService(repo, gateway, sender);
@@ -379,21 +405,163 @@ class OrderServiceTest {
     @Test
     void twoThreadsPayingTheSameOrderChargeItOnce() throws Exception {
         Order o = submitted();
-        gateway.beforeAnswer = () -> sleep(150);
-        List<Order> results = runTwice(() -> service.pay(o.id()));
+        CountDownLatch inGateway = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        gateway.beforeAnswer = () -> {
+            inGateway.countDown();
+            await(release);
+        };
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Order> first = pool.submit(() -> service.pay(o.id()));
+            assertTrue(inGateway.await(10, TimeUnit.SECONDS));
+            Thread[] second = new Thread[1];
+            Future<Order> secondResult = pool.submit(() -> {
+                second[0] = Thread.currentThread();
+                return service.pay(o.id());
+            });
+            waitUntil(() -> (second[0] != null && second[0].getState() == Thread.State.BLOCKED) || gateway.calls.size() > 1);
+            release.countDown();
+            assertEquals(OrderStatus.PAID, first.get(10, TimeUnit.SECONDS).status());
+            assertEquals(OrderStatus.PAID, secondResult.get(10, TimeUnit.SECONDS).status());
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
         assertEquals(1, gateway.calls.size());
         assertEquals(1, gateway.charged.size());
-        results.forEach(r -> assertEquals(OrderStatus.PAID, r.status()));
     }
 
     @Test
     void twoThreadsEmailingTheSameOrderSendOnce() throws Exception {
         Order o = submitted();
         service.pay(o.id());
-        sender.beforeSend = () -> sleep(150);
-        List<Order> results = runTwice(() -> service.sendEmail(o.id()));
+        CountDownLatch inSend = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger entered = new AtomicInteger();
+        sender.beforeSend = () -> {
+            entered.incrementAndGet();
+            inSend.countDown();
+            await(release);
+        };
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Order> first = pool.submit(() -> service.sendEmail(o.id()));
+            assertTrue(inSend.await(10, TimeUnit.SECONDS));
+            Thread[] second = new Thread[1];
+            Future<Order> secondResult = pool.submit(() -> {
+                second[0] = Thread.currentThread();
+                return service.sendEmail(o.id());
+            });
+            waitUntil(() -> (second[0] != null && second[0].getState() == Thread.State.BLOCKED) || entered.get() > 1);
+            release.countDown();
+            assertEquals(EmailStatus.SENT, first.get(10, TimeUnit.SECONDS).emailStatus());
+            assertEquals(EmailStatus.SENT, secondResult.get(10, TimeUnit.SECONDS).emailStatus());
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
         assertEquals(1, sender.sent.size());
-        results.forEach(r -> assertEquals(EmailStatus.SENT, r.emailStatus()));
+    }
+
+    @Test
+    void submitDuringPaymentWaitsAndThenRefusesThePaidOrder() throws Exception {
+        Order o = submitted();
+        CountDownLatch inGateway = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        gateway.beforeAnswer = () -> {
+            inGateway.countDown();
+            await(release);
+        };
+        CheckoutDetails other = details("Someone Else");
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Order> pay = pool.submit(() -> service.pay(o.id()));
+            assertTrue(inGateway.await(10, TimeUnit.SECONDS));
+            Thread[] submitter = new Thread[1];
+            AtomicBoolean submitDone = new AtomicBoolean();
+            Future<Order> submit = pool.submit(() -> {
+                submitter[0] = Thread.currentThread();
+                try {
+                    return service.submit(OptionalLong.of(o.id()), cart, other);
+                } finally {
+                    submitDone.set(true);
+                }
+            });
+            waitUntil(() -> (submitter[0] != null && submitter[0].getState() == Thread.State.BLOCKED) || submitDone.get());
+            release.countDown();
+            assertEquals(OrderStatus.PAID, pay.get(10, TimeUnit.SECONDS).status());
+            java.util.concurrent.ExecutionException e =
+                    assertThrows(java.util.concurrent.ExecutionException.class, () -> submit.get(10, TimeUnit.SECONDS));
+            assertTrue(e.getCause() instanceof IllegalStateException);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+        assertEquals("Ali", stored(o.id()).details().fullName());
+        assertEquals(OrderStatus.PAID, stored(o.id()).status());
+        assertEquals(1, gateway.charged.size());
+    }
+
+    @Test
+    void approvalWithFailedSaveThenChangedTotalIsNotPaidUntilTheChargedTotalIsRestored() throws Exception {
+        Order o = submitted();
+        long charged = o.totalPkr();
+        Connection[] locker = new Connection[1];
+        AtomicInteger calls = new AtomicInteger();
+        gateway.beforeAnswer = () -> {
+            if (calls.getAndIncrement() == 0) {
+                try {
+                    locker[0] = DriverManager.getConnection("jdbc:sqlite:" + dir.resolve("rigsemble.db"));
+                    try (Statement s = locker[0].createStatement()) {
+                        s.execute("BEGIN IMMEDIATE");
+                    }
+                } catch (SQLException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        };
+        try {
+            assertThrows(StorageException.class, () -> service.pay(o.id()));
+        } finally {
+            locker[0].close();
+        }
+        assertEquals(1, gateway.charged.size());
+
+        cart.setQuantity(cart.lines().get(0).id(), 2);
+        Order changed = service.submit(OptionalLong.of(o.id()), cart, details("Ali"));
+        assertTrue(changed.totalPkr() != charged);
+        assertEquals(OrderStatus.AWAITING_PAYMENT, service.pay(o.id()).status());
+        assertEquals(OrderStatus.AWAITING_PAYMENT, stored(o.id()).status());
+        assertEquals(1, gateway.charged.size());
+
+        cart.setQuantity(cart.lines().get(0).id(), 1);
+        service.submit(OptionalLong.of(o.id()), cart, details("Ali"));
+        assertEquals(OrderStatus.PAID, service.pay(o.id()).status());
+        assertEquals(charged, stored(o.id()).totalPkr());
+        assertEquals(1, gateway.charged.size());
+    }
+
+    @Test
+    void gatewayFailuresAreLoggedWithoutDetails() {
+        Order o = submitted();
+        gateway.toThrow = new IllegalStateException("secret@example.com 0300 1234567");
+        service.pay(o.id());
+        service.pay(o.id());
+        gateway.toThrow = null;
+        service.pay(o.id());
+        sender.failure = new IOException("a@example.com unreachable");
+        service.sendEmail(o.id());
+        assertEquals(3, logged.size());
+        for (java.util.logging.LogRecord r : logged) {
+            assertEquals(java.util.logging.Level.WARNING, r.getLevel());
+            String text = new java.util.logging.SimpleFormatter().formatMessage(r);
+            assertTrue(text.contains(o.number()), text);
+            assertTrue(!text.contains("example.com") && !text.contains("0300"), text);
+            assertEquals(null, r.getThrown());
+        }
+        assertTrue(new java.util.logging.SimpleFormatter().formatMessage(logged.get(0)).contains("IllegalStateException"));
+        assertTrue(new java.util.logging.SimpleFormatter().formatMessage(logged.get(2)).contains("IOException"));
     }
 
     @Test
@@ -495,33 +663,18 @@ class OrderServiceTest {
         assertSame(OrderStatus.PAID, real.pay(o.id()).status());
     }
 
-    private <T> List<T> runTwice(Callable<T> job) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(2);
+    private static void await(CountDownLatch latch) {
         try {
-            CountDownLatch start = new CountDownLatch(1);
-            List<Future<T>> futures = new ArrayList<>();
-            for (int i = 0; i < 2; i++) {
-                futures.add(pool.submit(() -> {
-                    start.await();
-                    return job.call();
-                }));
-            }
-            start.countDown();
-            List<T> out = new ArrayList<>();
-            for (Future<T> f : futures) {
-                out.add(f.get(20, TimeUnit.SECONDS));
-            }
-            return out;
-        } finally {
-            pool.shutdownNow();
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
-    private static void sleep(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+    private static void waitUntil(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!condition.getAsBoolean() && System.nanoTime() < end) {
+            Thread.sleep(5);
         }
     }
 }

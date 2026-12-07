@@ -2,18 +2,20 @@ package com.rigsemble.payment;
 
 import java.time.Duration;
 import java.util.Objects;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * A test gateway: no money moves. It answers with the result the tester chose, after a short delay, and keeps
- * that result until it is changed. Once it approves an order number it approves it again on every later call.
- * Thread-safe.
+ * that result until it is changed. It remembers the amount of every approval: the same order number and amount
+ * is approved again without a new charge, and the same number with another amount throws. Thread-safe.
  */
 public final class MockPaymentGateway implements PaymentGateway {
 
     private final Duration delay;
-    private final Set<String> approved = ConcurrentHashMap.newKeySet();
+    /** Order number to the amount charged. All access holds {@code lock}, which is never held during the delay. */
+    private final Map<String, Long> approved = new HashMap<>();
+    private final Object lock = new Object();
     private volatile PaymentResult nextResult = PaymentResult.APPROVED;
 
     public MockPaymentGateway(Duration delay) {
@@ -40,13 +42,19 @@ public final class MockPaymentGateway implements PaymentGateway {
                 return PaymentResult.UNAVAILABLE;
             }
         }
-        if (approved.contains(orderNumber)) {
-            return PaymentResult.APPROVED;
+        synchronized (lock) {
+            Long charged = approved.get(orderNumber);
+            if (charged != null) {
+                if (charged == amountPkr) {
+                    return PaymentResult.APPROVED;
+                }
+                throw new IllegalStateException("Order " + orderNumber + " was already charged a different amount");
+            }
+            PaymentResult result = nextResult;
+            if (result == PaymentResult.APPROVED) {
+                approved.put(orderNumber, amountPkr);
+            }
+            return result;
         }
-        PaymentResult result = nextResult;
-        if (result == PaymentResult.APPROVED) {
-            approved.add(orderNumber);
-        }
-        return result;
     }
 }

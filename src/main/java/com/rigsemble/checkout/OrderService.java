@@ -20,9 +20,16 @@ import java.util.OptionalLong;
 
 /**
  * Takes an order from checkout through payment to the confirmation email. Blocking, so never call it on the
- * JavaFX thread. An order is never charged twice, never marked paid without an approval, and never emailed twice.
+ * JavaFX thread.
+ *
+ * <p>Within one running app, an order is charged once and is marked paid only when the gateway approved the
+ * amount stored on it. That relies on the gateway following the {@link PaymentGateway} contract (the order number
+ * and amount act as an idempotency key). Email is sent once per order, except that an email whose SENT status
+ * could not be saved may be sent again later.
  */
 public final class OrderService {
+
+    private static final System.Logger LOG = System.getLogger(OrderService.class.getName());
 
     /** Guards submit and pay. Held while the gateway answers, never while an email is sent. */
     private final Object payLock = new Object();
@@ -89,6 +96,8 @@ public final class OrderService {
             try {
                 result = gateway.pay(order.number(), order.totalPkr());
             } catch (RuntimeException e) {
+                LOG.log(System.Logger.Level.WARNING, "Payment gateway failed for order {0}: {1}",
+                        order.number(), e.getClass().getName());
                 result = null;
             }
             OrderStatus next = switch (result == null ? PaymentResult.UNAVAILABLE : result) {
@@ -125,6 +134,8 @@ public final class OrderService {
             try {
                 result = sender.send(order);
             } catch (IOException | RuntimeException e) {
+                LOG.log(System.Logger.Level.WARNING, "Email sender failed for order {0}: {1}",
+                        order.number(), e.getClass().getName());
                 result = EmailStatus.FAILED;
             }
             if (result != EmailStatus.SENT && result != EmailStatus.SAVED_TO_OUTBOX) {
