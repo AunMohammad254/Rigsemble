@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="nocturne-styles.css">
+
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>body{margin:0;background:#0f1019}a{color:var(--color-accent)}a:hover{color:var(--color-accent-300)}.dv-turn{padding:40px 44px 32px;scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:var(--color-accent);color:var(--color-bg);border-radius:4px;text-decoration:none}.dv-tname{font:500 14px/1.2 var(--font-body);color:var(--color-text)}.dv-opts{display:flex;flex-direction:column;gap:56px}.dv-opt{width:max-content;display:flex;flex-direction:column;gap:12px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:var(--color-neutral-800);color:var(--color-neutral-100);border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 13px/1.3 var(--font-body);color:var(--color-neutral-400)}.dv-card{flex:none;max-width:none;border-radius:14px;overflow:hidden;box-shadow:var(--shadow-md)}.dv-opt:target .dv-oid{background:var(--color-accent);color:var(--color-bg)}.dv-next{margin:28px 0 0;font:13px/1.5 var(--font-body);color:var(--color-neutral-500)}input[type=range]{accent-color:var(--color-accent);width:100%}@keyframes pcaPulse{0%,100%{opacity:.55}50%{opacity:1}}@keyframes pcaSpin{to{transform:rotate(360deg)}}@keyframes pcaScan{from{transform:translateY(-100%)}to{transform:translateY(400%)}}</style>
+</helmet>
+<section class="dv-turn" id="t3" style="background:linear-gradient(to right,transparent,var(--color-neutral-800) 48px,var(--color-neutral-800) calc(100% - 48px),transparent) no-repeat bottom/100% 1px">
+<div class="dv-thd"><a class="dv-tid" href="#t3">3</a><span class="dv-tname"><a class="dv-oid" href="#1a">1a</a> refined — the visualizer becomes the part picker</span></div>
+<div style="max-width:900px;font-size:13px;line-height:1.6;color:var(--color-neutral-400);margin:0 0 32px;text-wrap:pretty">The virtual PC is now the main control. Click any part inside the case, or a row in the rail, and its options open below. Swaps change the render: the RTX 4090 is longer and gets a third fan, the 1000W PSU is bigger, the H5 Flow case is smaller, and free RAM slots show as empty. Conflicts glow amber where the part sits.</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="3a">
+<div class="dv-olabel"><a class="dv-oid" href="#3a">3a</a>Desktop — rail · interactive case · summary</div>
+<div class="dv-card" style="width:1360px;background:color-mix(in oklch,var(--color-bg) 30%,black);color:var(--color-text)">
+<div style="display:flex;align-items:center;gap:22px;padding:14px 24px;background:linear-gradient(to right,transparent,color-mix(in srgb,var(--color-accent) 30%,transparent) 48px,color-mix(in srgb,var(--color-accent) 30%,transparent) calc(100% - 48px),transparent) no-repeat bottom/100% 1px">
+<div style="display:flex;align-items:center;gap:10px;margin-right:12px"><div style="width:26px;height:26px;border-radius:7px;border:1.5px solid var(--color-accent);display:grid;place-items:center;box-shadow:0 0 16px color-mix(in srgb,var(--color-accent) 45%,transparent)"><i class="ph ph-cube" style="color:var(--color-accent);font-size:15px"></i></div><span style="font-size:16px;font-weight:500">PC Architect</span></div>
+<div style="display:flex;gap:20px;font-size:13px;color:var(--color-neutral-400)"><span style="color:var(--color-text)">Builder</span><span>Marketplace</span><span>Compare</span><span>Dashboard</span></div>
+<button onClick="{{ openCmd }}" style="all:unset;cursor:pointer;margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;background:var(--color-neutral-900);width:260px;font-size:13px;color:var(--color-neutral-500)"><i class="ph ph-magnifying-glass"></i>Search parts<span style="margin-left:auto;font-size:11px">⌘K</span></button>
+<button class="btn btn-primary" onClick="{{ openSheet }}"><i class="ph ph-shopping-cart-simple" style="font-size:16px"></i>Cart · {{ cart }}</button>
+</div>
+<div style="display:grid;grid-template-columns:280px 1fr 320px;min-height:820px">
+<div style="padding:20px 14px;display:flex;flex-direction:column;gap:14px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:8px;font-size:12px;box-shadow:inset 0 0 0 1px {{ p.border }};color:{{ p.color }}"><i class="ph {{ p.icon }}"></i>{{ p.name }}</button></sc-for></div>
+<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--color-neutral-500)">Budget</span><span style="font-variant-numeric:tabular-nums">{{ budgetFmt }}</span></div><input type="range" min="150000" max="1200000" step="10000" value="{{ budget }}" onChange="{{ onBudget }}"><button class="btn btn-ghost" onClick="{{ autoBuild }}" style="font-size:12px"><i class="ph ph-sparkle"></i>Auto-architect</button></div>
+<div style="display:flex;flex-direction:column;gap:3px"><sc-for list="{{ rail }}" as="r" hint-placeholder-count="7"><button onClick="{{ r.pick }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;background:{{ r.bg }};box-shadow:inset 2px 0 0 {{ r.ring }}" style-hover="background:var(--color-neutral-900)"><i class="ph {{ r.icon }}" style="font-size:19px;color:{{ r.iconC }}"></i><div style="min-width:0"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-neutral-500)"><span>{{ r.label }}</span><span style="font-variant-numeric:tabular-nums">{{ r.priceFmt }}</span></div><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</div></div></button></sc-for></div>
+</div>
+<div style="padding:20px;display:flex;flex-direction:column;gap:16px;background:radial-gradient(ellipse 60% 45% at 50% 36%,color-mix(in srgb,var(--color-accent) 13%,transparent),transparent 70%)">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent)">Visual builder · click a part</div><div style="font-size:24px;font-weight:500;letter-spacing:-.015em">{{ buildName }}</div></div><div style="display:flex;gap:6px"><span class="tag tag-neutral">{{ vz.caseName }}</span><span class="tag tag-accent">{{ fps }} fps est.</span></div></div>
+<div style="height:480px;display:grid;place-items:center">
+<div style="position:relative;width:{{ vz.caseW }}px;height:{{ vz.caseH }}px;border-radius:14px;border:1px solid var(--color-neutral-700);background:{{ vz.glass }},linear-gradient(160deg,color-mix(in srgb,var(--color-accent) 7%,transparent),transparent 60%);box-shadow:0 0 70px color-mix(in srgb,var(--color-accent) 16%,transparent),inset 0 0 0 6px color-mix(in oklch,var(--color-bg) 50%,black);transition:width .6s cubic-bezier(.2,.8,.2,1),height .6s cubic-bezier(.2,.8,.2,1)">
+<button onClick="{{ go.mb }}" style="all:unset;cursor:pointer;position:absolute;left:5%;top:6%;width:62%;height:62%;border-radius:8px;border:1px dashed {{ vz.mbB }};background:{{ vz.mbF }};box-shadow:{{ vz.mbG }};transition:all .4s"><span style="position:absolute;left:8px;bottom:6px;font-size:10px;color:var(--color-neutral-500)">{{ pc.mb }}</span></button>
+<button onClick="{{ go.cpu }}" style="all:unset;cursor:pointer;position:absolute;left:20%;top:13%;width:82px;height:82px;border-radius:50%;border:1px solid {{ vz.cpuB }};background:{{ vz.cpuF }};box-shadow:{{ vz.cpuG }};display:grid;place-items:center;transition:all .4s"><span style="width:52px;height:52px;border-radius:50%;background:conic-gradient(from 0deg,var(--color-accent-700) 0 12%,transparent 12% 25%,var(--color-accent-700) 25% 37%,transparent 37% 50%,var(--color-accent-700) 50% 62%,transparent 62% 75%,var(--color-accent-700) 75% 87%,transparent 87%);animation:pcaSpin 2.4s linear infinite"></span><span style="position:absolute;bottom:-18px;font-size:10px;white-space:nowrap;color:var(--color-accent-200)">{{ pc.cpu }}</span></button>
+<button onClick="{{ go.ram }}" style="all:unset;cursor:pointer;position:absolute;left:44%;top:10%;display:flex;gap:5px;padding:5px;border-radius:6px;border:1px solid {{ vz.ramB }};background:{{ vz.ramF }};box-shadow:{{ vz.ramG }};transition:all .4s"><span style="width:8px;height:104px;border-radius:2px;background:var(--color-accent);animation:pcaPulse 2.4s infinite"></span><span style="width:8px;height:104px;border-radius:2px;background:var(--color-accent);animation:pcaPulse 2.4s .3s infinite"></span><span style="width:8px;height:104px;border-radius:2px;border:1px dashed var(--color-neutral-700)"></span><span style="width:8px;height:104px;border-radius:2px;border:1px dashed var(--color-neutral-700)"></span><span style="position:absolute;top:-16px;left:0;font-size:10px;color:var(--color-neutral-400)">{{ vz.ramLabel }}</span></button>
+<button onClick="{{ go.ssd }}" style="all:unset;cursor:pointer;position:absolute;left:12%;top:44%;width:84px;height:14px;border-radius:3px;border:1px solid {{ vz.ssdB }};background:{{ vz.ssdF }};box-shadow:{{ vz.ssdG }};transition:all .4s"></button>
+<button onClick="{{ go.gpu }}" style="all:unset;cursor:pointer;position:absolute;left:7%;top:51%;width:{{ vz.gpuW }}px;height:{{ vz.gpuH }}px;border-radius:6px;border:1px solid {{ vz.gpuB }};background:linear-gradient(90deg,color-mix(in srgb,var(--color-accent) 18%,transparent),color-mix(in srgb,var(--color-accent) 6%,transparent)),{{ vz.gpuF }};box-shadow:{{ vz.gpuG }},0 0 26px color-mix(in srgb,var(--color-accent) 25%,transparent);display:flex;align-items:center;justify-content:space-between;padding:0 10px;transition:all .6s cubic-bezier(.2,.8,.2,1)"><span style="font-size:11px;color:var(--color-accent-200)">{{ pc.gpu }}</span><span style="display:flex;gap:4px"><span style="width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--color-accent-700) 0 20%,transparent 20% 33%,var(--color-accent-700) 33% 53%,transparent 53% 66%,var(--color-accent-700) 66% 86%,transparent 86%);animation:pcaSpin 1.4s linear infinite"></span><span style="width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--color-accent-700) 0 20%,transparent 20% 33%,var(--color-accent-700) 33% 53%,transparent 53% 66%,var(--color-accent-700) 66% 86%,transparent 86%);animation:pcaSpin 1.4s linear infinite"></span></span></button>
+<div style="position:absolute;right:4%;top:6%;width:22%;height:62%;border-radius:8px;border:1px solid var(--color-neutral-800);display:flex;flex-direction:column;justify-content:space-around;align-items:center"><span style="width:58%;aspect-ratio:1;border-radius:50%;border:1px solid var(--color-accent-700);background:conic-gradient(var(--color-accent-800) 0 15%,transparent 15% 33%,var(--color-accent-800) 33% 48%,transparent 48% 66%,var(--color-accent-800) 66% 81%,transparent 81%);animation:pcaSpin 3s linear infinite"></span><span style="width:58%;aspect-ratio:1;border-radius:50%;border:1px solid var(--color-accent-700);background:conic-gradient(var(--color-accent-800) 0 15%,transparent 15% 33%,var(--color-accent-800) 33% 48%,transparent 48% 66%,var(--color-accent-800) 66% 81%,transparent 81%);animation:pcaSpin 3s linear infinite"></span><span style="width:58%;aspect-ratio:1;border-radius:50%;border:1px solid var(--color-accent-700);background:conic-gradient(var(--color-accent-800) 0 15%,transparent 15% 33%,var(--color-accent-800) 33% 48%,transparent 48% 66%,var(--color-accent-800) 66% 81%,transparent 81%);animation:pcaSpin 3s linear infinite"></span></div>
+<button onClick="{{ go.psu }}" style="all:unset;cursor:pointer;position:absolute;left:5%;bottom:5%;width:{{ vz.psuW }}px;height:18%;border-radius:8px;border:1px solid {{ vz.psuB }};background:{{ vz.psuF }};box-shadow:{{ vz.psuG }};display:flex;flex-direction:column;justify-content:center;padding:0 12px;font-size:10px;color:var(--color-neutral-400);transition:all .5s"><span>{{ psuW }}W PSU</span><span style="font-variant-numeric:tabular-nums">{{ draw }}W draw</span></button>
+<button onClick="{{ go.cas }}" style="all:unset;cursor:pointer;position:absolute;right:4%;bottom:5%;padding:6px 10px;border-radius:6px;border:1px solid {{ vz.casB }};background:{{ vz.casF }};box-shadow:{{ vz.casG }};font-size:10px;color:var(--color-neutral-400)"><i class="ph ph-desktop-tower"></i> Case</button>
+</div></div>
+<div style="padding:16px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);background:color-mix(in oklch,var(--color-bg) 55%,black)">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><div style="font-size:15px;font-weight:500">{{ catLabel }} <span style="color:var(--color-neutral-500);font-weight:400;font-size:13px">· {{ catSel }}</span></div><span style="font-size:12px;color:var(--color-neutral-500)">Fictional sample prices</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px"><sc-for list="{{ catOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;box-shadow:inset 0 0 0 1px {{ o.ring }},{{ o.glow }}" style-hover="background:var(--color-neutral-900)"><div style="display:flex;justify-content:space-between;align-items:center"><span style="width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px {{ o.ring }};display:grid;place-items:center"><span style="width:8px;height:8px;border-radius:50%;background:{{ o.dot }}"></span></span><span style="font-size:11px;padding:2px 8px;border-radius:999px;background:{{ o.badgeBg }};color:{{ o.badgeColor }}">{{ o.badge }}</span></div><div><div style="font-size:14px">{{ o.name }}</div><div style="font-size:12px;color:var(--color-neutral-500)">{{ o.spec }}</div></div><div style="display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums"><span>{{ o.priceFmt }}</span><span style="color:{{ o.deltaColor }}">{{ o.delta }}</span></div></button></sc-for></div>
+</div>
+</div>
+<div style="padding:20px 18px;display:flex;flex-direction:column;gap:16px;background:color-mix(in oklch,var(--color-bg) 55%,black)">
+<div><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-500)">Build total · sample prices</div><div style="font-size:34px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ totalFmt }}</div><div style="height:3px;border-radius:2px;background:var(--color-neutral-900);margin-top:6px"><div style="height:3px;border-radius:2px;width:{{ budgetPct }}%;background:{{ budgetBar }}"></div></div><div style="font-size:12px;color:var(--color-neutral-400);margin-top:6px">{{ budgetNote }}</div></div>
+<div style="padding:12px;border-radius:8px;border:1px solid {{ compatBorder }}"><div style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px"><i class="ph {{ compatIcon }}" style="font-size:17px;color:{{ compatColor }}"></i>{{ compatTitle }}</div><sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:8px;font-size:12px;color:var(--color-neutral-400);padding:3px 0"><i class="ph {{ c.icon }}" style="color:{{ c.color }};margin-top:2px"></i><span>{{ c.text }}</span></div></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--color-neutral-300)">{{ m.label }}</span><span style="color:var(--color-neutral-400)">{{ m.grade }} · {{ m.pct }}</span></div><div style="height:4px;border-radius:2px;background:var(--color-neutral-900)"><div style="height:4px;border-radius:2px;width:{{ m.pct }}%;background:var(--color-accent);box-shadow:0 0 10px var(--color-accent);transition:width .5s cubic-bezier(.2,.8,.2,1)"></div></div></div></sc-for></div>
+<div><div style="display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent);margin-bottom:4px"><i class="ph ph-compass"></i>Future-ready advisor</div><sc-for list="{{ accItems }}" as="a" hint-placeholder-count="3"><div style="background:linear-gradient(to right,var(--color-neutral-800),transparent) no-repeat bottom/100% 1px"><button onClick="{{ a.toggle }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 0;font-size:13px">{{ a.title }}<i class="ph {{ a.chev }}" style="color:var(--color-neutral-500)"></i></button><sc-if value="{{ a.open }}"><div style="font-size:12px;color:var(--color-neutral-400);padding:0 0 10px;line-height:1.45">{{ a.text }}</div></sc-if></div></sc-for></div>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="btn btn-primary" onClick="{{ addQuiet }}" style="padding:11px;box-shadow:0 0 20px color-mix(in srgb,var(--color-accent) 25%,transparent)"><i class="ph ph-plus"></i>Add complete build to cart</button><button class="btn btn-secondary" onClick="{{ saveBuild }}"><i class="ph ph-bookmark-simple"></i>Save to dashboard</button></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="3b">
+<div class="dv-olabel"><a class="dv-oid" href="#3b">3b</a>Mobile — tap the case to pick, options slide up below</div>
+<div class="dv-card" style="width:390px;background:color-mix(in oklch,var(--color-bg) 30%,black);color:var(--color-text)">
+<div style="padding:16px 18px;display:flex;align-items:center;gap:10px"><i class="ph ph-list" style="font-size:20px"></i><span style="font-weight:500">{{ buildName }}</span><button onClick="{{ openSheet }}" style="all:unset;cursor:pointer;margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--color-accent)"><i class="ph ph-shopping-cart-simple" style="font-size:20px"></i></button></div>
+<div style="margin:0 14px;height:300px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-800);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--color-accent) 18%,transparent),transparent 65%);position:relative;overflow:hidden">
+<button onClick="{{ go.mb }}" style="all:unset;cursor:pointer;position:absolute;left:8%;top:7%;width:62%;height:58%;border-radius:8px;border:1px dashed {{ vz.mbB }};background:{{ vz.mbF }};box-shadow:{{ vz.mbG }}"></button>
+<button onClick="{{ go.cpu }}" style="all:unset;cursor:pointer;position:absolute;left:20%;top:14%;width:54px;height:54px;border-radius:50%;border:1px solid {{ vz.cpuB }};background:{{ vz.cpuF }};box-shadow:{{ vz.cpuG }};display:grid;place-items:center"><span style="width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--color-accent-700) 0 12%,transparent 12% 25%,var(--color-accent-700) 25% 37%,transparent 37% 50%,var(--color-accent-700) 50% 62%,transparent 62% 75%,var(--color-accent-700) 75% 87%,transparent 87%);animation:pcaSpin 2.4s linear infinite"></span></button>
+<button onClick="{{ go.ram }}" style="all:unset;cursor:pointer;position:absolute;left:46%;top:11%;display:flex;gap:4px;padding:4px;border-radius:5px;border:1px solid {{ vz.ramB }};background:{{ vz.ramF }};box-shadow:{{ vz.ramG }}"><span style="width:6px;height:70px;border-radius:2px;background:var(--color-accent)"></span><span style="width:6px;height:70px;border-radius:2px;background:var(--color-accent)"></span><span style="width:6px;height:70px;border-radius:2px;border:1px dashed var(--color-neutral-700)"></span><span style="width:6px;height:70px;border-radius:2px;border:1px dashed var(--color-neutral-700)"></span></button>
+<button onClick="{{ go.gpu }}" style="all:unset;cursor:pointer;position:absolute;left:8%;top:48%;width:72%;height:{{ vz.gpuH }}px;border-radius:6px;border:1px solid {{ vz.gpuB }};background:color-mix(in srgb,var(--color-accent) 14%,transparent);box-shadow:{{ vz.gpuG }};font-size:11px;padding:0 10px;display:flex;align-items:center;color:var(--color-accent-200);transition:all .5s">{{ pc.gpu }}</button>
+<button onClick="{{ go.psu }}" style="all:unset;cursor:pointer;position:absolute;left:8%;bottom:7%;width:46%;height:16%;border-radius:6px;border:1px solid {{ vz.psuB }};background:{{ vz.psuF }};box-shadow:{{ vz.psuG }};font-size:10px;padding:0 10px;display:flex;align-items:center;color:var(--color-neutral-400)">{{ psuW }}W</button>
+<button onClick="{{ go.cas }}" style="all:unset;cursor:pointer;position:absolute;right:6%;bottom:7%;width:44px;height:44px;border-radius:8px;border:1px solid {{ vz.casB }};background:{{ vz.casF }};display:grid;place-items:center;color:var(--color-neutral-400)"><i class="ph ph-desktop-tower"></i></button>
+<div style="position:absolute;right:6%;top:7%;width:20%;height:58%;border-radius:8px;border:1px solid var(--color-neutral-800);display:flex;flex-direction:column;justify-content:space-around;align-items:center"><span style="width:60%;aspect-ratio:1;border-radius:50%;border:1px solid var(--color-accent-700)"></span><span style="width:60%;aspect-ratio:1;border-radius:50%;border:1px solid var(--color-accent-700)"></span></div>
+</div>
+<div style="padding:14px 18px 6px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:500">{{ catLabel }}</span><span style="font-size:12px;color:{{ compatColor }}">{{ compatShort }}</span></div>
+<div style="padding:0 14px;display:flex;flex-direction:column;gap:8px"><sc-for list="{{ catOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:center;padding:12px;min-height:44px;border-radius:8px;box-shadow:inset 0 0 0 1px {{ o.ring }},{{ o.glow }}"><span style="width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px {{ o.ring }};display:grid;place-items:center"><span style="width:8px;height:8px;border-radius:50%;background:{{ o.dot }}"></span></span><div><div style="font-size:14px">{{ o.name }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ o.spec }}</div></div><div style="text-align:right;font-size:12px;font-variant-numeric:tabular-nums"><div>{{ o.priceFmt }}</div><div style="color:{{ o.deltaColor }}">{{ o.delta }}</div></div></button></sc-for></div>
+<div style="margin:14px 14px 16px;padding:12px 14px;border-radius:14px;border:1px solid var(--color-accent);display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 24px color-mix(in srgb,var(--color-accent) 25%,transparent)"><div><div style="font-size:11px;color:var(--color-neutral-400)">{{ fps }} fps est. · 1440p</div><div style="font-size:17px;font-weight:500;font-variant-numeric:tabular-nums">{{ totalFmt }}</div></div><button class="btn btn-primary" onClick="{{ addQuiet }}" style="min-height:44px">Add build</button></div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: "lock <a class="dv-oid" href="#3a">3a</a> and design the marketplace + product page" · "add a 3D rotate / exploded view to the visualizer" · "build the user dashboard in this style"</p>
+</section>
+<section class="dv-turn" id="t2" style="background:linear-gradient(to right,transparent,var(--color-neutral-800) 48px,var(--color-neutral-800) calc(100% - 48px),transparent) no-repeat bottom/100% 1px">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Riffs on <a class="dv-oid" href="#1a">1a</a> and <a class="dv-oid" href="#1d">1d</a>, rebuilt with a shadcn/ui component vocabulary</span></div>
+<div style="max-width:900px;font-size:13px;line-height:1.6;color:var(--color-neutral-400);margin:0 0 32px;text-wrap:pretty">Same live state as turn 1. Each screen is composed from shadcn/ui anatomy, so it maps 1:1 to Next.js components later: Sidebar, Breadcrumb, Tabs, RadioGroup, ToggleGroup, Slider, Progress, Alert, Accordion, Badge, Card, DataTable, DropdownMenu, Command (⌘K), Sheet, Drawer, Sonner toast. Try: <strong style="color:var(--color-text);font-weight:500">Search parts ⌘K</strong>, the cart icon (Sheet), category Tabs, and “Add build” (toast).</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a">
+<div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Cyber Purple × shadcn — Sidebar shell, Tabs + RadioGroup part picker, Accordion advisor</div>
+<div class="dv-card" style="width:1280px;background:color-mix(in oklch,var(--color-bg) 30%,black);color:var(--color-text);display:grid;grid-template-columns:232px 1fr">
+<aside style="padding:14px 10px;display:flex;flex-direction:column;gap:4px;background:color-mix(in oklch,var(--color-bg) 50%,black);box-shadow:inset -1px 0 0 var(--color-neutral-900)">
+<div style="display:flex;align-items:center;gap:10px;padding:6px 8px 14px"><div style="width:28px;height:28px;border-radius:8px;border:1.5px solid var(--color-accent);display:grid;place-items:center;box-shadow:0 0 16px color-mix(in srgb,var(--color-accent) 45%,transparent)"><i class="ph ph-cube" style="color:var(--color-accent)"></i></div><div><div style="font-size:14px;font-weight:500">PC Architect</div><div style="font-size:11px;color:var(--color-neutral-500)">Builder workspace</div></div></div>
+<div style="font-size:11px;color:var(--color-neutral-500);padding:8px 8px 4px">Platform</div>
+<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;background:var(--color-accent-900);color:var(--color-accent-200)"><i class="ph ph-wrench"></i>Smart builder</div>
+<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;color:var(--color-neutral-300)" style-hover="background:var(--color-neutral-900)"><i class="ph ph-storefront"></i>Marketplace</div>
+<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;color:var(--color-neutral-300)" style-hover="background:var(--color-neutral-900)"><i class="ph ph-columns"></i>Compare builds</div>
+<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;color:var(--color-neutral-300)" style-hover="background:var(--color-neutral-900)"><i class="ph ph-package"></i>Orders<span style="margin-left:auto;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--color-neutral-800)">1</span></div>
+<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;color:var(--color-neutral-300)" style-hover="background:var(--color-neutral-900)"><i class="ph ph-heart"></i>Wishlist</div>
+<div style="font-size:11px;color:var(--color-neutral-500);padding:16px 8px 4px">Saved builds</div>
+<sc-for list="{{ saved }}" as="s" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px" style-hover="background:var(--color-neutral-900)"><div style="width:24px;height:24px;border-radius:6px;background:var(--color-accent-900);color:var(--color-accent-300);display:grid;place-items:center;font-size:11px">{{ s.i }}</div><div style="min-width:0"><div style="font-size:13px">{{ s.name }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ s.meta }}</div></div></div></sc-for>
+<div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-neutral-900)"><div style="width:30px;height:30px;border-radius:50%;background:var(--color-neutral-800);display:grid;place-items:center;font-size:12px">AK</div><div style="flex:1"><div style="font-size:13px">Ayesha Khan</div><div style="font-size:11px;color:var(--color-neutral-500)">Lahore · Member</div></div><i class="ph ph-caret-up-down" style="color:var(--color-neutral-500)"></i></div>
+</aside>
+<div style="display:flex;flex-direction:column;min-width:0">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 20px;background:linear-gradient(to right,transparent,var(--color-neutral-900) 48px,var(--color-neutral-900) calc(100% - 48px),transparent) no-repeat bottom/100% 1px">
+<i class="ph ph-sidebar-simple" style="color:var(--color-neutral-400);font-size:17px"></i><span style="width:1px;height:16px;background:var(--color-neutral-800)"></span>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--color-neutral-400)">Builder<i class="ph ph-caret-right" style="font-size:11px"></i><span style="color:var(--color-text)">{{ buildName }}</span></div>
+<button onClick="{{ openCmd }}" style="all:unset;cursor:pointer;margin-left:auto;display:flex;align-items:center;gap:10px;width:280px;padding:7px 10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-neutral-800);font-size:13px;color:var(--color-neutral-500)" style-hover="box-shadow:inset 0 0 0 1px var(--color-neutral-600)"><i class="ph ph-magnifying-glass"></i>Search parts &amp; products…<span style="margin-left:auto;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--color-neutral-900);color:var(--color-neutral-400)">⌘K</span></button>
+<button class="btn btn-secondary btn-icon" onClick="{{ openSheet }}" style="position:relative"><i class="ph ph-shopping-cart-simple" style="font-size:17px"></i><span style="position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--color-accent);color:var(--color-bg);font-size:10px;display:grid;place-items:center">{{ cart }}</span></button>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:20px">
+<div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);background:color-mix(in oklch,var(--color-bg) 55%,black);padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:24px">
+<div><div style="font-size:15px;font-weight:500">Workload</div><div style="font-size:12px;color:var(--color-neutral-500);margin-bottom:12px">Weights the auto-architect and estimates</div>
+<div style="display:inline-flex;padding:3px;border-radius:8px;background:var(--color-neutral-900);gap:2px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;font-size:12px;color:{{ p.color }};box-shadow:inset 0 0 0 1px {{ p.border }}"><i class="ph {{ p.icon }}"></i>{{ p.name }}</button></sc-for></div></div>
+<div><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:15px;font-weight:500">Budget</div><span style="font-size:14px;font-variant-numeric:tabular-nums">{{ budgetFmt }}</span></div><div style="font-size:12px;color:var(--color-neutral-500);margin-bottom:12px">PKR 150K – 1.2M</div>
+<div style="display:flex;gap:10px;align-items:center"><input type="range" min="150000" max="1200000" step="10000" value="{{ budget }}" onChange="{{ onBudget }}"><button class="btn btn-primary" onClick="{{ autoBuild }}" style="white-space:nowrap;font-size:13px"><i class="ph ph-sparkle"></i>Auto-build</button></div></div>
+</div>
+<div style="border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);background:color-mix(in oklch,var(--color-bg) 55%,black);padding:18px">
+<div style="display:flex;gap:2px;padding:3px;border-radius:8px;background:var(--color-neutral-900);margin-bottom:16px"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="7"><button onClick="{{ c.pick }}" style="all:unset;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;border-radius:6px;font-size:12px;background:{{ c.tabBg }};color:{{ c.tabColor }};box-shadow:{{ c.tabShadow }}"><i class="ph {{ c.icon }}"></i>{{ c.label }}<sc-if value="{{ c.warn }}"><span style="width:6px;height:6px;border-radius:50%;background:oklch(0.75 0.14 35)"></span></sc-if></button></sc-for></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><div style="font-size:15px;font-weight:500">Choose {{ catLabel }}</div><span style="font-size:12px;color:var(--color-neutral-500)">Prices are fictional samples</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px"><sc-for list="{{ catOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:8px;box-shadow:inset 0 0 0 1px {{ o.ring }},{{ o.glow }}" style-hover="background:var(--color-neutral-900)">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px {{ o.ring }};display:grid;place-items:center"><span style="width:8px;height:8px;border-radius:50%;background:{{ o.dot }}"></span></span><span style="font-size:11px;padding:2px 8px;border-radius:999px;background:{{ o.badgeBg }};color:{{ o.badgeColor }}">{{ o.badge }}</span></div>
+<div style="height:84px;border-radius:6px;background:repeating-linear-gradient(135deg,var(--color-neutral-900) 0 8px,transparent 8px 16px);display:grid;place-items:center;font:11px ui-monospace,monospace;color:var(--color-neutral-600)">product shot</div>
+<div><div style="font-size:14px">{{ o.name }}</div><div style="font-size:12px;color:var(--color-neutral-500)">{{ o.spec }}</div></div>
+<div style="display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums"><span>{{ o.priceFmt }}</span><span style="color:{{ o.deltaColor }}">{{ o.delta }}</span></div></button></sc-for></div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);background:radial-gradient(ellipse 70% 60% at 50% 40%,color-mix(in srgb,var(--color-accent) 14%,transparent),transparent 70%),color-mix(in oklch,var(--color-bg) 55%,black);padding:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="font-size:15px;font-weight:500">Estimated performance</div><span class="tag tag-accent">{{ fps }} fps · 1440p</span></div>
+<sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span>{{ m.label }}</span><span style="color:var(--color-neutral-400)">{{ m.grade }} · {{ m.pct }}/100</span></div><div style="height:6px;border-radius:3px;background:var(--color-neutral-900);overflow:hidden"><div style="height:6px;border-radius:3px;width:{{ m.pct }}%;background:var(--color-accent);box-shadow:0 0 10px var(--color-accent);transition:width .5s cubic-bezier(.2,.8,.2,1)"></div></div></div></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:20px 1fr;gap:4px 10px;padding:12px 14px;border-radius:8px;box-shadow:inset 0 0 0 1px {{ compatBorder }}"><i class="ph {{ compatIcon }}" style="color:{{ compatColor }};font-size:17px;margin-top:1px"></i><div style="font-size:13px;font-weight:500">{{ compatTitle }}</div><span></span><div style="font-size:12px;color:var(--color-neutral-400)">{{ compatDetail }}</div></div>
+<div style="border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);padding:6px 16px">
+<sc-for list="{{ accItems }}" as="a" hint-placeholder-count="3"><div style="background:linear-gradient(to right,var(--color-neutral-900),transparent) no-repeat bottom/100% 1px"><button onClick="{{ a.toggle }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 0;font-size:13px">{{ a.title }}<i class="ph {{ a.chev }}" style="color:var(--color-neutral-500)"></i></button><sc-if value="{{ a.open }}"><div style="font-size:12px;color:var(--color-neutral-400);padding:0 0 12px;line-height:1.5">{{ a.text }}</div></sc-if></div></sc-for></div>
+<div style="border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;color:var(--color-neutral-500)">Total</span><span style="font-size:26px;font-weight:500;font-variant-numeric:tabular-nums">{{ totalFmt }}</span></div>
+<div style="height:4px;border-radius:2px;background:var(--color-neutral-900)"><div style="height:4px;border-radius:2px;width:{{ budgetPct }}%;background:{{ budgetBar }}"></div></div><div style="font-size:12px;color:var(--color-neutral-400)">{{ budgetNote }}</div>
+<div style="display:grid;grid-template-columns:1fr auto;gap:8px"><button class="btn btn-primary" onClick="{{ addQuiet }}" style="padding:10px"><i class="ph ph-plus"></i>Add build to cart</button><button class="btn btn-secondary btn-icon" onClick="{{ saveBuild }}" style="height:auto"><i class="ph ph-bookmark-simple"></i></button></div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="2b">
+<div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Holographic × shadcn — dashboard block: KPI Cards, area Chart, radial gauges, DataTable manifest</div>
+<div class="dv-card" style="width:1280px;color:var(--color-text);background:radial-gradient(ellipse 60% 40% at 20% 0%,oklch(0.75 0.11 220 / .12),transparent 70%),radial-gradient(ellipse 50% 50% at 100% 100%,color-mix(in srgb,var(--color-accent) 12%,transparent),transparent 70%),linear-gradient(var(--color-neutral-900) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,var(--color-neutral-900) 1px,transparent 1px) 0 0/32px 32px,color-mix(in oklch,var(--color-bg) 70%,black)">
+<div style="display:flex;align-items:center;gap:16px;padding:12px 22px;background:linear-gradient(to right,transparent,oklch(0.75 0.11 220 / .5) 48px,var(--color-accent) 50%,oklch(0.8 0.1 330 / .5) calc(100% - 48px),transparent) no-repeat bottom/100% 1px">
+<span style="font-size:13px;letter-spacing:.2em;text-transform:uppercase">◇ PC Architect</span>
+<div style="display:flex;gap:2px;padding:3px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 50%,transparent);margin-left:16px;font-size:12px"><span style="padding:5px 12px;border-radius:6px;background:var(--color-surface);box-shadow:var(--shadow-sm)">Overview</span><span style="padding:5px 12px;color:var(--color-neutral-400)">Telemetry</span><span style="padding:5px 12px;color:var(--color-neutral-400)">Market</span><span style="padding:5px 12px;color:var(--color-neutral-400)">Orders</span></div>
+<button onClick="{{ openCmd }}" style="all:unset;cursor:pointer;margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px oklch(0.78 0.1 215 / .3);font-size:12px;color:var(--color-neutral-400)"><i class="ph ph-terminal"></i>Run command<span style="font-size:10px;padding:1px 5px;border-radius:3px;background:var(--color-neutral-900)">⌘K</span></button>
+<button class="btn btn-primary" onClick="{{ openSheet }}" style="font-size:12px;padding:5px 10px"><i class="ph ph-shopping-cart-simple"></i>Cart [{{ cart }}]</button>
+</div>
+<div style="padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px"><sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4"><div style="padding:14px 16px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 50%,transparent);box-shadow:inset 0 0 0 1px oklch(0.78 0.1 215 / .22);backdrop-filter:blur(6px)"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--color-neutral-400)">{{ k.label }}<i class="ph {{ k.icon }}" style="color:oklch(0.82 0.09 215)"></i></div><div style="font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:4px">{{ k.val }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ k.sub }}</div></div></sc-for></div>
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px">
+<div style="padding:16px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 50%,transparent);box-shadow:inset 0 0 0 1px var(--color-neutral-800)">
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:15px;font-weight:500">GPU price trend · {{ pc.gpu }}</div><div style="font-size:12px;color:var(--color-neutral-500)">Sample 12-month marketplace data, PKR</div></div><div style="text-align:right"><div style="font-size:18px;font-variant-numeric:tabular-nums">{{ chartNow }}</div><div style="font-size:11px;color:oklch(0.8 0.12 160)">↓ {{ chartDrop }}% this year</div></div></div>
+<svg viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:170px;margin-top:12px;overflow:visible"><defs><linearGradient id="pcaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.78 0.1 215)" stop-opacity=".35"></stop><stop offset="1" stop-color="oklch(0.78 0.1 215)" stop-opacity="0"></stop></linearGradient><linearGradient id="pcaL" x1="0" x2="1"><stop offset="0" stop-color="oklch(0.78 0.1 215)"></stop><stop offset="1" stop-color="#9184d9"></stop></linearGradient></defs><path d="{{ chartArea }}" fill="url(#pcaG)"></path><polyline points="{{ chartLine }}" fill="none" stroke="url(#pcaL)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline></svg>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-neutral-500);margin-top:6px"><sc-for list="{{ months }}" as="mo" hint-placeholder-count="6"><span>{{ mo }}</span></sc-for></div></div>
+<div style="padding:16px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 50%,transparent);box-shadow:inset 0 0 0 1px var(--color-neutral-800)">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="font-size:15px;font-weight:500">Workload readiness</div><span style="font-size:11px;padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--color-accent);color:var(--color-accent-300)">{{ purposeName }}</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:10px"><div style="width:64px;height:64px;border-radius:50%;background:conic-gradient(from 220deg,oklch(0.78 0.1 215),var(--color-accent) {{ m.deg }}deg,var(--color-neutral-800) {{ m.deg }}deg 280deg,transparent 280deg);display:grid;place-items:center;flex:none"><div style="width:54px;height:54px;border-radius:50%;background:color-mix(in oklch,var(--color-bg) 70%,black);display:grid;place-items:center;font-size:17px;font-variant-numeric:tabular-nums">{{ m.pct }}</div></div><div><div style="font-size:13px">{{ m.label }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ m.grade }}</div></div></div></sc-for></div>
+<div style="display:flex;gap:6px;margin-top:14px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;flex:1;text-align:center;padding:6px;border-radius:6px;font-size:11px;box-shadow:inset 0 0 0 1px {{ p.border }};color:{{ p.color }}">{{ p.name }}</button></sc-for></div></div>
+</div>
+<div style="border-radius:8px;background:color-mix(in srgb,var(--color-surface) 50%,transparent);box-shadow:inset 0 0 0 1px var(--color-neutral-800);overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 16px"><div style="font-size:15px;font-weight:500;margin-right:auto">Build manifest</div><div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--color-neutral-800);font-size:12px;color:var(--color-neutral-500);width:220px"><i class="ph ph-funnel-simple"></i>Filter components…</div><button class="btn btn-secondary" style="font-size:12px"><i class="ph ph-sliders-horizontal"></i>View</button><button class="btn btn-ghost" onClick="{{ autoBuild }}" style="font-size:12px"><i class="ph ph-sparkle"></i>Auto-architect</button></div>
+<table class="table" style="font-size:13px"><thead><tr><th style="width:36px;padding-left:16px"><span style="display:block;width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--color-neutral-600)"></span></th><th>Component</th><th>Selection</th><th>Status</th><th style="text-align:right">Sample price</th><th style="width:60px"></th></tr></thead><tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="7"><tr><td style="padding-left:16px"><span style="display:grid;place-items:center;width:14px;height:14px;border-radius:3px;background:var(--color-accent);color:var(--color-bg);font-size:10px"><i class="ph-bold ph-check"></i></span></td><td style="color:var(--color-neutral-400)"><span style="display:flex;align-items:center;gap:8px"><i class="ph {{ r.icon }}" style="color:oklch(0.82 0.09 215)"></i>{{ r.label }}</span></td><td>{{ r.name }}<div style="font-size:11px;color:var(--color-neutral-500)">{{ r.spec }}</div></td><td><span style="font-size:11px;padding:2px 8px;border-radius:999px;background:{{ r.sBg }};color:{{ r.sColor }}">{{ r.status }}</span></td><td style="text-align:right;font-variant-numeric:tabular-nums">{{ r.priceFmt }}</td><td style="text-align:right;padding-right:16px"><button onClick="{{ r.cycle }}" title="Swap" style="all:unset;cursor:pointer;width:28px;height:28px;border-radius:6px;display:inline-grid;place-items:center;color:var(--color-neutral-400)" style-hover="background:var(--color-neutral-800);color:var(--color-text)"><i class="ph ph-dots-three"></i></button></td></tr></sc-for>
+</tbody></table>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:12px;color:var(--color-neutral-500)"><span>7 of 7 components selected · {{ compatShort }}</span><div style="display:flex;align-items:center;gap:12px"><span style="font-size:16px;color:var(--color-text);font-variant-numeric:tabular-nums">{{ totalFmt }}</span><button class="btn btn-primary" onClick="{{ addQuiet }}" style="font-size:13px;box-shadow:0 0 20px color-mix(in srgb,var(--color-accent) 25%,transparent)"><i class="ph ph-rocket-launch"></i>Commit build</button></div></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="2c">
+<div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Hybrid <a class="dv-oid" href="#1a">1a</a> + <a class="dv-oid" href="#1d">1d</a> — guided Stepper wizard, holo preview stays pinned while you choose</div>
+<div class="dv-card" style="width:1280px;background:color-mix(in oklch,var(--color-bg) 35%,black);color:var(--color-text)">
+<div style="display:flex;align-items:center;gap:16px;padding:14px 24px"><span style="font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px"><i class="ph ph-cube" style="color:var(--color-accent)"></i>PC Architect</span><span style="font-size:12px;color:var(--color-neutral-500)">Guided build · step {{ stepNum }} of {{ stepCount }}</span><div style="flex:1;max-width:260px;height:4px;border-radius:2px;background:var(--color-neutral-900);margin-left:8px"><div style="height:4px;border-radius:2px;width:{{ stepPct }}%;background:linear-gradient(90deg,oklch(0.78 0.1 215),var(--color-accent));transition:width .4s"></div></div><button onClick="{{ openCmd }}" class="btn btn-secondary" style="margin-left:auto;font-size:12px"><i class="ph ph-magnifying-glass"></i>⌘K</button><button class="btn btn-secondary" onClick="{{ openSheet }}" style="font-size:12px"><i class="ph ph-shopping-cart-simple"></i>{{ cart }}</button></div>
+<div style="display:flex;gap:0;padding:0 24px 18px"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="7"><button onClick="{{ c.pick }}" style="all:unset;cursor:pointer;flex:1;display:flex;align-items:center;gap:8px;padding:10px 0;color:{{ c.stepColor }}"><span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1px {{ c.stepBorder }};background:{{ c.stepFill }};font-size:13px"><i class="ph {{ c.stepIcon }}"></i></span><span style="font-size:12px">{{ c.label }}</span><span style="flex:1;height:1px;margin:0 8px;background:linear-gradient(to right,{{ c.stepBorder }},transparent)"></span></button></sc-for></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:0 24px 24px">
+<div>
+<h2 style="font-size:30px;letter-spacing:-.02em;margin:0 0 4px">Pick your {{ catLabel }}</h2><div style="font-size:13px;color:var(--color-neutral-400);margin-bottom:18px">Tuned for <span style="color:var(--color-accent-300)">{{ purposeName }}</span> within {{ budgetFmt }}. Badges flag compatibility before you commit.</div>
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{ catOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:120px 1fr auto;gap:18px;align-items:center;padding:12px;border-radius:14px;box-shadow:inset 0 0 0 1px {{ o.ring }},{{ o.glow }};background:color-mix(in oklch,var(--color-bg) 55%,black)" style-hover="background:var(--color-neutral-900)"><div style="height:80px;border-radius:8px;background:repeating-linear-gradient(135deg,var(--color-neutral-900) 0 8px,transparent 8px 16px);display:grid;place-items:center;font:10px ui-monospace,monospace;color:var(--color-neutral-600)">product shot</div><div><div style="display:flex;align-items:center;gap:10px"><span style="font-size:16px">{{ o.name }}</span><span style="font-size:11px;padding:2px 8px;border-radius:999px;background:{{ o.badgeBg }};color:{{ o.badgeColor }}">{{ o.badge }}</span></div><div style="font-size:13px;color:var(--color-neutral-500);margin-top:2px">{{ o.spec }}</div></div><div style="text-align:right;font-variant-numeric:tabular-nums"><div style="font-size:16px">{{ o.priceFmt }}</div><div style="font-size:12px;color:{{ o.deltaColor }}">{{ o.delta }}</div></div></button></sc-for></div>
+<div style="display:flex;justify-content:space-between;margin-top:20px"><button class="btn btn-secondary" onClick="{{ prevStep }}"><i class="ph ph-arrow-left"></i>Back</button><button class="btn btn-primary" onClick="{{ nextStep }}">Continue<i class="ph ph-arrow-right"></i></button></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="position:relative;height:280px;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px oklch(0.78 0.1 215 / .3);background:radial-gradient(ellipse 60% 60% at 50% 50%,color-mix(in srgb,var(--color-accent) 12%,transparent),transparent 70%),linear-gradient(var(--color-neutral-900) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--color-neutral-900) 1px,transparent 1px) 0 0/24px 24px">
+<div style="position:absolute;left:0;right:0;top:0;height:25%;background:linear-gradient(to bottom,transparent,oklch(0.78 0.1 215 / .1));animation:pcaScan 4s linear infinite"></div>
+<div style="position:absolute;left:12px;top:10px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:oklch(0.82 0.09 215)">Live assembly · {{ buildName }}</div>
+<div style="position:absolute;left:50%;top:55%;width:200px;height:200px;transform:translate(-50%,-50%) perspective(700px) rotateY(-24deg) rotateX(8deg);border:1px solid oklch(0.78 0.1 215 / .7);border-radius:6px;box-shadow:0 0 40px oklch(0.78 0.1 215 / .25)"><div style="position:absolute;left:44px;top:28px;width:40px;height:40px;border:1px solid {{ cpuColor }};border-radius:4px;box-shadow:0 0 16px {{ cpuGlow }}"></div><div style="position:absolute;left:18px;top:86px;width:164px;height:26px;border:1px solid var(--color-accent);border-radius:4px;background:color-mix(in srgb,var(--color-accent) 18%,transparent)"></div><div style="position:absolute;left:14px;right:14px;bottom:12px;height:40px;border:1px solid {{ psuColor }};border-radius:4px"></div></div>
+<div style="position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--color-neutral-400);text-align:right">{{ draw }}W / {{ psuW }}W</div></div>
+<div style="padding:14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900)"><sc-for list="{{ rows }}" as="r" hint-placeholder-count="7"><button onClick="{{ r.focus }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:5px 0;width:100%;font-size:12px"><i class="ph {{ r.icon }}" style="color:var(--color-accent)"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><span style="width:6px;height:6px;border-radius:50%;background:{{ r.sColor }}"></span></button></sc-for>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:10px;background:linear-gradient(to right,oklch(0.78 0.1 215 / .5),var(--color-accent),transparent) no-repeat top/100% 1px"><span style="font-size:12px;color:var(--color-neutral-400)">{{ compatShort }}</span><span style="font-size:20px;font-variant-numeric:tabular-nums">{{ totalFmt }}</span></div>
+<button class="btn btn-primary btn-block" onClick="{{ addQuiet }}" style="padding:10px;margin-top:10px">Add build to cart</button></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="2d">
+<div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Mobile — Drawer part picker over the <a class="dv-oid" href="#2a">2a</a> shell, Tabs scroll horizontally</div>
+<div class="dv-card" style="width:390px;height:780px;position:relative;background:color-mix(in oklch,var(--color-bg) 30%,black);color:var(--color-text)">
+<div style="padding:16px 18px;display:flex;align-items:center;gap:10px"><i class="ph ph-list" style="font-size:20px"></i><span style="font-weight:500">{{ buildName }}</span><button onClick="{{ openSheet }}" style="all:unset;cursor:pointer;margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--color-accent)"><i class="ph ph-shopping-cart-simple" style="font-size:20px"></i></button></div>
+<div style="margin:0 14px;padding:14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--color-neutral-900);background:radial-gradient(circle at 80% 0%,color-mix(in srgb,var(--color-accent) 18%,transparent),transparent 60%)"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:24px;font-weight:500;font-variant-numeric:tabular-nums">{{ totalFmt }}</span><span class="tag tag-accent">{{ fps }} fps</span></div><div style="font-size:12px;color:var(--color-neutral-400)">{{ compatShort }}</div></div>
+<div style="position:absolute;inset:0;background:color-mix(in oklch,var(--color-bg) 40%,transparent)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:610px;border-radius:14px 14px 0 0;background:var(--color-surface);box-shadow:var(--shadow-lg);display:flex;flex-direction:column">
+<div style="width:40px;height:4px;border-radius:2px;background:var(--color-neutral-700);margin:10px auto 6px"></div>
+<div style="padding:6px 18px 10px"><div style="font-size:17px;font-weight:500">Choose {{ catLabel }}</div><div style="font-size:12px;color:var(--color-neutral-400)">Tap to select · sample prices</div></div>
+<div style="display:flex;gap:6px;padding:0 14px 12px;overflow-x:auto"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="7"><button onClick="{{ c.pick }}" style="all:unset;cursor:pointer;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;height:36px;border-radius:999px;font-size:12px;box-shadow:inset 0 0 0 1px var(--color-neutral-700);background:{{ c.tabBg }};color:{{ c.tabColor }}"><i class="ph {{ c.icon }}"></i>{{ c.label }}</button></sc-for></div>
+<div style="flex:1;overflow:auto;padding:0 14px;display:flex;flex-direction:column;gap:8px"><sc-for list="{{ catOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:center;padding:14px 12px;border-radius:8px;box-shadow:inset 0 0 0 1px {{ o.ring }},{{ o.glow }}"><span style="width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px {{ o.ring }};display:grid;place-items:center"><span style="width:8px;height:8px;border-radius:50%;background:{{ o.dot }}"></span></span><div><div style="font-size:14px">{{ o.name }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ o.spec }}</div><span style="display:inline-block;margin-top:4px;font-size:10px;padding:1px 7px;border-radius:999px;background:{{ o.badgeBg }};color:{{ o.badgeColor }}">{{ o.badge }}</span></div><div style="text-align:right;font-size:12px;font-variant-numeric:tabular-nums"><div>{{ o.priceFmt }}</div><div style="color:{{ o.deltaColor }}">{{ o.delta }}</div></div></button></sc-for></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 18px"><button class="btn btn-secondary" onClick="{{ prevStep }}" style="min-height:44px">Previous</button><button class="btn btn-primary" onClick="{{ nextStep }}" style="min-height:44px">Next part</button></div>
+</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: "finalize <a class="dv-oid" href="#2a">2a</a> and build the marketplace + product page" · "<a class="dv-oid" href="#2b">2b</a> as the user dashboard with orders and wishlist" · "export <a class="dv-oid" href="#2a">2a</a> as a Next.js + shadcn handoff"</p>
+</section>
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">PC Architect — four directions on one shared, live builder</span></div>
+<div style="max-width:880px;font-size:13px;line-height:1.6;color:var(--color-neutral-400);margin:0 0 32px;text-wrap:pretty">All four options run on the same state — swap a part, change purpose or budget in any of them and every direction updates. Click a component row to cycle alternatives; try the Core i7 (socket clash) or RTX 4090 on 750W (power clash) to see the compatibility checker. Prices are <strong style="color:var(--color-text);font-weight:500">fictional samples in PKR</strong>; checkout is simulated. Each direction also previews a second surface: <a href="#1a">1a</a> builder + advisor, <a href="#1b">1b</a> marketplace, <a href="#1c">1c</a> build comparison, <a href="#1d">1d</a> order tracking.</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>AMOLED Cyber Purple — true-black ground, accent as glow and line only, three-pane builder</div>
+<div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+<div class="dv-card" style="width:1280px;background:color-mix(in oklch,var(--color-bg) 30%,black);color:var(--color-text)">
+<div style="display:flex;align-items:center;gap:22px;padding:14px 24px;background:linear-gradient(to right,transparent,color-mix(in srgb,var(--color-accent) 30%,transparent) 48px,color-mix(in srgb,var(--color-accent) 30%,transparent) calc(100% - 48px),transparent) no-repeat bottom/100% 1px">
+<div style="display:flex;align-items:center;gap:10px;margin-right:12px"><div style="width:26px;height:26px;border-radius:7px;border:1.5px solid var(--color-accent);display:grid;place-items:center;box-shadow:0 0 16px color-mix(in srgb,var(--color-accent) 45%,transparent)"><i class="ph ph-cube" style="color:var(--color-accent);font-size:15px"></i></div><span style="font-size:16px;font-weight:500;letter-spacing:-.01em">PC Architect</span></div>
+<div style="display:flex;gap:20px;font-size:13px;color:var(--color-neutral-400)"><span style="color:var(--color-text)">Builder</span><span>Marketplace</span><span>Compare</span><span>Dashboard</span></div>
+<div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;background:var(--color-neutral-900);width:260px;font-size:13px;color:var(--color-neutral-500)"><i class="ph ph-magnifying-glass"></i>Search 12,000+ parts</div>
+<button class="btn btn-secondary btn-icon"><i class="ph ph-heart" style="font-size:17px"></i></button>
+<button class="btn btn-primary" onClick="{{ openCheckout }}"><i class="ph ph-shopping-cart-simple" style="font-size:16px"></i>Cart · {{ cart }}</button>
+</div>
+<div style="display:grid;grid-template-columns:330px 1fr 320px;min-height:720px">
+<div style="padding:22px 20px;display:flex;flex-direction:column;gap:18px">
+<div><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-500);margin-bottom:10px">Built for</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4">
+<sc-if value="{{ p.active }}"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;border:1px solid var(--color-accent);color:var(--color-accent-300);font-size:13px;box-shadow:0 0 18px color-mix(in srgb,var(--color-accent) 25%,transparent),inset 0 0 12px color-mix(in srgb,var(--color-accent) 15%,transparent)"><i class="ph {{ p.icon }}"></i>{{ p.name }}</button></sc-if>
+<sc-if value="{{ p.inactive }}"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;border:1px solid var(--color-neutral-800);color:var(--color-neutral-400);font-size:13px" style-hover="border-color:var(--color-neutral-600);color:var(--color-text)"><i class="ph {{ p.icon }}"></i>{{ p.name }}</button></sc-if>
+</sc-for></div></div>
+<div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-500)">Budget</span><span style="font-size:14px;font-variant-numeric:tabular-nums">{{ budgetFmt }}</span></div>
+<input type="range" min="150000" max="1200000" step="10000" value="{{ budget }}" onChange="{{ onBudget }}">
+<button class="btn btn-ghost" onClick="{{ autoBuild }}" style="margin-top:4px;font-size:13px"><i class="ph ph-sparkle"></i>Auto-architect for this budget</button></div>
+<div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-500);margin-bottom:6px">Components · click to swap</div>
+<sc-for list="{{ parts }}" as="it" hint-placeholder-count="7">
+<button onClick="{{ it.cycle }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:9px 8px;border-radius:8px" style-hover="background:var(--color-accent-900)">
+<i class="ph {{ it.icon }}" style="font-size:19px;color:var(--color-accent)"></i>
+<div style="min-width:0"><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.name }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ it.spec }}</div></div>
+<div style="text-align:right"><div style="font-size:12px;font-variant-numeric:tabular-nums">{{ it.priceFmt }}</div><sc-if value="{{ it.warn }}"><div style="font-size:10px;color:oklch(0.75 0.14 35)">conflict</div></sc-if></div>
+</button></sc-for></div>
+</div>
+<div style="padding:22px;display:flex;flex-direction:column;gap:18px;background:radial-gradient(ellipse 60% 50% at 50% 38%,color-mix(in srgb,var(--color-accent) 12%,transparent),transparent 70%)">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent)">Visual builder</div><div style="font-size:24px;font-weight:500;letter-spacing:-.015em">{{ buildName }}</div></div><span class="tag tag-accent">{{ purposeName }} profile</span></div>
+<div style="position:relative;align-self:center;width:340px;height:400px;border-radius:14px;border:1px solid var(--color-neutral-700);background:linear-gradient(160deg,color-mix(in srgb,var(--color-accent) 6%,transparent),transparent 60%);box-shadow:0 0 60px color-mix(in srgb,var(--color-accent) 18%,transparent)">
+<div style="position:absolute;left:22px;top:22px;width:210px;height:250px;border-radius:8px;border:1px dashed var(--color-neutral-700);display:flex;align-items:flex-end;padding:8px;font-size:10px;color:var(--color-neutral-500)">{{ pc.mb }}</div>
+<div style="position:absolute;left:84px;top:52px;width:64px;height:64px;border-radius:6px;border:1px solid {{ cpuColor }};display:grid;place-items:center;box-shadow:0 0 22px {{ cpuGlow }};font-size:10px;text-align:center;padding:4px;color:var(--color-accent-200)">{{ pc.cpu }}</div>
+<div style="position:absolute;left:168px;top:44px;width:8px;height:84px;display:flex;gap:4px"><div style="width:6px;height:84px;border-radius:2px;background:var(--color-accent);animation:pcaPulse 2.4s infinite"></div><div style="width:6px;height:84px;border-radius:2px;background:var(--color-accent);animation:pcaPulse 2.4s .3s infinite"></div></div>
+<div style="position:absolute;left:34px;top:150px;width:270px;height:46px;border-radius:6px;border:1px solid var(--color-accent);background:color-mix(in srgb,var(--color-accent) 10%,transparent);display:flex;align-items:center;padding:0 12px;font-size:11px;color:var(--color-accent-200);box-shadow:0 0 26px color-mix(in srgb,var(--color-accent) 30%,transparent)">{{ pc.gpu }}</div>
+<div style="position:absolute;left:46px;top:216px;width:70px;height:10px;border-radius:3px;background:var(--color-accent-700)"></div>
+<div style="position:absolute;left:252px;top:22px;width:62px;height:250px;border-radius:8px;border:1px solid var(--color-neutral-800);display:flex;flex-direction:column;justify-content:space-around;align-items:center"><div style="width:40px;height:40px;border-radius:50%;border:1px solid var(--color-accent-700)"></div><div style="width:40px;height:40px;border-radius:50%;border:1px solid var(--color-accent-700)"></div><div style="width:40px;height:40px;border-radius:50%;border:1px solid var(--color-accent-700)"></div></div>
+<div style="position:absolute;left:22px;right:22px;bottom:22px;height:86px;border-radius:8px;border:1px solid {{ psuColor }};display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:11px;color:var(--color-neutral-400)"><span>{{ pc.psu }}</span><span style="font-variant-numeric:tabular-nums">{{ draw }}W / {{ psuW }}W</span></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 28px">
+<sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div>
+<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><span style="color:var(--color-neutral-300)">{{ m.label }}</span><span style="color:var(--color-neutral-400)">{{ m.grade }} · {{ m.pct }}</span></div>
+<div style="height:4px;border-radius:2px;background:var(--color-neutral-900)"><div style="height:4px;border-radius:2px;width:{{ m.pct }}%;background:var(--color-accent);box-shadow:0 0 10px var(--color-accent);transition:width .5s cubic-bezier(.2,.8,.2,1)"></div></div>
+</div></sc-for></div>
+</div>
+<div style="padding:22px 20px;display:flex;flex-direction:column;gap:16px;background:color-mix(in oklch,var(--color-bg) 55%,black)">
+<div><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-500)">Build total · sample prices</div><div style="font-size:34px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ totalFmt }}</div>
+<div style="height:3px;border-radius:2px;background:var(--color-neutral-900);margin-top:6px"><div style="height:3px;border-radius:2px;width:{{ budgetPct }}%;background:{{ budgetBar }}"></div></div><div style="font-size:12px;color:var(--color-neutral-400);margin-top:6px">{{ budgetNote }}</div></div>
+<div style="padding:12px;border-radius:8px;border:1px solid {{ compatBorder }}">
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px"><i class="ph {{ compatIcon }}" style="font-size:17px;color:{{ compatColor }}"></i>{{ compatTitle }}</div>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:8px;font-size:12px;color:var(--color-neutral-400);padding:3px 0"><i class="ph {{ c.icon }}" style="color:{{ c.color }};margin-top:2px"></i><span>{{ c.text }}</span></div></sc-for></div>
+<div><div style="display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-accent);margin-bottom:8px"><i class="ph ph-compass"></i>Future-ready advisor</div>
+<sc-for list="{{ advisor }}" as="a" hint-placeholder-count="3"><div style="padding:9px 0;background:linear-gradient(to right,var(--color-neutral-800),transparent) no-repeat bottom/100% 1px"><div style="font-size:13px">{{ a.title }}</div><div style="font-size:12px;color:var(--color-neutral-400);line-height:1.45">{{ a.text }}</div></div></sc-for></div>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="btn btn-primary" onClick="{{ addBuild }}" style="padding:11px;box-shadow:0 0 20px color-mix(in srgb,var(--color-accent) 25%,transparent)"><i class="ph ph-plus"></i>Add complete build to cart</button><button class="btn btn-secondary"><i class="ph ph-bookmark-simple"></i>Save to dashboard</button></div>
+</div>
+</div>
+</div>
+<div class="dv-card" style="width:380px;background:color-mix(in oklch,var(--color-bg) 30%,black);color:var(--color-text)">
+<div style="padding:16px 18px;display:flex;align-items:center;gap:10px"><i class="ph ph-list" style="font-size:20px"></i><span style="font-weight:500">PC Architect</span><span style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:13px;color:var(--color-accent)"><i class="ph ph-shopping-cart-simple" style="font-size:18px"></i>{{ cart }}</span></div>
+<div style="margin:0 14px;height:180px;border-radius:14px;border:1px solid var(--color-neutral-800);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--color-accent) 22%,transparent),transparent 65%);display:flex;flex-direction:column;justify-content:flex-end;padding:14px"><div style="font-size:11px;color:var(--color-accent)">{{ purposeName }} · {{ fps }} fps @1440p est.</div><div style="font-size:20px;font-weight:500">{{ buildName }}</div></div>
+<div style="display:flex;gap:6px;padding:14px;overflow:hidden"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;padding:8px 12px;min-height:28px;border-radius:999px;font-size:12px;border:1px solid var(--color-neutral-800);color:{{ p.color }}">{{ p.name }}</button></sc-for></div>
+<div style="padding:0 8px"><sc-for list="{{ parts }}" as="it" hint-placeholder-count="7"><button onClick="{{ it.cycle }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px;min-height:44px;width:calc(100% - 20px)"><i class="ph {{ it.icon }}" style="font-size:18px;color:var(--color-accent)"></i><span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.name }}</span><span style="font-size:12px;color:var(--color-neutral-400);font-variant-numeric:tabular-nums">{{ it.priceShort }}</span></button></sc-for></div>
+<div style="margin:12px 14px 16px;padding:12px 14px;border-radius:14px;border:1px solid var(--color-accent);display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 24px color-mix(in srgb,var(--color-accent) 25%,transparent)"><div><div style="font-size:11px;color:var(--color-neutral-400)">{{ compatShort }}</div><div style="font-size:17px;font-weight:500;font-variant-numeric:tabular-nums">{{ totalFmt }}</div></div><button class="btn btn-primary" onClick="{{ addBuild }}" style="min-height:44px">Add build</button></div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1b">
+<div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Futuristic Neon Cyan — intent-first hero, performance chart up front, marketplace below</div>
+<div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;--color-accent:oklch(0.8 0.12 205);--color-accent-300:oklch(0.88 0.07 205);--color-accent-700:oklch(0.48 0.08 210);--color-accent-800:oklch(0.36 0.06 212);--color-accent-900:oklch(0.26 0.04 215);--color-accent-100:oklch(0.96 0.02 205)">
+<div class="dv-card" style="width:1280px;background:var(--color-bg);color:var(--color-text)">
+<div class="nav" style="padding:16px 28px"><span class="nav-brand" style="display:flex;align-items:center;gap:8px"><i class="ph ph-hexagon" style="color:var(--color-accent)"></i>PC Architect</span><a>Build</a><a>Laptops</a><a>Components</a><a>Monitors</a><a>Peripherals</a><button class="btn btn-primary" onClick="{{ openCheckout }}"><i class="ph ph-shopping-cart-simple"></i>{{ cart }}</button></div>
+<div style="padding:36px 28px 28px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;background:radial-gradient(ellipse 50% 80% at 85% 0%,color-mix(in srgb,var(--color-accent) 14%,transparent),transparent 70%)">
+<div><div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-accent);margin-bottom:12px">Smart PC builder</div>
+<h1 style="font-size:52px;letter-spacing:-.03em;margin:0 0 22px;text-wrap:balance">Tell us the job.<br>We architect the machine.</h1>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:8px;border:1px solid {{ p.border }};color:{{ p.color }};font-size:14px"><i class="ph {{ p.icon }}"></i>{{ p.name }}</button></sc-for></div>
+<div style="display:flex;gap:20px;align-items:center;max-width:540px"><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--color-neutral-400);margin-bottom:4px"><span>Budget</span><span style="color:var(--color-text);font-variant-numeric:tabular-nums">{{ budgetFmt }}</span></div><input type="range" min="150000" max="1200000" step="10000" value="{{ budget }}" onChange="{{ onBudget }}"></div><button class="btn btn-primary" onClick="{{ autoBuild }}" style="padding:11px 18px"><i class="ph ph-lightning"></i>Architect it</button></div>
+</div>
+<div style="padding:20px;border-radius:14px;background:var(--color-surface);box-shadow:var(--shadow-sm)">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px"><div><div style="font-size:12px;color:var(--color-neutral-400)">Performance estimator</div><div style="font-size:18px;font-weight:500">{{ buildName }}</div></div><div style="text-align:right"><div style="font-size:30px;font-weight:500;color:var(--color-accent);font-variant-numeric:tabular-nums;text-shadow:0 0 18px color-mix(in srgb,var(--color-accent) 50%,transparent)">{{ fps }}</div><div style="font-size:11px;color:var(--color-neutral-400)">avg fps · 1440p ultra (est.)</div></div></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;height:170px;align-items:end;background:repeating-linear-gradient(to top,var(--color-neutral-800) 0 1px,transparent 1px 42px)">
+<sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:6px"><div style="font-size:12px;text-align:center;font-variant-numeric:tabular-nums;color:var(--color-accent-300)">{{ m.pct }}</div><div style="height:{{ m.pct }}%;border-radius:6px 6px 0 0;border:1px solid var(--color-accent);border-bottom:0;background:linear-gradient(to top,transparent,color-mix(in srgb,var(--color-accent) 35%,transparent));transition:height .5s cubic-bezier(.2,.8,.2,1)"></div></div></sc-for></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px"><sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="font-size:12px;text-align:center;color:var(--color-neutral-400)">{{ m.label }}</div></sc-for></div>
+</div>
+</div>
+<div style="padding:0 28px 28px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="font-size:15px;font-weight:500">Your configuration <span style="color:var(--color-neutral-500);font-weight:400;font-size:13px">· {{ compatShort }}</span></div><div style="display:flex;align-items:center;gap:16px"><span style="font-size:22px;font-weight:500;font-variant-numeric:tabular-nums">{{ totalFmt }}</span><button class="btn btn-primary" onClick="{{ addBuild }}">Add build to cart</button></div></div>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px"><sc-for list="{{ parts }}" as="it" hint-placeholder-count="7"><button onClick="{{ it.cycle }}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:8px;background:var(--color-surface);box-shadow:inset 0 0 0 1px {{ it.ring }}" style-hover="background:var(--color-neutral-800)"><div style="display:flex;justify-content:space-between"><i class="ph {{ it.icon }}" style="font-size:20px;color:var(--color-accent)"></i><i class="ph ph-arrows-clockwise" style="font-size:13px;color:var(--color-neutral-600)"></i></div><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-neutral-500)">{{ it.label }}</div><div style="font-size:12px;line-height:1.3;min-height:31px">{{ it.name }}</div><div style="font-size:12px;color:var(--color-accent-300);font-variant-numeric:tabular-nums">{{ it.priceFmt }}</div></button></sc-for></div></div>
+<div style="padding:24px 28px 32px;background:color-mix(in oklch,var(--color-bg) 70%,black)"><div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px"><h3 style="font-size:20px;margin:0">Tech marketplace</h3><a style="font-size:13px">Browse all categories</a></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px"><sc-for list="{{ products }}" as="pr" hint-placeholder-count="4"><div class="card" style="padding:0;overflow:hidden"><div style="height:150px;display:grid;place-items:center;background:repeating-linear-gradient(135deg,var(--color-neutral-900) 0 8px,color-mix(in srgb,var(--color-neutral-900) 60%,var(--color-surface)) 8px 16px);font-size:11px;color:var(--color-neutral-500);font-family:ui-monospace,monospace">{{ pr.ph }}</div><div style="padding:12px;display:flex;flex-direction:column;gap:6px"><div class="card-kicker">{{ pr.cat }}</div><div class="card-title" style="font-size:15px">{{ pr.name }}</div><div class="card-meta">{{ pr.spec }}</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span style="font-size:16px;font-variant-numeric:tabular-nums">{{ pr.priceFmt }}</span><button class="btn btn-secondary" onClick="{{ pr.add }}" style="font-size:12px"><i class="ph ph-plus"></i>Add</button></div></div></div></sc-for></div></div>
+</div>
+<div class="dv-card" style="width:380px;background:var(--color-bg);color:var(--color-text)">
+<div style="padding:16px 18px;display:flex;align-items:center;gap:8px"><i class="ph ph-hexagon" style="color:var(--color-accent);font-size:18px"></i><span style="font-weight:500">PC Architect</span><span style="margin-left:auto;font-size:13px;color:var(--color-accent)">{{ cart }} in cart</span></div>
+<div style="padding:8px 18px 18px;background:radial-gradient(ellipse 80% 70% at 100% 0%,color-mix(in srgb,var(--color-accent) 16%,transparent),transparent)"><div style="font-size:28px;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin-bottom:14px">Tell us the job.</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px;min-height:22px;border-radius:8px;border:1px solid {{ p.border }};color:{{ p.color }};font-size:13px"><i class="ph {{ p.icon }}"></i>{{ p.name }}</button></sc-for></div></div>
+<div style="margin:0 14px;padding:14px;border-radius:14px;background:var(--color-surface)"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;color:var(--color-neutral-400)">Est. 1440p ultra</span><span style="font-size:26px;color:var(--color-accent);font-weight:500">{{ fps }} fps</span></div>
+<sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:90px 1fr 28px;gap:8px;align-items:center;font-size:12px;margin-top:8px"><span style="color:var(--color-neutral-400)">{{ m.label }}</span><div style="height:4px;border-radius:2px;background:var(--color-neutral-800)"><div style="height:4px;border-radius:2px;background:var(--color-accent);width:{{ m.pct }}%"></div></div><span style="text-align:right">{{ m.pct }}</span></div></sc-for></div>
+<div style="display:flex;gap:10px;padding:14px;overflow:hidden"><sc-for list="{{ products }}" as="pr" hint-placeholder-count="2"><div style="flex:none;width:150px;border-radius:8px;background:var(--color-surface);overflow:hidden"><div style="height:90px;background:repeating-linear-gradient(135deg,var(--color-neutral-900) 0 8px,transparent 8px 16px)"></div><div style="padding:8px;font-size:12px">{{ pr.name }}<div style="color:var(--color-accent-300)">{{ pr.priceFmt }}</div></div></div></sc-for></div>
+<div style="margin:0 14px 16px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:500">{{ totalFmt }}</span><button class="btn btn-primary" onClick="{{ addBuild }}" style="min-height:44px">Add build</button></div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1c">
+<div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Premium Graphite Minimalism — spec-sheet editorial, monochrome, accent reserved for one action; build comparison</div>
+<div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;--color-accent:var(--color-neutral-200);--color-accent-300:var(--color-neutral-200)">
+<div class="dv-card" style="width:1280px;background:linear-gradient(180deg,var(--color-surface),var(--color-bg) 360px);color:var(--color-text)">
+<div style="display:flex;align-items:center;gap:28px;padding:20px 40px;font-size:13px;color:var(--color-neutral-400)"><span style="font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--color-text);margin-right:auto">PC Architect</span><span style="color:var(--color-text)">Build</span><span>Shop</span><span>Compare</span><span>Account</span><button onClick="{{ openCheckout }}" style="all:unset;cursor:pointer;color:var(--color-text)">Bag ({{ cart }})</button></div>
+<div style="display:grid;grid-template-columns:1fr 380px;gap:56px;padding:40px 40px 48px">
+<div><div style="font-size:12px;color:var(--color-neutral-500);margin-bottom:10px">Configuration 04 · {{ purposeName }}</div><h1 style="font-size:64px;font-weight:400;letter-spacing:-.04em;line-height:1;margin:0 0 28px">{{ buildName }}</h1>
+<div style="display:flex;gap:24px;margin-bottom:24px;font-size:13px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;padding-bottom:6px;color:{{ p.mono }};box-shadow:inset 0 -1px 0 {{ p.monoLine }}">{{ p.name }}</button></sc-for></div>
+<table class="table" style="font-size:14px"><thead><tr><th style="width:150px">Component</th><th>Selection</th><th style="text-align:right">Sample price</th><th style="width:40px"></th></tr></thead><tbody><sc-for list="{{ parts }}" as="it" hint-placeholder-count="7"><tr onClick="{{ it.cycle }}" style="cursor:pointer"><td style="color:var(--color-neutral-500);padding:14px 6px">{{ it.label }}</td><td style="padding:14px 6px">{{ it.name }}<span style="color:var(--color-neutral-500)"> — {{ it.spec }}</span></td><td style="text-align:right;font-variant-numeric:tabular-nums">{{ it.priceFmt }}</td><td style="text-align:right;color:{{ it.dot }}"><i class="ph {{ it.stateIcon }}"></i></td></tr></sc-for></tbody></table>
+</div>
+<div style="display:flex;flex-direction:column;gap:22px;padding-top:28px">
+<div><div style="font-size:12px;color:var(--color-neutral-500)">Total, fictional pricing</div><div style="font-size:48px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums">{{ totalFmt }}</div><div style="font-size:13px;color:var(--color-neutral-400)">{{ budgetNote }}</div></div>
+<input type="range" min="150000" max="1200000" step="10000" value="{{ budget }}" onChange="{{ onBudget }}">
+<div style="display:flex;flex-direction:column;gap:10px"><sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:100px 1fr 30px;gap:12px;align-items:center;font-size:13px"><span style="color:var(--color-neutral-400)">{{ m.label }}</span><div style="height:1px;background:var(--color-neutral-800)"><div style="height:1px;background:var(--color-neutral-200);width:{{ m.pct }}%;transition:width .5s"></div></div><span style="text-align:right;font-variant-numeric:tabular-nums">{{ m.pct }}</span></div></sc-for></div>
+<div style="font-size:13px;color:var(--color-neutral-300);display:flex;gap:8px"><i class="ph {{ compatIcon }}" style="color:{{ compatColor }};margin-top:3px"></i><span>{{ compatTitle }}. {{ compatDetail }}</span></div>
+<button onClick="{{ addBuild }}" style="all:unset;cursor:pointer;text-align:center;padding:14px;border-radius:8px;border:1px solid oklch(0.8 0.1 290);color:oklch(0.86 0.07 290);font-size:14px" style-hover="background:color-mix(in srgb,oklch(0.8 0.1 290) 12%,transparent)">Add to bag</button>
+<button onClick="{{ autoBuild }}" style="all:unset;cursor:pointer;text-align:center;font-size:13px;color:var(--color-neutral-400)">Optimise for budget</button>
+</div></div>
+<div style="padding:32px 40px 44px;background:var(--color-bg)"><div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:22px;font-weight:400;margin:0">Compare configurations</h3><span style="font-size:13px;color:var(--color-neutral-500)">Estimates are relative scores, 0–100</span></div>
+<table class="table"><thead><tr><th></th><sc-for list="{{ compare }}" as="b" hint-placeholder-count="3"><th style="font-size:12px;color:var(--color-text);letter-spacing:0;text-transform:none;font-weight:500">{{ b.name }}</th></sc-for></tr></thead><tbody>
+<sc-for list="{{ compareRows }}" as="r" hint-placeholder-count="6"><tr><td style="color:var(--color-neutral-500);width:180px">{{ r.label }}</td><sc-for list="{{ r.vals }}" as="v" hint-placeholder-count="3"><td style="font-variant-numeric:tabular-nums">{{ v }}</td></sc-for></tr></sc-for>
+</tbody></table></div>
+</div>
+<div class="dv-card" style="width:380px;background:var(--color-bg);color:var(--color-text)">
+<div style="padding:18px 20px;display:flex;justify-content:space-between;font-size:13px"><span style="letter-spacing:.18em;text-transform:uppercase">PC Architect</span><span>Bag ({{ cart }})</span></div>
+<div style="padding:12px 20px 0"><div style="font-size:12px;color:var(--color-neutral-500)">{{ purposeName }}</div><div style="font-size:34px;font-weight:400;letter-spacing:-.03em;line-height:1.05;margin:4px 0 16px">{{ buildName }}</div></div>
+<div style="padding:0 20px"><sc-for list="{{ parts }}" as="it" hint-placeholder-count="7"><button onClick="{{ it.cycle }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:12px 0;min-height:20px;width:100%;font-size:13px;background:linear-gradient(to right,var(--color-neutral-800),transparent) no-repeat bottom/100% 1px"><span><span style="color:var(--color-neutral-500)">{{ it.label }} </span>{{ it.name }}</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{ it.priceShort }}</span></button></sc-for></div>
+<div style="padding:20px"><div style="font-size:30px;font-weight:300;font-variant-numeric:tabular-nums">{{ totalFmt }}</div><div style="font-size:12px;color:var(--color-neutral-400);margin-bottom:14px">{{ compatShort }}</div><button onClick="{{ addBuild }}" style="all:unset;cursor:pointer;display:block;text-align:center;padding:14px;border-radius:8px;border:1px solid oklch(0.8 0.1 290);color:oklch(0.86 0.07 290)">Add to bag</button></div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1d">
+<div class="dv-olabel"><a class="dv-oid" href="#1d">1d</a>Holographic Command Center — HUD panels, iridescent hairlines, radial gauges, live power telemetry, order tracking</div>
+<div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap">
+<div class="dv-card" style="width:1280px;color:var(--color-text);background:radial-gradient(ellipse 70% 50% at 30% 0%,color-mix(in srgb,oklch(0.75 0.11 220) 12%,transparent),transparent 70%),radial-gradient(ellipse 50% 50% at 100% 100%,color-mix(in srgb,var(--color-accent) 12%,transparent),transparent 70%),linear-gradient(var(--color-neutral-900) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,var(--color-neutral-900) 1px,transparent 1px) 0 0/32px 32px,color-mix(in oklch,var(--color-bg) 70%,black)">
+<div style="display:flex;align-items:center;gap:20px;padding:12px 22px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-400);background:linear-gradient(to right,transparent,oklch(0.75 0.11 220 / .5) 48px,var(--color-accent) 50%,oklch(0.8 0.1 330 / .5) calc(100% - 48px),transparent) no-repeat bottom/100% 1px"><span style="color:var(--color-text);font-size:13px;letter-spacing:.2em">◇ PC Architect // Command</span><span style="display:flex;align-items:center;gap:6px"><span style="width:6px;height:6px;border-radius:50%;background:oklch(0.8 0.13 160);animation:pcaPulse 1.6s infinite"></span>Systems nominal</span><span style="margin-left:auto">Mode: {{ purposeName }}</span><span>Draw {{ draw }}W</span><span>Budget {{ budgetFmt }}</span><button class="btn btn-primary" onClick="{{ openCheckout }}" style="font-size:12px;padding:5px 10px">Cart [{{ cart }}]</button></div>
+<div style="display:grid;grid-template-columns:300px 1fr 330px;gap:14px;padding:14px">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="position:relative;padding:14px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,oklch(0.78 0.1 215) 30%,transparent);backdrop-filter:blur(6px)"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:oklch(0.82 0.09 215);margin-bottom:10px">01 / Mission profile</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><sc-for list="{{ purposes }}" as="p" hint-placeholder-count="4"><button onClick="{{ p.pick }}" style="all:unset;cursor:pointer;padding:8px;border-radius:4px;font-size:12px;text-align:center;border:1px solid {{ p.border }};color:{{ p.color }}">{{ p.name }}</button></sc-for></div>
+<input type="range" min="150000" max="1200000" step="10000" value="{{ budget }}" onChange="{{ onBudget }}" style="margin-top:12px"><button class="btn btn-ghost" onClick="{{ autoBuild }}" style="font-size:12px"><i class="ph ph-cpu"></i>Run auto-architect</button></div>
+<div style="padding:14px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-accent) 30%,transparent)"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300);margin-bottom:8px">02 / Manifest</div>
+<sc-for list="{{ parts }}" as="it" hint-placeholder-count="7"><button onClick="{{ it.cycle }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:6px 4px;width:calc(100% - 8px);font-size:12px;border-radius:4px" style-hover="background:var(--color-accent-900)"><span style="width:6px;height:6px;border-radius:1px;background:{{ it.dot }}"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.name }}</span><span style="color:var(--color-neutral-500);font-variant-numeric:tabular-nums">{{ it.priceShort }}</span></button></sc-for>
+<div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;font-size:14px;background:linear-gradient(to right,oklch(0.78 0.1 215 / .5),var(--color-accent),transparent) no-repeat top/100% 1px"><span>Total</span><span style="font-variant-numeric:tabular-nums">{{ totalFmt }}</span></div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="position:relative;height:360px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--color-surface) 35%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,oklch(0.78 0.1 215) 30%,transparent)">
+<div style="position:absolute;left:0;right:0;top:0;height:25%;background:linear-gradient(to bottom,transparent,color-mix(in srgb,oklch(0.78 0.1 215) 10%,transparent));animation:pcaScan 4s linear infinite"></div>
+<div style="position:absolute;left:14px;top:12px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:oklch(0.82 0.09 215)">03 / Holo-assembly · {{ buildName }}</div>
+<div style="position:absolute;left:50%;top:54%;width:260px;height:270px;transform:translate(-50%,-50%) perspective(700px) rotateY(-24deg) rotateX(8deg);border:1px solid oklch(0.78 0.1 215 / .7);border-radius:6px;box-shadow:0 0 40px oklch(0.78 0.1 215 / .25),inset 0 0 40px oklch(0.78 0.1 215 / .1)">
+<div style="position:absolute;left:18px;top:18px;width:150px;height:170px;border:1px dashed oklch(0.78 0.1 215 / .5);border-radius:4px"></div>
+<div style="position:absolute;left:60px;top:40px;width:48px;height:48px;border:1px solid {{ cpuColor }};border-radius:4px;box-shadow:0 0 16px {{ cpuGlow }}"></div>
+<div style="position:absolute;left:26px;top:112px;width:208px;height:32px;border:1px solid var(--color-accent);border-radius:4px;background:color-mix(in srgb,var(--color-accent) 18%,transparent)"></div>
+<div style="position:absolute;left:18px;right:18px;bottom:16px;height:52px;border:1px solid {{ psuColor }};border-radius:4px"></div>
+<div style="position:absolute;right:18px;top:18px;width:46px;height:170px;border:1px solid oklch(0.8 0.1 330 / .5);border-radius:4px"></div></div>
+<div style="position:absolute;right:14px;bottom:12px;font-size:11px;color:var(--color-neutral-400);text-align:right;line-height:1.6">CPU · {{ pc.cpu }}<br>GPU · {{ pc.gpu }}<br>PSU · {{ psuW }}W</div></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px"><sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="padding:14px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 55%,transparent);box-shadow:inset 0 0 0 1px var(--color-neutral-800);display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:86px;height:86px;border-radius:50%;background:conic-gradient(from 220deg,oklch(0.78 0.1 215),var(--color-accent) {{ m.deg }}deg,var(--color-neutral-800) {{ m.deg }}deg 280deg,transparent 280deg);display:grid;place-items:center;transition:background .4s"><div style="width:74px;height:74px;border-radius:50%;background:color-mix(in oklch,var(--color-bg) 70%,black);display:grid;place-items:center;font-size:22px;font-variant-numeric:tabular-nums">{{ m.pct }}</div></div><div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-400)">{{ m.label }}</div></div></sc-for></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="padding:14px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 55%,transparent);box-shadow:inset 0 0 0 1px {{ compatBorder }}"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:{{ compatColor }};margin-bottom:8px">04 / Compatibility scan · {{ compatTitle }}</div>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:8px;font-size:12px;padding:4px 0;color:var(--color-neutral-300)"><i class="ph {{ c.icon }}" style="color:{{ c.color }};margin-top:2px"></i>{{ c.text }}</div></sc-for>
+<div style="margin-top:10px;font-size:11px;color:var(--color-neutral-400);display:flex;justify-content:space-between"><span>Power headroom</span><span>{{ draw }}W of {{ psuW }}W</span></div><div style="height:6px;border-radius:3px;background:var(--color-neutral-800);margin-top:4px;overflow:hidden"><div style="height:6px;width:{{ powerPct }}%;background:linear-gradient(90deg,oklch(0.78 0.1 215),var(--color-accent),{{ powerEnd }});transition:width .4s"></div></div></div>
+<div style="padding:14px;border-radius:8px;background:color-mix(in srgb,var(--color-surface) 55%,transparent);box-shadow:inset 0 0 0 1px var(--color-neutral-800)"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-300);margin-bottom:10px">05 / Order PCA-24817 · sample</div>
+<sc-for list="{{ tracking }}" as="t" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:start;padding-bottom:12px"><div style="width:10px;height:10px;margin-top:4px;border-radius:50%;border:1px solid var(--color-accent);background:{{ t.fill }};box-shadow:0 0 {{ t.glow }} var(--color-accent)"></div><div><div style="font-size:13px">{{ t.label }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ t.where }}</div></div><span style="font-size:11px;color:var(--color-neutral-400)">{{ t.when }}</span></div></sc-for></div>
+<button class="btn btn-primary" onClick="{{ addBuild }}" style="padding:12px;box-shadow:0 0 22px color-mix(in srgb,var(--color-accent) 25%,transparent)"><i class="ph ph-rocket-launch"></i>Commit build to cart</button>
+</div>
+</div>
+</div>
+<div class="dv-card" style="width:380px;color:var(--color-text);background:linear-gradient(var(--color-neutral-900) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--color-neutral-900) 1px,transparent 1px) 0 0/28px 28px,color-mix(in oklch,var(--color-bg) 70%,black)">
+<div style="padding:14px 16px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;display:flex;justify-content:space-between;background:linear-gradient(to right,oklch(0.78 0.1 215 / .6),var(--color-accent),transparent) no-repeat bottom/100% 1px"><span>◇ Command</span><span style="color:var(--color-accent-300)">Cart [{{ cart }}]</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px"><sc-for list="{{ perf }}" as="m" hint-placeholder-count="4"><div style="padding:12px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-neutral-800);background:color-mix(in srgb,var(--color-surface) 50%,transparent);display:flex;align-items:center;gap:10px"><div style="width:44px;height:44px;border-radius:50%;background:conic-gradient(oklch(0.78 0.1 215),var(--color-accent) {{ m.deg }}deg,var(--color-neutral-800) {{ m.deg }}deg);display:grid;place-items:center"><div style="width:36px;height:36px;border-radius:50%;background:var(--color-bg);display:grid;place-items:center;font-size:13px">{{ m.pct }}</div></div><span style="font-size:11px;color:var(--color-neutral-400);text-transform:uppercase;letter-spacing:.08em">{{ m.label }}</span></div></sc-for></div>
+<div style="margin:0 14px;padding:12px;border-radius:8px;box-shadow:inset 0 0 0 1px {{ compatBorder }};font-size:12px;display:flex;gap:8px;align-items:center"><i class="ph {{ compatIcon }}" style="color:{{ compatColor }};font-size:18px"></i>{{ compatTitle }} · {{ draw }}W / {{ psuW }}W</div>
+<div style="padding:14px"><sc-for list="{{ tracking }}" as="t" hint-placeholder-count="4"><div style="display:flex;gap:10px;align-items:center;padding:6px 0;font-size:12px"><span style="width:8px;height:8px;border-radius:50%;border:1px solid var(--color-accent);background:{{ t.fill }}"></span><span style="flex:1">{{ t.label }}</span><span style="color:var(--color-neutral-500)">{{ t.when }}</span></div></sc-for></div>
+<div style="margin:0 14px 16px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-variant-numeric:tabular-nums">{{ totalFmt }}</span><button class="btn btn-primary" onClick="{{ addBuild }}" style="min-height:44px">Commit build</button></div>
+</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: "go with <a class="dv-oid" href="#1a">1a</a> but use the gauges from <a class="dv-oid" href="#1d">1d</a>" · "full marketplace + product page in <a class="dv-oid" href="#1b">1b</a>" · "build the user dashboard in <a class="dv-oid" href="#1c">1c</a>"</p>
+</section>
+<sc-if value="{{ checkoutOpen }}">
+<div class="dialog-backdrop" style="z-index:50;backdrop-filter:blur(4px)" onClick="{{ closeCheckout }}">
+<div class="dialog" onClick="{{ stop }}" style="width:min(480px,100%)">
+<sc-if value="{{ notPlaced }}">
+<div class="dialog-title">Checkout · simulated</div>
+<div class="dialog-body" style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ cartLines }}" as="l" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;font-size:13px"><span>{{ l.name }}</span><span style="font-variant-numeric:tabular-nums">{{ l.priceFmt }}</span></div></sc-for>
+<sc-if value="{{ cartEmpty }}"><div style="font-size:13px;color:var(--color-neutral-400)">Cart is empty — add a build or a marketplace item.</div></sc-if>
+<div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:6px">Delivery</div>
+<sc-for list="{{ deliveries }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.pick }}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;padding:10px 12px;border-radius:8px;border:1px solid {{ d.border }};font-size:13px"><span>{{ d.name }}<span style="color:var(--color-neutral-500)"> · {{ d.eta }}</span></span><span>{{ d.feeFmt }}</span></button></sc-for>
+<div style="display:flex;justify-content:space-between;font-size:16px;margin-top:6px"><span>Total</span><span style="font-variant-numeric:tabular-nums">{{ grandFmt }}</span></div>
+<div style="font-size:11px;color:var(--color-neutral-500)">No payment is processed. Prices are fictional samples.</div>
+</div>
+<div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ closeCheckout }}">Cancel</button><button class="btn btn-primary" onClick="{{ placeOrder }}">Place simulated order</button></div>
+</sc-if>
+<sc-if value="{{ placed }}">
+<div class="dialog-title" style="display:flex;align-items:center;gap:8px"><i class="ph ph-check-circle" style="color:var(--color-accent)"></i>Order PCA-24817 placed</div>
+<div class="dialog-body">Simulated only. Track it in the Command panel (<a href="#1d" onClick="{{ closeCheckout }}">1d</a>) or the dashboard once built.</div>
+<div class="dialog-actions"><button class="btn btn-primary" onClick="{{ closeCheckout }}">Done</button></div>
+</sc-if>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ cmdOpen }}">
+<div style="position:fixed;inset:0;z-index:60;background:color-mix(in srgb,var(--color-neutral-900) 60%,transparent);backdrop-filter:blur(4px)" onClick="{{ closeCmd }}">
+<div onClick="{{ stop }}" style="position:absolute;left:50%;top:14%;transform:translateX(-50%);width:min(560px,92vw);border-radius:14px;background:var(--color-surface);box-shadow:var(--shadow-lg);overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(var(--color-neutral-800),var(--color-neutral-800)) no-repeat bottom/100% 1px"><i class="ph ph-magnifying-glass" style="color:var(--color-neutral-400)"></i><input autofocus value="{{ q }}" onChange="{{ onQ }}" placeholder="Search CPUs, GPUs, monitors…" style="all:unset;flex:1;font-size:14px;color:var(--color-text)"><span style="font-size:11px;padding:1px 6px;border-radius:4px;background:var(--color-neutral-900);color:var(--color-neutral-400)">esc</span></div>
+<div style="max-height:360px;overflow:auto;padding:6px">
+<sc-if value="{{ cmdEmpty }}"><div style="padding:24px;text-align:center;font-size:13px;color:var(--color-neutral-500)">No results found.</div></sc-if>
+<sc-for list="{{ cmdItems }}" as="c" hint-placeholder-count="6"><button onClick="{{ c.pick }}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;width:calc(100% - 20px)" style-hover="background:var(--color-accent-900)"><i class="ph {{ c.icon }}" style="color:var(--color-accent)"></i><div><div style="font-size:13px">{{ c.name }}</div><div style="font-size:11px;color:var(--color-neutral-500)">{{ c.group }} · {{ c.spec }}</div></div><div style="text-align:right;font-size:12px;font-variant-numeric:tabular-nums">{{ c.priceFmt }}<div style="font-size:10px;color:var(--color-accent-300)">{{ c.mark }}</div></div></button></sc-for>
+</div>
+<div style="display:flex;gap:14px;padding:8px 14px;font-size:11px;color:var(--color-neutral-500);background:linear-gradient(var(--color-neutral-800),var(--color-neutral-800)) no-repeat top/100% 1px"><span>↵ select</span><span>↑↓ navigate</span><span style="margin-left:auto">Parts swap into your build · products go to cart</span></div>
+</div></div>
+</sc-if>
+<sc-if value="{{ sheetOpen }}">
+<div style="position:fixed;inset:0;z-index:55;background:color-mix(in srgb,var(--color-neutral-900) 55%,transparent)" onClick="{{ closeSheet }}">
+<div onClick="{{ stop }}" style="position:absolute;top:0;right:0;bottom:0;width:min(400px,92vw);background:var(--color-surface);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;padding:20px;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:18px;font-weight:500">Cart</div><div style="font-size:12px;color:var(--color-neutral-400)">Builds and marketplace items · sample prices</div></div><button class="btn btn-ghost btn-icon" onClick="{{ closeSheet }}"><i class="ph ph-x"></i></button></div>
+<div style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ cartEmpty }}"><div style="padding:32px 0;text-align:center;font-size:13px;color:var(--color-neutral-500)">Your cart is empty.</div></sc-if>
+<sc-for list="{{ cartLines }}" as="l" hint-placeholder-count="2"><div style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;padding:10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-neutral-800)"><div style="width:44px;height:44px;border-radius:6px;background:repeating-linear-gradient(135deg,var(--color-neutral-900) 0 6px,transparent 6px 12px)"></div><div><div style="font-size:13px">{{ l.name }}</div><div style="font-size:12px;color:var(--color-neutral-400);font-variant-numeric:tabular-nums">{{ l.priceFmt }}</div></div></div></sc-for>
+</div>
+<button class="btn btn-primary" onClick="{{ sheetCheckout }}" style="padding:11px">Checkout · simulated</button>
+</div></div>
+</sc-if>
+<sc-if value="{{ hasToast }}">
+<div style="position:fixed;right:24px;bottom:24px;z-index:70;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:8px;background:var(--color-surface);box-shadow:var(--shadow-md);font-size:13px;color:var(--color-text)"><i class="ph ph-check-circle" style="color:var(--color-accent);font-size:18px"></i>{{ toast }}<button onClick="{{ openSheet }}" style="all:unset;cursor:pointer;margin-left:8px;font-size:12px;color:var(--color-accent-300)">View cart</button></div>
+</sc-if></x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { purpose: 'Gaming', budget: 650000, sel: { cpu: 0, gpu: 0, mb: 0, ram: 0, ssd: 0, psu: 0, cas: 0 }, cart: [], checkoutOpen: false, delivery: 0, placed: false };
+  P = {
+    cpu: { label: 'Processor', icon: 'ph-cpu', opts: [
+      { n: 'AMD Ryzen 7 7800X3D', short: 'Ryzen 7 7800X3D', s: '8C/16T · AM5 · 120W', p: 112000, sock: 'AM5', w: 120, sc: 92 },
+      { n: 'AMD Ryzen 5 7600', short: 'Ryzen 5 7600', s: '6C/12T · AM5 · 65W', p: 58500, sock: 'AM5', w: 65, sc: 68 },
+      { n: 'Intel Core i7-14700K', short: 'Core i7-14700K', s: '20C/28T · LGA1700 · 253W', p: 118000, sock: 'LGA1700', w: 253, sc: 90 }] },
+    gpu: { label: 'Graphics', icon: 'ph-graphics-card', opts: [
+      { n: 'GeForce RTX 4070 Super', short: 'RTX 4070 Super 12GB', s: '12GB GDDR6X · 220W', p: 189000, w: 220, sc: 72 },
+      { n: 'Radeon RX 7800 XT', short: 'RX 7800 XT 16GB', s: '16GB GDDR6 · 263W', p: 162000, w: 263, sc: 69 },
+      { n: 'GeForce RTX 4090', short: 'RTX 4090 24GB', s: '24GB GDDR6X · 450W', p: 585000, w: 450, sc: 100 }] },
+    mb: { label: 'Motherboard', icon: 'ph-circuitry', opts: [
+      { n: 'MSI MAG B650 Tomahawk', short: 'B650 Tomahawk', s: 'AM5 · ATX · 4× DDR5', p: 72000, sock: 'AM5' },
+      { n: 'ASUS Prime Z790-P', short: 'Prime Z790-P', s: 'LGA1700 · ATX · 4× DDR5', p: 68000, sock: 'LGA1700' }] },
+    ram: { label: 'Memory', icon: 'ph-memory', opts: [
+      { n: '32GB DDR5-6000 CL30', s: '2×16GB · 2 slots free', p: 34500, sc: 72, gb: 32 },
+      { n: '64GB DDR5-6000 CL30', s: '2×32GB · 2 slots free', p: 66000, sc: 96, gb: 64 }] },
+    ssd: { label: 'Storage', icon: 'ph-hard-drives', opts: [
+      { n: 'Samsung 990 Pro 2TB', s: 'NVMe Gen4 · 7,450 MB/s', p: 41000 },
+      { n: 'WD Black SN770 1TB', s: 'NVMe Gen4 · 5,150 MB/s', p: 21500 }] },
+    psu: { label: 'Power', icon: 'ph-lightning', opts: [
+      { n: 'Corsair RM750e', s: '750W · 80+ Gold', p: 29000, w: 750 },
+      { n: 'Corsair RM1000x', s: '1000W · 80+ Gold', p: 46000, w: 1000 }] },
+    cas: { label: 'Case', icon: 'ph-desktop-tower', opts: [
+      { n: 'Lian Li O11 Vision', s: 'Mid-tower · 3-side glass', p: 42000 },
+      { n: 'NZXT H5 Flow', s: 'Compact mid-tower', p: 26000 }] }
+  };
+  purposes = [['Gaming', 'ph-game-controller'], ['Programming', 'ph-code'], ['Editing', 'ph-film-strip'], ['AI / ML', 'ph-brain']];
+  products = [
+    { cat: 'Laptop', name: 'ASUS ROG Zephyrus G14', spec: 'Ryzen 9 · RTX 4070 · 32GB', p: 489000, ph: 'laptop photo' },
+    { cat: 'Monitor', name: 'LG UltraGear 27GR83Q', spec: '27" 1440p · 240Hz OLED', p: 168000, ph: 'monitor photo' },
+    { cat: 'Keyboard', name: 'Keychron Q1 Pro', spec: '75% · wireless · gasket', p: 52000, ph: 'keyboard photo' },
+    { cat: 'Mouse', name: 'Logitech G Pro X Superlight 2', spec: '60g · 32K DPI', p: 39500, ph: 'mouse photo' }];
+  deliveries = [['Standard', '3–5 days, nationwide', 0], ['Express', 'Next day · LHE / KHI / ISB', 1500], ['Store pickup', 'Hafeez Centre, Lahore', 0]];
+  fmt(n) { return 'PKR ' + Math.round(n).toLocaleString('en-US'); }
+  short(n) { return n >= 100000 ? (n / 1000).toFixed(0) + 'K' : (n / 1000).toFixed(1).replace('.0', '') + 'K'; }
+  build(sel) { const o = {}; for (const k in this.P) o[k] = this.P[k].opts[sel[k]]; return o; }
+  total(b) { return Object.values(b).reduce((s, x) => s + x.p, 0); }
+  scores(b) {
+    const g = b.gpu.sc, c = b.cpu.sc, r = b.ram.sc;
+    return { Gaming: Math.round(g * .72 + c * .28), Programming: Math.round(c * .6 + r * .4), Editing: Math.round(g * .4 + c * .4 + r * .2), 'AI / ML': Math.round(g * .78 + r * .22) };
+  }
+  issues(b) {
+    const out = [];
+    if (b.cpu.sock !== b.mb.sock) out.push({ key: ['cpu', 'mb'], text: `Socket mismatch: ${b.cpu.short} is ${b.cpu.sock}, board is ${b.mb.sock}` });
+    const draw = b.cpu.w + b.gpu.w + 110;
+    if (b.psu.w < Math.ceil(draw * 1.35 / 50) * 50) out.push({ key: ['psu'], text: `PSU under-spec: ${draw}W draw needs ≥${Math.ceil(draw * 1.35 / 50) * 50}W with transient headroom` });
+    return out;
+  }
+  autoBuild = () => {
+    const keys = Object.keys(this.P); let best = null, bestS = -1;
+    const rec = (i, sel) => {
+      if (i === keys.length) {
+        const b = this.build(sel); const t = this.total(b);
+        if (t > this.state.budget || this.issues(b).length) return;
+        const s = this.scores(b)[this.state.purpose] * 1e7 - t;
+        if (s > bestS) { bestS = s; best = { ...sel }; }
+        return;
+      }
+      this.P[keys[i]].opts.forEach((_, j) => rec(i + 1, { ...sel, [keys[i]]: j }));
+    };
+    rec(0, {});
+    if (best) this.setState({ sel: best });
+  };
+  showToast(t) { clearTimeout(this._tt); this.setState({ toast: t }); this._tt = setTimeout(() => this.setState({ toast: null }), 2800); }
+  extra(st, b, bad, advisor, perf, total) {
+    const keys = Object.keys(this.P), cat = st.cat || 'gpu', ci = keys.indexOf(cat), cur = b[cat], acc = st.acc ?? 0;
+    const okC = 'oklch(0.8 0.12 160)', warnC = 'oklch(0.75 0.14 35)';
+    const cats = keys.map((k, i) => { const a = k === cat; return { key: k, label: this.P[k].label, icon: this.P[k].icon, active: a, num: i + 1, warn: bad.has(k),
+      tabBg: a ? 'var(--color-surface)' : 'transparent', tabColor: a ? 'var(--color-text)' : 'var(--color-neutral-400)', tabShadow: a ? 'var(--shadow-sm)' : 'none',
+      stepColor: i <= ci ? 'var(--color-text)' : 'var(--color-neutral-500)', stepFill: i < ci ? 'var(--color-accent-800)' : 'transparent', stepBorder: i <= ci ? 'var(--color-accent)' : 'var(--color-neutral-700)', stepIcon: i < ci ? 'ph-check' : this.P[k].icon,
+      pick: () => this.setState({ cat: k }) }; });
+    const catOpts = this.P[cat].opts.map((o, i) => { const sel = st.sel[cat] === i, d = o.p - cur.p;
+      const other = cat === 'cpu' ? b.mb.sock : cat === 'mb' ? b.cpu.sock : null; const clash = other && o.sock !== other;
+      return { name: o.n, spec: o.s, priceFmt: this.fmt(o.p), selected: sel, ring: sel ? 'var(--color-accent)' : 'var(--color-neutral-800)', glow: sel ? '0 0 22px color-mix(in srgb,var(--color-accent) 22%,transparent)' : 'none', dot: sel ? 'var(--color-accent)' : 'transparent',
+        delta: sel ? 'Selected' : (d > 0 ? '+ ' : '− ') + this.fmt(Math.abs(d)), deltaColor: sel ? 'var(--color-accent-300)' : d > 0 ? 'var(--color-neutral-400)' : okC,
+        badge: clash ? 'Socket clash' : o.sock ? 'Fits ' + o.sock : (o.w && cat === 'gpu' ? o.w + 'W' : 'Compatible'), badgeColor: clash ? warnC : 'var(--color-neutral-300)', badgeBg: clash ? 'oklch(0.75 0.14 35 / .14)' : 'var(--color-neutral-900)',
+        pick: () => this.setState(s => ({ sel: { ...s.sel, [cat]: i } })) }; });
+    const q = (st.q || '').toLowerCase();
+    const all = keys.flatMap(k => this.P[k].opts.map((o, i) => ({ group: this.P[k].label, icon: this.P[k].icon, name: o.n, spec: o.s, priceFmt: this.fmt(o.p), current: st.sel[k] === i, mark: st.sel[k] === i ? 'In build' : '',
+      pick: () => { this.setState(s => ({ sel: { ...s.sel, [k]: i }, cmdOpen: false, q: '', cat: k })); this.showToast(o.n + ' added to build'); } })))
+      .concat(this.products.map(p => ({ group: 'Marketplace', icon: 'ph-storefront', name: p.name, spec: p.spec, priceFmt: this.fmt(p.p), mark: '', pick: () => { this.setState(s => ({ cart: [...s.cart, { name: p.name, p: p.p }], cmdOpen: false, q: '' })); this.showToast(p.name + ' added to cart'); } })));
+    const cmdItems = all.filter(x => !q || (x.name + ' ' + x.group + ' ' + x.spec).toLowerCase().includes(q)).slice(0, 8);
+    const ser = Array.from({ length: 12 }, (_, i) => b.gpu.p * (1.14 - i * 0.013 + 0.03 * Math.sin(i * 1.3)));
+    const mn = Math.min(...ser), mx = Math.max(...ser);
+    const pts = ser.map((v, i) => [Math.round(i * 600 / 11), Math.round(150 - (v - mn) / (mx - mn) * 120)]);
+    const draw = b.cpu.w + b.gpu.w + 110;
+    const vz = {}, go = {};
+    keys.forEach(k => { const a = k === cat, w = bad.has(k);
+      vz[k + 'B'] = w ? warnC : a ? 'var(--color-accent)' : 'var(--color-neutral-700)';
+      vz[k + 'G'] = a ? '0 0 28px color-mix(in srgb,var(--color-accent) 45%,transparent)' : w ? '0 0 18px oklch(0.75 0.14 35 / .45)' : 'none';
+      vz[k + 'F'] = a ? 'color-mix(in srgb,var(--color-accent) 16%,transparent)' : 'transparent';
+      go[k] = () => this.setState({ cat: k }); });
+    const gi = st.sel.gpu, big = st.sel.cas === 0;
+    Object.assign(vz, { caseW: big ? 600 : 500, caseH: big ? 460 : 430, gpuW: [300, 322, 372][gi], gpuH: [40, 46, 60][gi], gpuFans: gi === 2 ? 3 : 2, psuW: st.sel.psu ? 190 : 150,
+      ramLabel: b.ram.gb + 'GB', caseName: b.cas.n, glass: big ? 'linear-gradient(115deg,transparent 30%,color-mix(in srgb,var(--color-text) 5%,transparent) 42%,transparent 48%)' : 'none' });
+    const rail = keys.map(k => { const a = k === cat, w = bad.has(k); return { label: this.P[k].label, icon: this.P[k].icon, name: b[k].n, priceFmt: this.fmt(b[k].p), warn: w,
+      bg: a ? 'var(--color-accent-900)' : 'transparent', ring: a ? 'var(--color-accent)' : 'transparent', iconC: w ? warnC : 'var(--color-accent)', pick: go[k] }; });
+    return {
+      vz, go, rail, catSel: cur.n,
+      cats, catOpts, catLabel: this.P[cat].label, stepNum: ci + 1, stepCount: keys.length, stepPct: Math.round((ci + 1) / keys.length * 100),
+      nextStep: () => this.setState({ cat: keys[Math.min(ci + 1, keys.length - 1)] }), prevStep: () => this.setState({ cat: keys[Math.max(ci - 1, 0)] }),
+      cmdOpen: !!st.cmdOpen, q: st.q || '', cmdItems, cmdEmpty: !cmdItems.length, openCmd: () => this.setState({ cmdOpen: true }), closeCmd: () => this.setState({ cmdOpen: false, q: '' }), onQ: e => this.setState({ q: e.target.value }),
+      toast: st.toast, hasToast: !!st.toast, sheetOpen: !!st.sheet, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      sheetCheckout: () => this.setState({ sheet: false, checkoutOpen: true, placed: false }),
+      addQuiet: () => { this.setState(s => ({ cart: [...s.cart, { name: 'Custom PC — ' + b.cpu.short + ' / ' + b.gpu.short, p: total }] })); this.showToast('Complete build added to cart'); },
+      saveBuild: () => this.showToast('Build saved to your dashboard'),
+      accItems: advisor.map((a, i) => ({ ...a, open: i === acc, chev: i === acc ? 'ph-caret-up' : 'ph-caret-down', toggle: () => this.setState({ acc: i === acc ? -1 : i }) })),
+      chartLine: pts.map(p => p.join(',')).join(' '), chartArea: 'M0,160 L' + pts.map(p => p.join(',')).join(' L') + ' L600,160 Z',
+      chartNow: this.fmt(ser[11]), chartLow: this.fmt(mn), chartDrop: Math.round((1 - ser[11] / ser[0]) * 100), months: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'],
+      kpis: [{ label: 'Build total', val: this.fmt(total), sub: 'sample pricing', icon: 'ph-wallet' }, { label: 'Est. 1440p ultra', val: Math.round(b.gpu.sc * 1.55 + b.cpu.sc * 0.25) + ' fps', sub: 'avg, 12-title sample', icon: 'ph-gauge' },
+        { label: 'System draw', val: draw + 'W', sub: 'of ' + b.psu.w + 'W PSU', icon: 'ph-lightning' }, { label: 'Compatibility', val: bad.size ? bad.size + ' flags' : 'Clear', sub: bad.size ? 'review manifest' : '4 of 4 checks', icon: bad.size ? 'ph-warning' : 'ph-shield-check' }],
+      rows: keys.map(k => ({ label: this.P[k].label, icon: this.P[k].icon, name: b[k].n, spec: b[k].s, priceFmt: this.fmt(b[k].p), status: bad.has(k) ? 'Conflict' : 'Verified', sColor: bad.has(k) ? warnC : okC, sBg: bad.has(k) ? 'oklch(0.75 0.14 35 / .12)' : 'oklch(0.8 0.12 160 / .1)',
+        cycle: () => this.setState(s => ({ sel: { ...s.sel, [k]: (s.sel[k] + 1) % this.P[k].opts.length } })), focus: () => this.setState({ cat: k }) })),
+      saved: [{ name: 'Vanguard Pro', meta: 'Gaming · 3 days ago', i: 'V' }, { name: 'Synapse Ultra', meta: 'AI / ML · last week', i: 'S' }, { name: 'Forge Core', meta: 'Programming · Nov 21', i: 'F' }]
+    };
+  }
+  renderVals() {
+    const st = this.state, b = this.build(st.sel), total = this.total(b), sc = this.scores(b), iss = this.issues(b);
+    const bad = new Set(iss.flatMap(i => i.key));
+    const warnC = 'oklch(0.75 0.14 35)', okC = 'oklch(0.8 0.12 160)';
+    const draw = b.cpu.w + b.gpu.w + 110;
+    const parts = Object.keys(this.P).map(k => {
+      const d = this.P[k], o = b[k], w = bad.has(k);
+      return { key: k, label: d.label, icon: d.icon, name: o.n, spec: o.s, priceFmt: this.fmt(o.p), priceShort: this.short(o.p), warn: w,
+        ring: w ? warnC : 'var(--color-neutral-800)', dot: w ? warnC : 'var(--color-accent)', stateIcon: w ? 'ph-warning' : 'ph-arrows-clockwise',
+        cycle: () => this.setState(s => ({ sel: { ...s.sel, [k]: (s.sel[k] + 1) % d.opts.length } })) };
+    });
+    const perf = Object.entries(sc).map(([label, pct]) => ({ label, pct, deg: Math.round(pct * 2.8), grade: pct >= 90 ? 'Elite' : pct >= 75 ? 'Excellent' : pct >= 60 ? 'Strong' : 'Capable' }));
+    const checks = [
+      { ok: b.cpu.sock === b.mb.sock, okT: `CPU ↔ board socket: ${b.cpu.sock}`, badT: iss.find(i => i.key[0] === 'cpu')?.text },
+      { ok: !bad.has('psu'), okT: `Power: ${draw}W draw on ${b.psu.w}W unit`, badT: iss.find(i => i.key[0] === 'psu')?.text },
+      { ok: true, okT: 'DDR5 memory supported by chipset' },
+      { ok: true, okT: `GPU clearance fits ${b.cas.n}` }
+    ].map(c => ({ text: c.ok ? c.okT : c.badT, icon: c.ok ? 'ph-check' : 'ph-warning', color: c.ok ? okC : warnC }));
+    const advisor = [];
+    if (b.ram.gb === 32) advisor.push({ title: 'Memory headroom', text: '2 free DIMM slots — drop in another 32GB later for large AI and 4K timelines.' });
+    else advisor.push({ title: 'Memory maxed for now', text: '64GB covers local LLMs up to ~13B params; board supports 192GB.' });
+    advisor.push(b.cpu.sock === 'AM5' ? { title: 'Socket longevity', text: 'AM5 is expected to see further CPU generations — a drop-in upgrade path (advisory estimate).' } : { title: 'End-of-line socket', text: 'LGA1700 is unlikely to get new CPUs — a future CPU upgrade means a new board.' });
+    advisor.push(b.psu.w >= 1000 ? { title: 'Power ready', text: '1000W leaves room for a next-gen flagship GPU.' } : { title: 'Watch the PSU', text: `${b.psu.w}W caps future GPU upgrades around 300W cards.` });
+    const pIdx = this.purposes.findIndex(p => p[0] === st.purpose);
+    const cartLines = st.cart.map(c => ({ name: c.name, priceFmt: this.fmt(c.p) }));
+    const sub = st.cart.reduce((s, c) => s + c.p, 0), fee = this.deliveries[st.delivery][2];
+    const presets = [{ name: 'Your build', sel: st.sel }, { name: 'Creator 64', sel: { cpu: 2, gpu: 1, mb: 1, ram: 1, ssd: 0, psu: 1, cas: 0 } }, { name: 'Value 1440p', sel: { cpu: 1, gpu: 1, mb: 0, ram: 0, ssd: 1, psu: 0, cas: 1 } }];
+    const pb = presets.map(p => { const bb = this.build(p.sel); return { name: p.name, b: bb, t: this.total(bb), s: this.scores(bb), i: this.issues(bb) }; });
+    const compareRows = [
+      { label: 'CPU / GPU', vals: pb.map(x => x.b.cpu.short + ' · ' + x.b.gpu.short) },
+      { label: 'Memory', vals: pb.map(x => x.b.ram.gb + 'GB DDR5') },
+      { label: 'Gaming / Editing', vals: pb.map(x => x.s.Gaming + ' / ' + x.s.Editing) },
+      { label: 'AI / ML', vals: pb.map(x => String(x.s['AI / ML'])) },
+      { label: 'Compatibility', vals: pb.map(x => x.i.length ? x.i.length + ' issue(s)' : 'Clear') },
+      { label: 'Sample total', vals: pb.map(x => this.fmt(x.t)) }];
+    const step = st.placed ? 2 : 1;
+    const tracking = [['Order confirmed', 'Payment simulated', 'Dec 7'], ['Assembly & burn-in', 'PC Architect lab, Lahore', 'Dec 8'], ['Dispatched', 'TCS Express', 'Dec 9'], ['Delivered', 'Your address', 'Dec 10']]
+      .map((t, i) => ({ label: t[0], where: t[1], when: t[2], fill: i <= step ? 'var(--color-accent)' : 'transparent', glow: i <= step ? '10px' : '0px' }));
+    const extra = this.extra(st, b, bad, advisor, perf, total);
+    return { ...extra,
+      purposes: this.purposes.map(([name, icon]) => { const a = name === st.purpose; return { name, icon, active: a, inactive: !a, color: a ? 'var(--color-accent)' : 'var(--color-neutral-400)', border: a ? 'var(--color-accent)' : 'var(--color-neutral-800)', mono: a ? 'var(--color-text)' : 'var(--color-neutral-500)', monoLine: a ? 'var(--color-neutral-200)' : 'transparent', pick: () => this.setState({ purpose: name }) }; }),
+      purposeName: st.purpose, budget: st.budget, budgetFmt: this.fmt(st.budget),
+      onBudget: e => this.setState({ budget: +e.target.value }), autoBuild: this.autoBuild,
+      parts, perf, checks, advisor, totalFmt: this.fmt(total),
+      buildName: ['Vanguard', 'Forge', 'Prism', 'Synapse'][pIdx] + ' ' + (b.gpu.sc >= 100 ? 'Ultra' : b.cpu.sc >= 90 ? 'Pro' : 'Core'),
+      budgetPct: Math.min(100, Math.round(total / st.budget * 100)), budgetBar: total > st.budget ? warnC : 'var(--color-accent)',
+      budgetNote: total > st.budget ? `${this.fmt(total - st.budget)} over budget` : `${this.fmt(st.budget - total)} under budget`,
+      fps: Math.round(b.gpu.sc * 1.55 + b.cpu.sc * 0.25), draw, psuW: b.psu.w, powerPct: Math.min(100, Math.round(draw / b.psu.w * 100)), powerEnd: bad.has('psu') ? warnC : 'oklch(0.8 0.1 330)',
+      pc: { cpu: b.cpu.short, gpu: b.gpu.short, mb: b.mb.short, psu: b.psu.n },
+      cpuColor: bad.has('cpu') ? warnC : 'var(--color-accent)', cpuGlow: bad.has('cpu') ? 'oklch(0.75 0.14 35 / .5)' : 'color-mix(in srgb,var(--color-accent) 40%,transparent)', psuColor: bad.has('psu') ? warnC : 'var(--color-neutral-700)',
+      compatTitle: iss.length ? iss.length + ' compatibility issue' + (iss.length > 1 ? 's' : '') : 'All parts compatible', compatDetail: iss.length ? iss[0].text : 'Socket, power, memory and clearance verified.',
+      compatShort: iss.length ? iss.length + ' conflict(s) to resolve' : 'Compatible · ready to order',
+      compatIcon: iss.length ? 'ph-warning' : 'ph-shield-check', compatColor: iss.length ? warnC : okC, compatBorder: iss.length ? 'oklch(0.75 0.14 35 / .5)' : 'var(--color-neutral-800)',
+      cart: st.cart.length,
+      addBuild: () => this.setState(s => ({ cart: [...s.cart, { name: 'Custom PC — ' + parts.map(x => x.name).slice(0, 2).join(' / '), p: total }], checkoutOpen: true, placed: false })),
+      products: this.products.map(p => ({ ...p, priceFmt: this.fmt(p.p), add: () => this.setState(s => ({ cart: [...s.cart, { name: p.name, p: p.p }] })) })),
+      compare: pb, compareRows, tracking,
+      checkoutOpen: st.checkoutOpen, placed: st.placed, notPlaced: !st.placed,
+      openCheckout: () => this.setState({ checkoutOpen: true, placed: false }), closeCheckout: () => this.setState({ checkoutOpen: false }), stop: e => e.stopPropagation(),
+      cartLines, cartEmpty: !st.cart.length,
+      deliveries: this.deliveries.map((d, i) => ({ name: d[0], eta: d[1], feeFmt: d[2] ? this.fmt(d[2]) : 'Free', border: i === st.delivery ? 'var(--color-accent)' : 'var(--color-neutral-800)', pick: () => this.setState({ delivery: i }) })),
+      grandFmt: this.fmt(sub + fee),
+      placeOrder: () => st.cart.length && this.setState({ placed: true, cart: [] })
+    };
+  }
+}
+</script>
+</body>
+</html>
