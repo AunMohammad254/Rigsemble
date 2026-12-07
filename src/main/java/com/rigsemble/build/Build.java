@@ -1,0 +1,118 @@
+package com.rigsemble.build;
+
+import com.rigsemble.catalog.Case;
+import com.rigsemble.catalog.Catalog;
+import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Cpu;
+import com.rigsemble.catalog.Gpu;
+import com.rigsemble.catalog.Memory;
+import com.rigsemble.catalog.Motherboard;
+import com.rigsemble.catalog.Part;
+import com.rigsemble.catalog.PowerSupply;
+import com.rigsemble.catalog.Storage;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/** An immutable PC build: exactly one part for every category. */
+public final class Build {
+
+    /** Fixed allowance for everything besides CPU and GPU. */
+    private static final int BASE_DRAW_W = 110;
+
+    private final Map<Category, Part> chosen;
+    private final List<Part> parts;
+
+    private Build(Map<Category, Part> chosen) {
+        this.chosen = chosen;
+        this.parts = List.copyOf(chosen.values());
+    }
+
+    /** A build made of the first catalog part of each category. */
+    public static Build starter(Catalog catalog) {
+        Map<Category, Part> map = new EnumMap<>(Category.class);
+        for (Category c : Category.values()) {
+            List<Part> options = catalog.parts(c);
+            if (options.isEmpty()) {
+                throw new IllegalArgumentException("Catalog has no " + c + " part");
+            }
+            map.put(c, options.getFirst());
+        }
+        return new Build(map);
+    }
+
+    /** A new build with the given part in place of this build's part of the same category. */
+    public Build with(Part part) {
+        Objects.requireNonNull(part, "part");
+        Map<Category, Part> map = new EnumMap<>(chosen);
+        map.put(part.category(), part);
+        return new Build(map);
+    }
+
+    public Part part(Category category) {
+        return chosen.get(category);
+    }
+
+    public Cpu cpu() {
+        return (Cpu) part(Category.CPU);
+    }
+
+    public Gpu gpu() {
+        return (Gpu) part(Category.GPU);
+    }
+
+    public Motherboard motherboard() {
+        return (Motherboard) part(Category.MOTHERBOARD);
+    }
+
+    public Memory memory() {
+        return (Memory) part(Category.MEMORY);
+    }
+
+    public Storage storage() {
+        return (Storage) part(Category.STORAGE);
+    }
+
+    public PowerSupply psu() {
+        return (PowerSupply) part(Category.PSU);
+    }
+
+    public Case pcCase() {
+        return (Case) part(Category.CASE);
+    }
+
+    /** The parts in {@link Category} order. */
+    public List<Part> parts() {
+        return parts;
+    }
+
+    public long totalPkr() {
+        long total = 0;
+        for (Part p : parts) {
+            total += p.pricePkr();
+        }
+        return total;
+    }
+
+    /** Estimated power draw in watts: CPU + GPU + a fixed allowance for the rest. */
+    public int drawW() {
+        return cpu().tdpW() + gpu().tdpW() + BASE_DRAW_W;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return this == o || (o instanceof Build b && parts.equals(b.parts));
+    }
+
+    @Override
+    public int hashCode() {
+        return parts.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "Build" + parts;
+    }
+}
