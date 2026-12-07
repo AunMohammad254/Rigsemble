@@ -8,6 +8,7 @@ import jakarta.mail.Session;
 import jakarta.mail.Transport;
 import jakarta.mail.internet.MimeMessage;
 
+import javax.net.ssl.SSLSocketFactory;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.Properties;
@@ -21,8 +22,15 @@ final class SmtpEmailSender implements EmailSender {
     private static final String TIMEOUT_MS = "10000";
 
     private final EmailSettings settings;
+    private final SSLSocketFactory testSocketFactory;
 
     SmtpEmailSender(EmailSettings settings) {
+        this(settings, null);
+    }
+
+    /** For tests only: a socket factory trusting a test certificate. Production passes none. */
+    SmtpEmailSender(EmailSettings settings, SSLSocketFactory testSocketFactory) {
+        this.testSocketFactory = testSocketFactory;
         this.settings = Objects.requireNonNull(settings, "settings");
     }
 
@@ -33,20 +41,35 @@ final class SmtpEmailSender implements EmailSender {
             MimeMessage message = OrderEmail.create(order, session, settings.from());
             message.saveChanges();
             boolean login = !settings.username().isEmpty();
-            try (Transport transport = session.getTransport("smtp")) {
+            Transport transport = session.getTransport("smtp");
+            try {
                 transport.connect(settings.host(), settings.port(),
                         login ? settings.username() : null, login ? settings.password() : null);
                 transport.sendMessage(message, message.getAllRecipients());
+            } finally {
+                closeQuietly(transport);
             }
             return EmailStatus.SENT;
         } catch (AuthenticationFailedException e) {
             throw new IOException("The mail server refused the sign-in");
         } catch (MessagingException e) {
             throw new IOException("Couldn't send the confirmation email (" + e.getClass().getSimpleName() + ")");
+        } catch (RuntimeException e) {
+            // the library text can contain the recipient's address, so say nothing about it
+            throw new IOException("Couldn't send the confirmation email");
         }
     }
 
-    private Properties properties() {
+    /** Once the server has accepted the message, a failure to say goodbye must not look like a failed send. */
+    private static void closeQuietly(Transport transport) {
+        try {
+            transport.close();
+        } catch (MessagingException | RuntimeException ignored) {
+            // the message was already accepted or the send already failed
+        }
+    }
+
+    Properties properties() {
         Properties p = new Properties();
         p.put("mail.smtp.connectiontimeout", TIMEOUT_MS);
         p.put("mail.smtp.timeout", TIMEOUT_MS);
@@ -68,6 +91,9 @@ final class SmtpEmailSender implements EmailSender {
                 p.put("mail.smtp.starttls.enable", "false");
                 p.put("mail.smtp.ssl.enable", "false");
             }
+        }
+        if (testSocketFactory != null) {
+            p.put("mail.smtp.ssl.socketFactory", testSocketFactory);
         }
         return p;
     }

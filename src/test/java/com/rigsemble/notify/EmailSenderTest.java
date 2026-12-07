@@ -108,4 +108,23 @@ class EmailSenderTest {
         EmailSender sender = EmailSender.from(Optional.empty(), blocker.resolve("outbox"));
         assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
     }
+
+    private void assertSentDespiteEnding(FakeSmtpServer.Ending ending) throws Exception {
+        try (FakeSmtpServer server = new FakeSmtpServer(FakeSmtpServer.Tls.NONE, ending, null)) {
+            EmailSender sender = EmailSender.from(
+                    Optional.of(settings(server.port(), EmailSettings.Security.NONE)), dir);
+            assertEquals(EmailStatus.SENT, sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+            assertEquals(1, server.received());
+        }
+    }
+
+    @Test
+    void acceptedMessageIsSentEvenIfTheServerDropsTheConnection() throws Exception {
+        assertSentDespiteEnding(FakeSmtpServer.Ending.DROP_AFTER_ACCEPT);
+    }
+
+    @Test
+    void acceptedMessageIsSentEvenIfQuitGetsRubbish() throws Exception {
+        assertSentDespiteEnding(FakeSmtpServer.Ending.RUBBISH_ON_QUIT);
+    }
 }
