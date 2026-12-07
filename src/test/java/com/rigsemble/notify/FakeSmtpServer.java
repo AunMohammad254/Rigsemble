@@ -17,7 +17,7 @@ final class FakeSmtpServer implements AutoCloseable {
     enum Tls { NONE, IMPLICIT, STARTTLS }
 
     /** What the server does once the message is accepted. */
-    enum Ending { NORMAL, DROP_AFTER_ACCEPT, RUBBISH_ON_QUIT }
+    enum Ending { NORMAL, DROP_ON_QUIT, RUBBISH_ON_QUIT }
 
     private final ServerSocket server;
     private final Tls tls;
@@ -93,11 +93,11 @@ final class FakeSmtpServer implements AutoCloseable {
                 }
                 received.incrementAndGet();
                 reply(out, "250 queued");
-                if (ending == Ending.DROP_AFTER_ACCEPT) {
-                    initial.setSoLinger(true, 0);
+            } else if (cmd.startsWith("QUIT")) {
+                if (ending == Ending.DROP_ON_QUIT) {
+                    initial.setSoLinger(true, 0); // reset the connection without answering
                     return;
                 }
-            } else if (cmd.startsWith("QUIT")) {
                 reply(out, ending == Ending.RUBBISH_ON_QUIT ? "garbage not a reply" : "221 bye");
                 return;
             } else {

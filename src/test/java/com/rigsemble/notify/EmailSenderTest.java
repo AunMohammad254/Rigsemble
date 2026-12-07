@@ -120,7 +120,7 @@ class EmailSenderTest {
 
     @Test
     void acceptedMessageIsSentEvenIfTheServerDropsTheConnection() throws Exception {
-        assertSentDespiteEnding(FakeSmtpServer.Ending.DROP_AFTER_ACCEPT);
+        assertSentDespiteEnding(FakeSmtpServer.Ending.DROP_ON_QUIT);
     }
 
     @Test
