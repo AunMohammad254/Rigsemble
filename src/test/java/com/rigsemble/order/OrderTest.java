@@ -130,4 +130,15 @@ class OrderTest {
         assertEquals(1, o.lines().size());
         assertThrows(UnsupportedOperationException.class, () -> o.lines().clear());
     }
+
+    @Test
+    void updatedToPickupStoresNoAddressOrCity() {
+        Order o = order(1, Delivery.STANDARD, OrderStatus.AWAITING_PAYMENT);
+        assertEquals("1 Road", o.details().address());
+        CheckoutDetails pickup = new CheckoutDetails("Ali", "a@b.com", "03001234567", Delivery.PICKUP, "1 Road\nx", "Lahore");
+        Order u = o.updated(pickup, lines(1));
+        assertEquals("", u.details().address());
+        assertEquals("", u.details().city());
+        assertEquals(0, u.deliveryFeePkr());
+    }
 }

@@ -16,7 +16,9 @@ public final class CheckoutValidator {
     private static final int ADDRESS_MAX = 300;
     private static final int CITY_MAX = 100;
 
-    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}");
+    private static final Pattern LOCAL = Pattern.compile("[A-Za-z0-9_%+'-]+(\\.[A-Za-z0-9_%+'-]+)*");
+    private static final Pattern LABEL = Pattern.compile("[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?");
+    private static final Pattern TLD = Pattern.compile("[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59}");
     private static final Pattern PHONE = Pattern.compile("(\\+92|0)3\\d{9}");
     private static final Set<String> EXPRESS_CITIES = Set.of("lahore", "karachi", "islamabad");
 
@@ -39,7 +41,7 @@ public final class CheckoutValidator {
         String email = d.email();
         if (email.length() > EMAIL_MAX) {
             errors.put(Field.EMAIL, "Shorten your email to " + EMAIL_MAX + " characters or fewer");
-        } else if (hasControlChars(email) || !EMAIL.matcher(email).matches()) {
+        } else if (hasControlChars(email) || !isValidEmail(email)) {
             errors.put(Field.EMAIL, "Enter an email like name@example.com");
         }
 
@@ -75,5 +77,28 @@ public final class CheckoutValidator {
 
     private static boolean hasControlChars(String s) {
         return s.chars().anyMatch(Character::isISOControl);
+    }
+
+    /** ASCII allow-list; no regex over the whole address, so long input can't be slow. */
+    private static boolean isValidEmail(String email) {
+        int at = email.indexOf('@');
+        if (at < 1 || at != email.lastIndexOf('@')) {
+            return false;
+        }
+        String local = email.substring(0, at);
+        String domain = email.substring(at + 1);
+        if (local.length() > 64 || !LOCAL.matcher(local).matches()) {
+            return false;
+        }
+        String[] labels = domain.split("\\.", -1);
+        if (labels.length < 2) {
+            return false;
+        }
+        for (String label : labels) {
+            if (!LABEL.matcher(label).matches()) {
+                return false;
+            }
+        }
+        return TLD.matcher(labels[labels.length - 1]).matches();
     }
 }

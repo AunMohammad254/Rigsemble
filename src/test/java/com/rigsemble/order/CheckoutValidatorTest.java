@@ -90,9 +90,10 @@ class CheckoutValidatorTest {
     void lengthLimits() {
         assertTrue(check(details("a".repeat(100), "a@b.com", "03001234567", Delivery.PICKUP, "", "")).isEmpty());
         assertTrue(check(details("a".repeat(101), "a@b.com", "03001234567", Delivery.PICKUP, "", "")).containsKey(FULL_NAME));
-        String longEmail = "a".repeat(249) + "@b.com";
+        String longEmail = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "e".repeat(62);
+        assertEquals(255, longEmail.length());
         assertTrue(check(details("Ali", longEmail, "03001234567", Delivery.PICKUP, "", "")).containsKey(EMAIL));
-        String okEmail = "a".repeat(248) + "@b.com";
+        String okEmail = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "e".repeat(61);
         assertEquals(254, okEmail.length());
         assertFalse(check(details("Ali", okEmail, "03001234567", Delivery.PICKUP, "", "")).containsKey(EMAIL));
         assertFalse(check(details("Ali", "a@b.com", "03001234567", Delivery.STANDARD, "x".repeat(300), "Multan")).containsKey(ADDRESS));
@@ -133,5 +134,42 @@ class CheckoutValidatorTest {
         assertEquals(1500, Delivery.EXPRESS.feePkr());
         assertEquals(0, Delivery.STANDARD.feePkr());
         assertEquals(0, Delivery.PICKUP.feePkr());
+    }
+
+    @Test
+    void emailAllowListRejectsRecipientAndHeaderTricks() {
+        for (String e : List.of("a,evil@x.com", "x@y.com,z.com", "a;b@x.com", "<a@b.com>", "\"a\"@b.com", "a(b)@x.com",
+                "a\u2028b@x.com", "a\u2029b@x.com", "a\u00a0b@x.com", "a\u200bb@x.com", "a\u202eb@x.com",
+                "a@b.\u2028com", "a@b.--", "a@-b.com", "a@b-.com", "a@b.c", "a@b.c0m", "a@b..com",
+                ".a@b.com", "a.@b.com", "a..b@b.com", "a@" + "x".repeat(64) + ".com", "a@b.xn--",
+                "a".repeat(65) + "@b.com", "\u00e9@b.com", "a@b\u00fccher.com")) {
+            assertEquals("Enter an email like name@example.com",
+                    check(details("Ali", e, "03001234567", Delivery.PICKUP, "", "")).get(EMAIL), e);
+        }
+    }
+
+    @Test
+    void emailAllowListAcceptsNormalAddresses() {
+        for (String e : List.of("name@example.com", "first.last+tag@mail.example.co.uk", "o'brien@example.com",
+                "a@xn--bcher-kva.example", "a@b.xn--p1ai", "a_b%c-d@x-y.org", "a".repeat(64) + "@b.com")) {
+            assertFalse(check(details("Ali", e, "03001234567", Delivery.PICKUP, "", "")).containsKey(EMAIL), e);
+        }
+    }
+
+    @Test
+    void longEmailLikeInputIsRejectedQuickly() {
+        String evil = "a.".repeat(120) + "!@" + "b.".repeat(10);
+        long start = System.nanoTime();
+        assertTrue(check(details("Ali", evil, "03001234567", Delivery.PICKUP, "", "")).containsKey(EMAIL));
+        assertTrue((System.nanoTime() - start) < 500_000_000L);
+    }
+
+    @Test
+    void pickupDropsAddressAndCity() {
+        CheckoutDetails d = details("Ali", "a@b.com", "03001234567", Delivery.PICKUP, "x\ny".repeat(500), "Mul\ttan");
+        assertEquals("", d.address());
+        assertEquals("", d.city());
+        assertTrue(check(d).isEmpty());
+        assertEquals("1 Road", details("Ali", "a@b.com", "03001234567", Delivery.STANDARD, "1 Road", "Multan").address());
     }
 }
