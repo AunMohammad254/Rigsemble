@@ -40,27 +40,45 @@ public final class CatalogRepository {
         });
     }
 
+    /** Unreadable stored data surfaces as an SQLException, which the database layer turns into StorageException. */
     private static Part read(ResultSet rs) throws SQLException {
-        String id = rs.getString("id");
-        String name = rs.getString("name");
-        String shortName = rs.getString("short_name");
-        String spec = rs.getString("spec");
-        long price = rs.getLong("price_pkr");
-        Category category = Category.valueOf(rs.getString("category"));
-        return switch (category) {
-            case CPU -> new Cpu(id, name, shortName, spec, price, socket(rs), rs.getInt("tdp_w"), rs.getInt("score"));
-            case GPU -> new Gpu(id, name, shortName, spec, price, rs.getInt("tdp_w"), rs.getInt("score"),
-                    rs.getInt("length_px"), rs.getInt("height_px"), rs.getInt("fans"));
-            case MOTHERBOARD -> new Motherboard(id, name, shortName, spec, price, socket(rs));
-            case MEMORY -> new Memory(id, name, shortName, spec, price, rs.getInt("capacity_gb"), rs.getInt("score"));
-            case STORAGE -> new Storage(id, name, shortName, spec, price);
-            case PSU -> new PowerSupply(id, name, shortName, spec, price, rs.getInt("watts"), rs.getInt("width_px"));
-            case CASE -> new Case(id, name, shortName, spec, price, rs.getInt("width_px"), rs.getInt("height_px"),
-                    rs.getInt("glass") != 0);
-        };
+        try {
+            String id = rs.getString("id");
+            String name = rs.getString("name");
+            String shortName = rs.getString("short_name");
+            String spec = rs.getString("spec");
+            long price = rs.getLong("price_pkr");
+            Category category = Category.valueOf(rs.getString("category"));
+            return switch (category) {
+                case CPU -> new Cpu(id, name, shortName, spec, price, socket(rs), num(rs, "tdp_w"), num(rs, "score"));
+                case GPU -> new Gpu(id, name, shortName, spec, price, num(rs, "tdp_w"), num(rs, "score"),
+                        num(rs, "length_px"), num(rs, "height_px"), num(rs, "fans"));
+                case MOTHERBOARD -> new Motherboard(id, name, shortName, spec, price, socket(rs));
+                case MEMORY -> new Memory(id, name, shortName, spec, price, num(rs, "capacity_gb"), num(rs, "score"));
+                case STORAGE -> new Storage(id, name, shortName, spec, price);
+                case PSU -> new PowerSupply(id, name, shortName, spec, price, num(rs, "watts"), num(rs, "width_px"));
+                case CASE -> new Case(id, name, shortName, spec, price, num(rs, "width_px"), num(rs, "height_px"),
+                        num(rs, "glass") != 0);
+            };
+        } catch (RuntimeException e) {
+            throw new SQLException("Unreadable part row", e);
+        }
     }
 
     private static Socket socket(ResultSet rs) throws SQLException {
-        return Socket.valueOf(rs.getString("socket"));
+        String value = rs.getString("socket");
+        if (value == null) {
+            throw new SQLException("Missing value in column socket");
+        }
+        return Socket.valueOf(value);
+    }
+
+    /** A number a part type needs; NULL is an error, not 0. */
+    private static int num(ResultSet rs, String column) throws SQLException {
+        int v = rs.getInt(column);
+        if (rs.wasNull()) {
+            throw new SQLException("Missing value in column " + column);
+        }
+        return v;
     }
 }

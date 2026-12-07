@@ -32,6 +32,9 @@ public final class Database {
     static final int SCHEMA_VERSION = 1;
     static final int BUSY_TIMEOUT_MS = 3000;
 
+    /** Test hook: runs after first-run setup finds no parts and before it adds them. Always null in normal use. */
+    static volatile Runnable afterEmptyCheck;
+
     /** Work done on one connection. */
     @FunctionalInterface
     interface Work<T> {
@@ -77,9 +80,19 @@ public final class Database {
         return c;
     }
 
+    /** Runs the work in one deferred transaction, so every statement sees the same snapshot. */
     <T> T read(String action, Work<T> work) {
         try (Connection c = connect()) {
-            return work.run(c);
+            exec(c, "BEGIN");
+            try {
+                return work.run(c);
+            } finally {
+                try {
+                    exec(c, "ROLLBACK");
+                } catch (SQLException ignored) {
+                    // closing the connection ends the transaction anyway
+                }
+            }
         } catch (SQLException e) {
             throw new StorageException(action, file, e);
         }
@@ -182,6 +195,10 @@ public final class Database {
             empty = rs.next() && rs.getLong(1) == 0;
         }
         if (empty) {
+            Runnable hook = afterEmptyCheck;
+            if (hook != null) {
+                hook.run();
+            }
             seed(c, SampleCatalog.create());
         }
         exec(c, "PRAGMA user_version = " + SCHEMA_VERSION);

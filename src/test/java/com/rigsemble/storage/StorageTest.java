@@ -28,6 +28,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -103,19 +106,116 @@ class StorageTest {
 
     @Test
     void windowsStartingAtOnceDoNotDuplicateOrFail() throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(4);
+        int threads = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
-            List<Callable<Database>> jobs = new ArrayList<>();
-            for (int i = 0; i < 4; i++) {
-                jobs.add(() -> Database.open(file()));
-            }
-            for (Future<Database> f : pool.invokeAll(jobs)) {
-                assertNotNull(f.get());
+            for (int round = 0; round < 5; round++) {
+                Path f = dir.resolve("race" + round).resolve("rigsemble.db");
+                CyclicBarrier start = new CyclicBarrier(threads);
+                // Everyone who finds the catalog empty waits here for the others. With the write lock only
+                // one thread gets this far, so the wait times out; without it all of them meet here and collide.
+                CyclicBarrier meet = new CyclicBarrier(threads);
+                Database.afterEmptyCheck = () -> {
+                    try {
+                        meet.await(300, TimeUnit.MILLISECONDS);
+                    } catch (Exception ignored) {
+                        // timed out or broken: nobody else is here
+                    }
+                };
+                List<Callable<Database>> jobs = new ArrayList<>();
+                for (int i = 0; i < threads; i++) {
+                    jobs.add(() -> {
+                        start.await();
+                        return Database.open(f);
+                    });
+                }
+                for (Future<Database> fut : pool.invokeAll(jobs)) {
+                    assertNotNull(fut.get());
+                }
+                assertEquals(SampleCatalog.create().all().size(), count(f, "parts"));
             }
         } finally {
+            Database.afterEmptyCheck = null;
             pool.shutdown();
         }
-        assertEquals(SampleCatalog.create().all().size(), count(file(), "parts"));
+    }
+
+    @Test
+    void aReadSeesOneConsistentOrderEvenWhenAWriterTriesToChangeItMidway() throws Exception {
+        Database db = Database.open(file());
+        OrderRepository repo = new OrderRepository(db);
+        Order o = repo.create(details("Ali", Delivery.STANDARD), List.of(line("Old", 10, 1, "a")));
+        CountDownLatch paused = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            OrderRepository.afterOrderRow = () -> {
+                paused.countDown();
+                try {
+                    release.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            };
+            Future<Order> read = pool.submit(() -> repo.find(o.id()).orElseThrow());
+            assertTrue(paused.await(10, TimeUnit.SECONDS));
+            OrderRepository.afterOrderRow = null;
+
+            // With the default journal mode the open read holds a shared lock, so the writer's commit
+            // cannot finish: it waits out the busy timeout and fails, and nothing is written.
+            Order changed = o.updated(details("Ali", Delivery.EXPRESS), List.of(line("New", 99, 2, "b")));
+            assertThrows(StorageException.class, () -> repo.save(changed));
+
+            release.countDown();
+            Order seen = read.get(10, TimeUnit.SECONDS);
+            assertEquals(0, seen.deliveryFeePkr());
+            assertEquals(o.lines(), seen.lines());
+
+            repo.save(changed);
+            assertEquals(changed.lines(), repo.find(o.id()).orElseThrow().lines());
+            assertEquals(1500, repo.find(o.id()).orElseThrow().deliveryFeePkr());
+        } finally {
+            OrderRepository.afterOrderRow = null;
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void damagedStoredDataBecomesStorageExceptionWithoutCustomerDetails() throws Exception {
+        Database db = Database.open(file());
+        OrderRepository repo = new OrderRepository(db);
+        CatalogRepository catalog = new CatalogRepository(db);
+        Order o = repo.create(details("Secretive Customer", Delivery.STANDARD), List.of(line("B", 1, 1)));
+        repo.save(o.withStatus(OrderStatus.PAID));
+
+        sql(file(), "UPDATE orders SET created_at = 'not a date'");
+        assertDamaged(assertThrows(StorageException.class, () -> repo.find(o.id())));
+        assertDamaged(assertThrows(StorageException.class, repo::awaitingEmail));
+        sql(file(), "UPDATE orders SET created_at = '" + o.createdAt() + "'");
+        assertEquals(o.createdAt(), repo.find(o.id()).orElseThrow().createdAt());
+
+        sql(file(), "PRAGMA ignore_check_constraints = ON", "UPDATE orders SET status = 'BOGUS'");
+        assertDamaged(assertThrows(StorageException.class, () -> repo.find(o.id())));
+        sql(file(), "UPDATE orders SET status = 'PAID'");
+
+        sql(file(), "DELETE FROM order_lines");
+        assertDamaged(assertThrows(StorageException.class, () -> repo.find(o.id())));
+
+        sql(file(), "UPDATE parts SET category = 'TOASTER' WHERE id = 'cpu-7600'");
+        assertDamaged(assertThrows(StorageException.class, catalog::load));
+        sql(file(), "UPDATE parts SET category = 'CPU' WHERE id = 'cpu-7600'");
+        assertEquals(SampleCatalog.create().all().size(), catalog.load().all().size());
+
+        sql(file(), "UPDATE parts SET watts = NULL WHERE id = 'psu-750'");
+        assertDamaged(assertThrows(StorageException.class, catalog::load));
+    }
+
+    private void assertDamaged(StorageException e) {
+        assertNotNull(e.getCause());
+        assertTrue(e.getMessage().contains("rigsemble.db"));
+        assertFalse(e.getMessage().contains("Secretive"));
+        assertFalse(e.getMessage().contains("a@example.com"));
     }
 
     @Test

@@ -21,6 +21,9 @@ import java.util.Optional;
 /** Saves and loads orders. Each call is one transaction on its own short-lived connection. */
 public final class OrderRepository {
 
+    /** Test hook: runs between the order row query and the lines query. Always null in normal use. */
+    static volatile Runnable afterOrderRow;
+
     private final Database db;
 
     public OrderRepository(Database db) {
@@ -107,6 +110,7 @@ public final class OrderRepository {
     /** Paid orders whose email has not been sent, lowest id first. */
     public List<Order> awaitingEmail() {
         return db.read("load orders waiting for email", c -> {
+            // One read transaction: the id list and every order come from the same snapshot.
             List<Long> ids = new ArrayList<>();
             try (Statement s = c.createStatement();
                  ResultSet rs = s.executeQuery("SELECT id FROM orders WHERE status = 'PAID' AND email_status = 'NOT_SENT' ORDER BY id")) {
@@ -155,7 +159,16 @@ public final class OrderRepository {
         }
     }
 
+    /** Unreadable stored data surfaces as an SQLException, which the database layer turns into StorageException. */
     private static Optional<Order> load(Connection c, long id) throws SQLException {
+        try {
+            return loadRows(c, id);
+        } catch (RuntimeException e) {
+            throw new SQLException("Unreadable order row", e);
+        }
+    }
+
+    private static Optional<Order> loadRows(Connection c, long id) throws SQLException {
         CheckoutDetails details;
         long fee;
         OrderStatus status;
@@ -174,6 +187,10 @@ public final class OrderRepository {
                 emailStatus = EmailStatus.valueOf(rs.getString("email_status"));
                 createdAt = Instant.parse(rs.getString("created_at"));
             }
+        }
+        Runnable hook = afterOrderRow;
+        if (hook != null) {
+            hook.run();
         }
         List<OrderLine> lines = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(
