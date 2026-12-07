@@ -1,0 +1,58 @@
+package com.rigsemble.catalog;
+
+import java.util.Objects;
+
+/** An immutable PC part. Two parts are equal when their class and id match. */
+public abstract class Part {
+
+    private final String id;
+    private final String name;
+    private final String shortName;
+    private final String spec;
+    private final long pricePkr;
+
+    protected Part(String id, String name, String shortName, String spec, long pricePkr) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.name = Objects.requireNonNull(name, "name");
+        this.shortName = Objects.requireNonNull(shortName, "shortName");
+        this.spec = Objects.requireNonNull(spec, "spec");
+        this.pricePkr = pricePkr;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public String shortName() {
+        return shortName;
+    }
+
+    public String spec() {
+        return spec;
+    }
+
+    public long pricePkr() {
+        return pricePkr;
+    }
+
+    public abstract Category category();
+
+    @Override
+    public final boolean equals(Object o) {
+        return this == o || (o != null && getClass() == o.getClass() && id.equals(((Part) o).id));
+    }
+
+    @Override
+    public final int hashCode() {
+        return Objects.hash(getClass(), id);
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + "[" + id + "]";
+    }
+}
