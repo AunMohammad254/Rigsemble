@@ -1,5 +1,7 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
+
 public final class Case extends Part {
 
     private final int widthPx;
@@ -55,5 +57,10 @@ public final class Case extends Part {
     @Override
     public Case withPrice(long pricePkr) {
         return new Case(id(), name(), shortName(), spec(), pricePkr, widthPx, heightPx, glass, maxGpuMm, maxCoolerMm, maxRadiatorMm);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("width_px", widthPx, "height_px", heightPx, "glass", glass ? 1 : 0, "max_gpu_mm", maxGpuMm, "max_cooler_mm", maxCoolerMm, "max_radiator_mm", maxRadiatorMm);
     }
 }

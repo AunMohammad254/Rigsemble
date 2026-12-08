@@ -1,5 +1,7 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
+
 public final class Cpu extends PoweredPart {
 
     private final Socket socket;
@@ -27,5 +29,10 @@ public final class Cpu extends PoweredPart {
     @Override
     public Cpu withPrice(long pricePkr) {
         return new Cpu(id(), name(), shortName(), spec(), pricePkr, socket, tdpW(), score);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("socket", socket.name(), "tdp_w", tdpW(), "score", score);
     }
 }

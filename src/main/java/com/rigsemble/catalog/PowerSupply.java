@@ -1,5 +1,7 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
+
 public final class PowerSupply extends Part {
 
     private final int watts;
@@ -27,5 +29,10 @@ public final class PowerSupply extends Part {
     @Override
     public PowerSupply withPrice(long pricePkr) {
         return new PowerSupply(id(), name(), shortName(), spec(), pricePkr, watts, widthPx);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("watts", watts, "width_px", widthPx);
     }
 }

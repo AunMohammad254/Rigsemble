@@ -3,3 +3,4 @@ target/
 outbox/
 email.properties
 .superpowers/
+!src/test/resources/version1.db

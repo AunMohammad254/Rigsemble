@@ -1,5 +1,7 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
+
 public final class Memory extends Part {
 
     private final MemoryType memoryType;
@@ -34,5 +36,10 @@ public final class Memory extends Part {
     @Override
     public Memory withPrice(long pricePkr) {
         return new Memory(id(), name(), shortName(), spec(), pricePkr, memoryType, capacityGb, score);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("memory_type", memoryType.name(), "capacity_gb", capacityGb, "score", score);
     }
 }

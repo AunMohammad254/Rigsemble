@@ -1,5 +1,7 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
+
 public final class Motherboard extends Part {
 
     private final Socket socket;
@@ -28,5 +30,10 @@ public final class Motherboard extends Part {
     @Override
     public Motherboard withPrice(long pricePkr) {
         return new Motherboard(id(), name(), shortName(), spec(), pricePkr, socket, memoryType);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("socket", socket.name(), "memory_type", memoryType.name());
     }
 }

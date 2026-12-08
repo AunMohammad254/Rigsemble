@@ -410,7 +410,7 @@ class StorageTest {
     @Test
     void newerDatabaseVersionIsRefused() throws Exception {
         Database.open(file());
-        sql(file(), "PRAGMA user_version = 2");
+        sql(file(), "PRAGMA user_version = 3");
         StorageException e = assertThrows(StorageException.class, () -> Database.open(file()));
         assertTrue(e.getMessage().contains("newer version of Rigsemble"));
     }

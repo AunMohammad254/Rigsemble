@@ -1,5 +1,6 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
 import java.util.Set;
 
 /** A metal tower with a fan, standing on the processor. It fits if the case is deep enough for its height. */
@@ -35,5 +36,10 @@ public final class AirCooler extends Cooler {
     @Override
     public AirCooler withPrice(long pricePkr) {
         return new AirCooler(id(), name(), shortName(), spec(), pricePkr, coolingW(), sockets(), heightMm);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("cooling_w", coolingW(), "sockets", socketNames(), "height_mm", heightMm);
     }
 }

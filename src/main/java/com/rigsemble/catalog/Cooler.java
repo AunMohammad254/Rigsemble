@@ -1,6 +1,7 @@
 package com.rigsemble.catalog;
 
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Keeps the processor cool. All coolers have a rating and the sockets they support, but each kind has its own way to
@@ -24,6 +25,11 @@ public abstract class Cooler extends Part {
 
     public final Set<Socket> sockets() {
         return sockets;
+    }
+
+    /** The sockets as saved, such as "AM5,LGA1700". */
+    protected final String socketNames() {
+        return sockets.stream().map(Socket::name).sorted().collect(Collectors.joining(","));
     }
 
     public abstract boolean fits(Case pcCase);

@@ -1,5 +1,6 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
 import java.util.Objects;
 
 /** An immutable PC part. Two parts are equal when their class and id match. */
@@ -46,6 +47,9 @@ public abstract class Part {
 
     /** The same part at another price. */
     public abstract Part withPrice(long pricePkr);
+
+    /** What only this type of part has, by the name it is saved under. Each type lists its own. */
+    public abstract Map<String, Object> details();
 
     /** Watts this part adds to the power supply's load. Small parts are covered by the build's fixed allowance. */
     public int powerDrawW() {

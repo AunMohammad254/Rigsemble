@@ -1,5 +1,7 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
+
 public final class Gpu extends PoweredPart {
 
     private final int score;
@@ -48,5 +50,10 @@ public final class Gpu extends PoweredPart {
     @Override
     public Gpu withPrice(long pricePkr) {
         return new Gpu(id(), name(), shortName(), spec(), pricePkr, tdpW(), score, lengthMm, lengthPx, heightPx, fans);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("tdp_w", tdpW(), "score", score, "length_mm", lengthMm, "length_px", lengthPx, "height_px", heightPx, "fans", fans);
     }
 }

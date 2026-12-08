@@ -1,5 +1,6 @@
 package com.rigsemble.catalog;
 
+import java.util.Map;
 import java.util.Set;
 
 /** Pumps liquid from the processor to a radiator. It fits if the case has room for the radiator. */
@@ -35,5 +36,10 @@ public final class LiquidCooler extends Cooler {
     @Override
     public LiquidCooler withPrice(long pricePkr) {
         return new LiquidCooler(id(), name(), shortName(), spec(), pricePkr, coolingW(), sockets(), radiatorMm);
+    }
+
+    @Override
+    public Map<String, Object> details() {
+        return Map.of("cooling_w", coolingW(), "sockets", socketNames(), "radiator_mm", radiatorMm);
     }
 }
