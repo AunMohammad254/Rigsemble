@@ -194,3 +194,81 @@
     -fx-background-color: -accent-900;
     -fx-text-fill: -text;
 }
+
+.owner-page {
+    -fx-padding: 16 24 20 24;
+}
+
+.filter {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -neutral-800, transparent;
+    -fx-border-insets: 0, -3;
+    -fx-border-radius: 8, 11;
+    -fx-border-width: 1, 2;
+    -fx-cursor: hand;
+    -fx-font-size: 12px;
+    -fx-padding: 5 10 5 10;
+    -fx-text-fill: -neutral-400;
+}
+
+.filter:hover {
+    -fx-background-color: -neutral-900;
+}
+
+.filter:selected {
+    -fx-border-color: -accent, transparent;
+    -fx-font-family: "Inter Medium";
+    -fx-text-fill: -accent;
+}
+
+.filter:focus-visible {
+    -fx-border-color: -neutral-800, -accent;
+}
+
+.button.danger {
+    -fx-border-color: -conflict, transparent;
+    -fx-text-fill: -conflict;
+}
+
+.button.danger:hover {
+    -fx-background-color: -conflict-a14;
+}
+
+.button.danger:focus-visible {
+    -fx-border-color: -conflict, -accent;
+}
+
+.list-view {
+    -fx-background-color: -side-panel;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: -neutral-900;
+    -fx-border-radius: 14;
+    -fx-padding: 6;
+}
+
+.list-view:focus-visible {
+    -fx-border-color: -accent;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 10 12 10 12;
+    -fx-text-fill: -text;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: -neutral-900;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: -accent, -accent-900;
+    -fx-background-insets: 0, 0 0 0 2;
+}
+
+.list-cell:filled:selected .muted {
+    -fx-text-fill: -neutral-300;
+}

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * An order. Its fields are private and final, so the only way to change one is a method here that returns a checked copy.
@@ -110,6 +111,22 @@ public final class Order {
             line.partIds().forEach(id -> counts.merge(id, line.quantity(), Integer::sum));
         }
         return counts;
+    }
+
+    /** Whether the text is part of the order's number or the customer's name, or of their phone number in any style. */
+    public boolean matches(String text) {
+        String query = text.strip().toLowerCase(Locale.ROOT);
+        if (number().toLowerCase(Locale.ROOT).contains(query) || query.equals("rs-" + id)
+                || details.fullName().toLowerCase(Locale.ROOT).contains(query)) {
+            return true;
+        }
+        Optional<PhoneNumber> phone = PhoneNumber.parse(query);
+        if (phone.isPresent()) {
+            return phone.equals(PhoneNumber.parse(details.phone()));
+        }
+        String digits = query.replaceAll("[ +-]", "");
+        // Fewer digits are in nearly every phone number, and more likely an order number.
+        return digits.matches("\\d{4,}") && details.phone().replaceAll("\\D", "").contains(digits);
     }
 
     /** Whether every line knows exactly which parts it used. */
