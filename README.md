@@ -38,7 +38,7 @@ The script:
 
 1. finds your JDK (from `JAVA_HOME`, or the usual install places, and tells you if there is none),
 2. runs all the tests and stops if any fails,
-3. builds the program and creates the folder `target\dist\Rigsemble`.
+3. builds the program and creates the folder `target\dist\Rigsemble`, and puts a copy of this `README.md` and of `email.properties.example` in it.
 
 This takes a few minutes. When it ends it prints the folder and its size (about 73 MB). It works from any folder, also one with spaces in its name, and it only deletes its own output under `target`.
 
