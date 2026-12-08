@@ -109,6 +109,16 @@ class EmailSenderTest {
         assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
     }
 
+    @Test
+    void outboxFailureTextHasNoPathsOrCustomerDetails() throws Exception {
+        Path blocker = Files.writeString(dir.resolve("file"), "x");
+        EmailSender sender = EmailSender.from(Optional.empty(), blocker.resolve("outbox"));
+        IOException e = assertThrows(EmailSendException.class,
+                () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+        assertFalse(e.getMessage().contains(dir.toString()) || e.getMessage().contains("file")
+                || e.getMessage().contains("Ali") || e.getMessage().contains("RS-"), e.getMessage());
+    }
+
     private void assertSentDespiteEnding(FakeSmtpServer.Ending ending) throws Exception {
         try (FakeSmtpServer server = new FakeSmtpServer(FakeSmtpServer.Tls.NONE, ending, null)) {
             EmailSender sender = EmailSender.from(

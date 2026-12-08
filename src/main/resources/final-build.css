@@ -1,0 +1,152 @@
+/* Final build screen. Uses the colours defined on .root in theme.css. */
+
+.final-build {
+    -fx-background-color: -ground;
+}
+
+.final-build .header {
+    -fx-alignment: center-left;
+    -fx-padding: 18 24 6 24;
+    -fx-spacing: 16;
+}
+
+.final-build .build-name {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 24px;
+}
+
+/* The 2D / 3D choice: two buttons, one always selected. */
+.toggle-button.segment {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-border-color: -divider, transparent;
+    -fx-border-insets: 0, -4;
+    -fx-border-radius: 8, 12;
+    -fx-border-width: 1, 2;
+    -fx-cursor: hand;
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 13px;
+    -fx-min-width: 56;
+    -fx-padding: 6 14 6 14;
+    -fx-text-fill: -neutral-300;
+}
+
+.toggle-button.segment:hover {
+    -fx-background-color: -text-a7;
+}
+
+.toggle-button.segment:selected {
+    -fx-background-color: -accent-a16;
+    -fx-border-color: -accent, transparent;
+    -fx-text-fill: -accent-200;
+}
+
+.toggle-button.segment:focus-visible {
+    -fx-border-color: -divider, -accent;
+}
+
+.toggle-button.segment:selected:focus-visible {
+    -fx-border-color: -accent, -accent;
+}
+
+.toggle-button.segment:disabled {
+    -fx-opacity: 0.45;
+}
+
+.final-build .stage {
+    -fx-padding: 8 24 8 24;
+}
+
+.final-build .footer {
+    -fx-alignment: center-left;
+    -fx-padding: 0 24 18 24;
+    -fx-spacing: 14;
+}
+
+.final-build .hint {
+    -fx-font-size: 12px;
+    -fx-text-fill: -neutral-400;
+}
+
+.case-view-3d {
+    -fx-background-color: -inner-frame;
+    -fx-background-radius: 14;
+    -fx-border-color: transparent;
+    -fx-border-radius: 14;
+    -fx-border-width: 2;
+    -fx-cursor: move;
+}
+
+.case-view-3d:focus-visible {
+    -fx-border-color: -accent;
+}
+
+/* The right side */
+
+.final-build .summary {
+    -fx-background-color: -side-panel;
+    -fx-border-color: -neutral-900;
+    -fx-border-width: 0 0 0 1;
+}
+
+.final-build .summary-content {
+    -fx-padding: 22 24 24 24;
+    -fx-spacing: 14;
+}
+
+.final-build .part-row {
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+}
+
+.final-build .part-category {
+    -fx-font-size: 11px;
+    -fx-text-fill: -neutral-500;
+}
+
+.final-build .part-name {
+    -fx-font-size: 13px;
+}
+
+.final-build .part-price {
+    -fx-font-size: 13px;
+    -fx-text-fill: -neutral-200;
+}
+
+.final-build .part-row.conflict .part-category {
+    -fx-text-fill: -conflict;
+}
+
+.final-build .status-row {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+}
+
+.final-build .status-text {
+    -fx-font-size: 13px;
+}
+
+.final-build .fps {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 17px;
+}
+
+.final-build .total {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 24px;
+}
+
+.final-build .problem {
+    -fx-font-size: 12px;
+    -fx-text-fill: -conflict;
+}
+
+.final-build .problems {
+    -fx-spacing: 6;
+}
+
+.final-build .add-to-cart {
+    -fx-font-size: 15px;
+    -fx-max-width: infinity;
+    -fx-padding: 10 16 10 16;
+}

@@ -33,6 +33,7 @@ final class PartButton extends Button {
         void arrange(double width, double height);
     }
 
+    /** The drawing, which is the button's graphic. */
     private final Pane content = new Pane();
     private final Region activeGlow;
     private final Region conflictGlow;
@@ -136,7 +137,11 @@ final class PartButton extends Button {
         super.layoutChildren();
         double w = getWidth();
         double h = getHeight();
-        content.resizeRelocate(0, 0, w, h);
+        // The button's layout puts its graphic inside the border and keeps resizing it to that. The drawing should
+        // cover the whole button, so it is moved with a translation, which unlike resizing it back and forth does not
+        // make the next pulse lay the whole window out again.
+        content.setTranslateX(-content.getLayoutX());
+        content.setTranslateY(-content.getLayoutY());
         for (Region highlight : highlights) {
             highlight.resizeRelocate(0, 0, w, h);
         }

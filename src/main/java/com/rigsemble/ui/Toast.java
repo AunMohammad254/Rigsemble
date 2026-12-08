@@ -13,11 +13,14 @@ import javafx.util.Duration;
 
 import java.lang.ref.WeakReference;
 
-/** A short message in the bottom right corner that goes away by itself. A new message replaces the old one. */
+/** A short message at the top centre, below the top bar, that goes away by itself. A new message replaces the old one. */
 public final class Toast extends HBox {
 
     /** The toast of the app's window. Weak, so a closed window isn't kept in memory. */
     private static WeakReference<Toast> installed = new WeakReference<>(null);
+
+    /** Distance from the top of the window: clear of the top bar and its "Review build" button. */
+    private static final double TOP_OFFSET = 72;
 
     private final Label message = new Label();
     private final SequentialTransition life;
@@ -43,8 +46,8 @@ public final class Toast extends HBox {
     /** Adds the toast on top of the window's content. */
     static void install(StackPane host) {
         Toast toast = new Toast();
-        StackPane.setAlignment(toast, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(toast, new Insets(24));
+        StackPane.setAlignment(toast, Pos.TOP_CENTER);
+        StackPane.setMargin(toast, new Insets(TOP_OFFSET, 0, 0, 0));
         host.getChildren().add(toast);
         installed = new WeakReference<>(toast);
     }

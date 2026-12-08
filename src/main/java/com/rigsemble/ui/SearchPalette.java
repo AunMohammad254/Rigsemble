@@ -65,6 +65,11 @@ public final class SearchPalette extends Pane {
             }
         });
         setVisible(false);
+        navigator.lockedProperty().addListener((o, was, locked) -> {
+            if (locked) {
+                close();
+            }
+        });
     }
 
     /** The parts whose name, category or spec contains the text, in catalog order. At most 8. */
@@ -77,8 +82,9 @@ public final class SearchPalette extends Pane {
                 .toList();
     }
 
+    /** Does nothing while navigation is locked, because choosing a part leads to the builder. */
     public void open() {
-        if (isVisible()) {
+        if (isVisible() || navigator.lockedProperty().get()) {
             return;
         }
         focusBefore = getScene().getFocusOwner();
@@ -86,6 +92,13 @@ public final class SearchPalette extends Pane {
         showResults();
         setVisible(true);
         field.requestFocus();
+    }
+
+    /** Closes the search, if it is open, without changing the build. */
+    void close() {
+        if (isVisible()) {
+            close(BuilderUi.showsRing(focusBefore));
+        }
     }
 
     private void close(boolean byKey) {

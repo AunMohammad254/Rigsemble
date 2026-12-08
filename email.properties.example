@@ -1,0 +1,39 @@
+# Rigsemble email settings. This file has placeholders only.
+#
+# To use it:
+#   1. Copy it to  %APPDATA%\Rigsemble\email.properties   (paste that path into the File Explorer address bar)
+#   2. Change every value below to your own.
+#   3. Close Rigsemble if it is open and start it again. The file is only read when Rigsemble starts.
+#
+# Keep email.properties private. It holds a password, so never commit it, email it or put it in the app folder.
+# Without this file Rigsemble still works: confirmation emails are saved as .eml files in the outbox folder
+# next to the database instead of being sent.
+#
+# Write each value after the "=" with no quotes. A backslash must be doubled (\\) and a line starting
+# with # is a comment.
+
+# The outgoing mail (SMTP) server of your email provider. Look for "SMTP server" in your provider's help pages.
+host=smtp.example.com
+
+# The server's port. 587 goes with security=starttls and 465 goes with security=ssl.
+port=587
+
+# How the connection is protected:
+#   starttls  starts plain and switches to encryption at once (usually port 587). Sending stops if the server
+#             will not encrypt.
+#   ssl       encrypted from the first byte (usually port 465).
+#   none      no encryption. Only accepted when host is localhost, for a test mail server on this computer.
+security=starttls
+
+# The account that sends the emails. Usually your full email address.
+username=shop@example.com
+
+# The password for that account. Most providers (Gmail, Outlook, Yahoo and others) do not accept your normal
+# password here. They need an "app password": a separate password made just for one program, which you can
+# switch off at any time without changing your real password. You create it in your provider's security
+# settings, and it usually needs 2-step verification to be switched on first. Some providers have stopped
+# allowing sign-in with a password altogether, so check your provider's help pages first.
+password=your-app-password
+
+# The sender shown to customers. A plain address, or a name and an address in angle brackets.
+from=Rigsemble <shop@example.com>

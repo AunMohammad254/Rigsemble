@@ -13,14 +13,18 @@ import javafx.animation.Timeline;
 import javafx.animation.Transition;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
@@ -77,6 +81,9 @@ public final class CaseView2D extends Region {
     private final ChangeListener<Build> buildListener = (o, old, build) -> showBuild(build);
     private final ChangeListener<Category> activeListener = (o, old, category) -> showActive(category);
     private final InvalidationListener motionListener = o -> updateLoops();
+    /** Whether the window that shows this view is minimised: nobody sees the animations then. */
+    private final SimpleBooleanProperty minimised = new SimpleBooleanProperty();
+    private final ChangeListener<Window> windowListener = (o, old, window) -> followWindow(window);
 
     public CaseView2D(AppState state, boolean interactive) {
         this(state, interactive, Platform.getPreferences().reducedMotionProperty());
@@ -110,7 +117,9 @@ public final class CaseView2D extends Region {
         state.buildProperty().addListener(new WeakChangeListener<>(buildListener));
         state.activeCategoryProperty().addListener(new WeakChangeListener<>(activeListener));
         reducedMotion.addListener(new WeakInvalidationListener(motionListener));
+        minimised.addListener(motionListener);
         sceneProperty().addListener((o, old, scene) -> {
+            followScene(old, scene);
             if (scene == null) {
                 resize.finish();
                 parts.values().forEach(PartButton::finishFade);
@@ -121,6 +130,11 @@ public final class CaseView2D extends Region {
 
     Button partButton(Category category) {
         return parts.get(category);
+    }
+
+    /** The endless animations (fan spins and memory pulses). */
+    List<Animation> loopAnimations() {
+        return List.copyOf(loops);
     }
 
     /** Whether the fans are spinning and the memory is pulsing. */
@@ -210,8 +224,27 @@ public final class CaseView2D extends Region {
         requestLayout();
     }
 
+    private void followScene(Scene old, Scene scene) {
+        if (old != null) {
+            old.windowProperty().removeListener(windowListener);
+        }
+        if (scene != null) {
+            scene.windowProperty().addListener(windowListener);
+        }
+        followWindow(scene == null ? null : scene.getWindow());
+    }
+
+    private void followWindow(Window window) {
+        minimised.unbind();
+        if (window instanceof Stage stage) {
+            minimised.bind(stage.iconifiedProperty());
+        } else {
+            minimised.set(false);
+        }
+    }
+
     private void updateLoops() {
-        if (getScene() != null && !reducedMotion.get()) {
+        if (getScene() != null && !reducedMotion.get() && !minimised.get()) {
             loops.forEach(Animation::play);
         } else {
             loops.forEach(Animation::stop);
@@ -297,7 +330,7 @@ public final class CaseView2D extends Region {
     }
 
     private static Animation pulse(Node node, Duration delay) {
-        Timeline pulse = new Timeline(
+        Timeline pulse = new Timeline(30,
                 new KeyFrame(Duration.ZERO, new KeyValue(node.opacityProperty(), 0.55, Interpolator.EASE_BOTH)),
                 new KeyFrame(PULSE_TIME.divide(2), new KeyValue(node.opacityProperty(), 1, Interpolator.EASE_BOTH)),
                 new KeyFrame(PULSE_TIME, new KeyValue(node.opacityProperty(), 0.55, Interpolator.EASE_BOTH)));

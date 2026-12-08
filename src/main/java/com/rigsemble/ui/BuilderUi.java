@@ -19,7 +19,7 @@ import javafx.scene.layout.Region;
 import java.util.List;
 import java.util.Objects;
 
-/** Small helpers shared by the builder screen's columns and the part search. */
+/** Small helpers shared by the screens, the part search and the cart. */
 final class BuilderUi {
 
     private static final PseudoClass FOCUS_VISIBLE = PseudoClass.getPseudoClass("focus-visible");
@@ -111,6 +111,20 @@ final class BuilderUi {
                 owner.removeListener(this);
             }
         });
+    }
+
+    /** Whether the node has the focus ring, which means the customer is using the keyboard. */
+    static boolean showsRing(Node node) {
+        return node != null && node.getPseudoClassStates().contains(FOCUS_VISIBLE);
+    }
+
+    /** Focuses the node, with the focus ring for customers who are using the keyboard. */
+    static void focus(Node node, boolean ring) {
+        if (ring) {
+            focusWithRing(node);
+        } else {
+            node.requestFocus();
+        }
     }
 
     /** Shows a node, or hides it without leaving a gap. */

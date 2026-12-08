@@ -1,5 +1,6 @@
 package com.rigsemble.checkout;
 
+import com.rigsemble.notify.EmailSendException;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CheckoutDetails;
@@ -82,7 +83,7 @@ public final class OrderService {
      * Charges the stored order. A paid order is returned as is, without calling the gateway. A decline saves
      * PAYMENT_FAILED. No answer (UNAVAILABLE, null or an exception from the gateway) leaves the order awaiting
      * payment. If the gateway approves but saving fails, the StorageException reaches the caller; a retry is
-     * safe because the gateway treats the order number as an idempotency key.
+     * safe because the gateway treats the order number together with the amount as an idempotency key.
      *
      * @throws NoSuchElementException if the id is unknown
      */
@@ -133,6 +134,11 @@ public final class OrderService {
             EmailStatus result;
             try {
                 result = sender.send(order);
+            } catch (EmailSendException e) {
+                // Its text is written by the sender and holds no customer details, a password or a path.
+                LOG.log(System.Logger.Level.WARNING, "Email sender failed for order {0}: {1}: {2}",
+                        order.number(), e.getClass().getName(), e.getMessage());
+                result = EmailStatus.FAILED;
             } catch (IOException | RuntimeException e) {
                 LOG.log(System.Logger.Level.WARNING, "Email sender failed for order {0}: {1}",
                         order.number(), e.getClass().getName());
@@ -149,7 +155,7 @@ public final class OrderService {
 
     /**
      * Sends the email of every paid order that has none yet, for example after a restart. One order's failure
-     * doesn't stop the rest. FAILED orders are not retried here: the customer uses Resend.
+     * doesn't stop the rest. FAILED orders are tried again too, because the email settings are only read at startup and may have been fixed since.
      */
     public void sendWaitingEmails() {
         for (Order waiting : orders.awaitingEmail()) {
@@ -157,6 +163,8 @@ public final class OrderService {
                 sendEmail(waiting.id());
             } catch (RuntimeException e) {
                 // This order stays as it is; the rest still go out.
+                LOG.log(System.Logger.Level.WARNING, "Sending the waiting email failed for order {0}: {1}",
+                        waiting.number(), e.getClass().getName());
             }
         }
     }

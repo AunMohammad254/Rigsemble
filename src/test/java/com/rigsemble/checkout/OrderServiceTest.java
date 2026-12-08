@@ -343,7 +343,24 @@ class OrderServiceTest {
     }
 
     @Test
-    void waitingEmailsSkipUnpaidAndFailedAndContinueAfterAFailure() {
+    void failedEmailIsSentOnceAfterARestartWithAWorkingSender() {
+        Order o = submitted();
+        service.pay(o.id());
+        sender.failure = new IOException("wrong password");
+        assertEquals(EmailStatus.FAILED, service.sendEmail(o.id()).emailStatus());
+        assertEquals(0, sender.sent.size());
+
+        // The app is started again, now with settings that work.
+        sender.failure = null;
+        OrderService restarted = new OrderService(new OrderRepository(Database.open(dir.resolve("rigsemble.db"))), gateway, sender);
+        restarted.sendWaitingEmails();
+        restarted.sendWaitingEmails();
+        assertEquals(List.of(o.number()), sender.sent);
+        assertEquals(EmailStatus.SENT, stored(o.id()).emailStatus());
+    }
+
+    @Test
+    void waitingEmailsSkipUnpaidRetryFailedAndContinueAfterAFailure() {
         Order a = submitted();
         Order b = service.submit(OptionalLong.empty(), cart, details("Bela"));
         Order c = service.submit(OptionalLong.empty(), cart, details("Chaudhry"));
@@ -352,7 +369,7 @@ class OrderServiceTest {
         service.pay(b.id());
         service.pay(c.id());
         sender.failure = new IOException("down");
-        service.sendEmail(a.id());   // a is now FAILED and must not be retried automatically
+        service.sendEmail(a.id());   // a is now FAILED and is tried again at the next start
         sender.failure = null;
         AtomicBoolean first = new AtomicBoolean();
 
@@ -364,10 +381,10 @@ class OrderServiceTest {
         };
         service.sendWaitingEmails();
         assertEquals(EmailStatus.FAILED, stored(a.id()).emailStatus());
-        assertEquals(EmailStatus.FAILED, stored(b.id()).emailStatus());
+        assertEquals(EmailStatus.SENT, stored(b.id()).emailStatus());
         assertEquals(EmailStatus.SENT, stored(c.id()).emailStatus());
         assertEquals(EmailStatus.NOT_SENT, stored(unpaid.id()).emailStatus());
-        assertEquals(List.of(c.number()), sender.sent);
+        assertEquals(List.of(b.number(), c.number()), sender.sent);
     }
 
     @Test
@@ -400,6 +417,14 @@ class OrderServiceTest {
         }
         assertEquals(EmailStatus.NOT_SENT, stored(a.id()).emailStatus());
         assertEquals(EmailStatus.SENT, stored(b.id()).emailStatus());
+        // The failure is logged with the order number and the exception class only.
+        assertEquals(1, logged.size());
+        java.util.logging.LogRecord record = logged.getFirst();
+        String text = new java.util.logging.SimpleFormatter().formatMessage(record);
+        assertEquals(java.util.logging.Level.WARNING, record.getLevel());
+        assertTrue(text.contains(a.number()) && text.contains("StorageException"), text);
+        assertTrue(!text.contains("example.com") && !text.contains("0300") && !text.contains("Ali"), text);
+        assertEquals(null, record.getThrown());
     }
 
     @Test
@@ -562,6 +587,26 @@ class OrderServiceTest {
         }
         assertTrue(new java.util.logging.SimpleFormatter().formatMessage(logged.get(0)).contains("IllegalStateException"));
         assertTrue(new java.util.logging.SimpleFormatter().formatMessage(logged.get(2)).contains("IOException"));
+    }
+
+    @Test
+    void anEmailFailureReasonIsLoggedOnlyWhenTheSenderMarksItSafe() {
+        Order o = submitted();
+        service.pay(o.id());
+        sender.failure = new com.rigsemble.notify.EmailSendException("The mail server refused the sign-in");
+        service.sendEmail(o.id());
+        assertEquals(1, logged.size());
+        String text = new java.util.logging.SimpleFormatter().formatMessage(logged.getFirst());
+        assertTrue(text.contains(o.number()) && text.contains("EmailSendException")
+                && text.contains("The mail server refused the sign-in"), text);
+        assertEquals(null, logged.getFirst().getThrown());
+
+        // Any other IOException may hold a path or an address, so only its class is logged.
+        logged.clear();
+        sender.failure = new IOException("C:/Users/Ali/outbox/RS-000001.eml a@example.com");
+        service.sendEmail(o.id());
+        text = new java.util.logging.SimpleFormatter().formatMessage(logged.getFirst());
+        assertTrue(text.contains("IOException") && !text.contains("Ali") && !text.contains("example.com"), text);
     }
 
     @Test

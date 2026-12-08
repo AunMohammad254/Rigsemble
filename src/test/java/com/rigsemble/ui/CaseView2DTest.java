@@ -203,6 +203,61 @@ class CaseView2DTest {
         });
     }
 
+    /** The drawing of a part must start exactly at the corner of its button, whatever the button's size. */
+    @Test
+    void everyPartsDrawingStartsAtItsButtonsCorner() throws Exception {
+        CaseView2D view = FxTest.onFx(() -> view(true));
+        StackPane root = FxTest.onFx(() -> show(view));
+        FxTest.onFx(() -> {
+            for (Build build : Builds.all()) {
+                state.setBuild(build);
+                layOut(root);
+                assertDrawingsAtCorners(view, build.toString());
+            }
+            return null;
+        });
+        // A resize: the parts change size, and the animation runs to its end.
+        for (Build build : List.of(Builds.with("gpu-rtx-4090", "case-h5"), Builds.with("case-h5"))) {
+            FxTest.onFx(() -> {
+                state.setBuild(build);
+                layOut(root);
+                return null;
+            });
+            long deadline = System.nanoTime() + 10_000_000_000L;
+            while (FxTest.onFx(view::isResizing) && System.nanoTime() < deadline) {
+                Thread.sleep(20);
+            }
+            FxTest.onFx(() -> {
+                layOut(root);
+                assertDrawingsAtCorners(view, "after a resize");
+                root.getChildren().clear();
+                return null;
+            });
+        }
+    }
+
+    private static void assertDrawingsAtCorners(CaseView2D view, String when) {
+        for (Category category : Category.values()) {
+            Node graphic = view.partButton(category).getGraphic();
+            assertEquals(0, graphic.getLayoutX() + graphic.getTranslateX(), 1e-9, category + " x, " + when);
+            assertEquals(0, graphic.getLayoutY() + graphic.getTranslateY(), 1e-9, category + " y, " + when);
+        }
+    }
+
+    /** Fans and pulses never need 60 frames a second. */
+    @Test
+    void endlessAnimationsRunAtThirtyFramesASecond() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView2D view = view(true);
+            List<javafx.animation.Animation> loops = view.loopAnimations();
+            assertTrue(loops.size() >= 6, "fans and memory pulses: " + loops.size());
+            for (javafx.animation.Animation loop : loops) {
+                assertEquals(30, loop.getTargetFramerate(), 1e-9);
+            }
+            return null;
+        });
+    }
+
     @Test
     void leavingTheSceneStopsAnimationsAndFinishesTheResize() throws Exception {
         FxTest.onFx(() -> {
@@ -217,6 +272,70 @@ class CaseView2DTest {
             assertFalse(view.isResizing());
             assertEquals(500, view.prefWidth(-1));
             root.getChildren().add(view);
+            assertTrue(view.isAnimating());
+            root.getChildren().clear();
+            return null;
+        });
+    }
+
+    /**
+     * A drawing that keeps changing size makes every pulse lay the window out again, so an idle window would use a
+     * processor core (and a minimised one, which is not slowed down to the screen's refresh rate, even more).
+     */
+    @Test
+    void theLayoutSettlesAndStaysStill() throws Exception {
+        CaseView2D[] view = new CaseView2D[1];
+        int[] changes = new int[1];
+        javafx.stage.Stage[] stage = new javafx.stage.Stage[1];
+        FxTest.onFx(() -> {
+            javafx.application.Platform.setImplicitExit(false);
+            view[0] = view(true);
+            Scene scene = new Scene(new StackPane(view[0]), 800, 600);
+            Theme.apply(scene);
+            stage[0] = new javafx.stage.Stage();
+            stage[0].setScene(scene);
+            stage[0].show();
+            return null;
+        });
+        // Lets the first layouts finish, then watches for a while.
+        Thread.sleep(1000);
+        FxTest.onFx(() -> {
+            for (Category category : Category.values()) {
+                view[0].partButton(category).getGraphic().layoutBoundsProperty().addListener(o -> changes[0]++);
+            }
+            return null;
+        });
+        Thread.sleep(1000);
+        FxTest.onFx(() -> {
+            stage[0].getScene().setRoot(new StackPane());
+            stage[0].close();
+            return null;
+        });
+        assertEquals(0, changes[0], "part drawings were resized again after the layout was done");
+    }
+
+    /** A minimised window shows nothing, but its animations would still use a whole processor core. */
+    @Test
+    void minimisingTheWindowPausesTheAnimationsAndRestoringItResumesThem() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView2D view = view(true);
+            StackPane root = new StackPane(view);
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            Scene scene = new Scene(root, 800, 600);
+            Theme.apply(scene);
+            stage.setScene(scene);
+            assertTrue(view.isAnimating());
+            stage.setIconified(true);
+            assertFalse(view.isAnimating());
+            stage.setIconified(false);
+            assertTrue(view.isAnimating());
+
+            // A view that is added later, or whose window was minimised before, follows the same rule.
+            stage.setIconified(true);
+            root.getChildren().clear();
+            root.getChildren().add(view);
+            assertFalse(view.isAnimating());
+            stage.setIconified(false);
             assertTrue(view.isAnimating());
             root.getChildren().clear();
             return null;

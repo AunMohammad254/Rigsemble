@@ -47,7 +47,7 @@ public final class CatalogRepository {
             String name = rs.getString("name");
             String shortName = rs.getString("short_name");
             String spec = rs.getString("spec");
-            long price = rs.getLong("price_pkr");
+            long price = price(rs);
             Category category = Category.valueOf(rs.getString("category"));
             return switch (category) {
                 case CPU -> new Cpu(id, name, shortName, spec, price, socket(rs), num(rs, "tdp_w"), num(rs, "score"));
@@ -63,6 +63,15 @@ public final class CatalogRepository {
         } catch (RuntimeException e) {
             throw new SQLException("Unreadable part row", e);
         }
+    }
+
+    /** The price must be a whole number above 0: a hand-typed "235,000" or 2.5 would otherwise be read as a wrong price. */
+    private static long price(ResultSet rs) throws SQLException {
+        Object value = rs.getObject("price_pkr");
+        if ((value instanceof Integer || value instanceof Long) && ((Number) value).longValue() > 0) {
+            return ((Number) value).longValue();
+        }
+        throw new SQLException("Invalid value in column price_pkr");
     }
 
     private static Socket socket(ResultSet rs) throws SQLException {
