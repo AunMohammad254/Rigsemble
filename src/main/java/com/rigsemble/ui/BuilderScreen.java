@@ -38,6 +38,8 @@ public final class BuilderScreen extends HBox {
         ScrollPane center = BuilderUi.column(center());
         // Only if the column is too narrow for its content; at 1280 wide that never happens.
         center.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        // The PC takes the height that is left, so the column only scrolls in a very low window.
+        center.setFitToHeight(true);
         center.setMinWidth(0);
         HBox.setHgrow(center, Priority.ALWAYS);
         SummaryPanel summary = new SummaryPanel(state, () -> navigator.show(Screen.FINAL_BUILD));
@@ -57,9 +59,12 @@ public final class BuilderScreen extends HBox {
         HBox header = new HBox(6, names, BuilderUi.spacer(), caseName, fps);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        StackPane stage = new StackPane(new CaseView2D(state, true));
-        stage.getStyleClass().add("stage");
-        VBox content = new VBox(16, header, stage, new OptionsPanel(state));
+        header.setMinHeight(Region.USE_PREF_SIZE);
+        FitPc pc = new FitPc(new CaseView2D(state, true));
+        VBox.setVgrow(pc, Priority.ALWAYS);
+        OptionsPanel options = new OptionsPanel(state);
+        options.setMinHeight(Region.USE_PREF_SIZE);
+        VBox content = new VBox(16, header, pc, options);
         content.getStyleClass().add("center-content");
 
         Region glow = new Region();

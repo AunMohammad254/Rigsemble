@@ -139,13 +139,7 @@
 /* An ellipse of 60% by 45% of the design's 820px column, centred 36% down. */
 .center-glow {
     -fx-background-color: radial-gradient(center 50% 48%, radius 60%, rgba(145, 132, 217, 0.13), transparent 70%);
-    -fx-min-height: 615;
     -fx-max-height: 615;
-}
-
-.stage {
-    -fx-min-height: 480;
-    -fx-pref-height: 480;
 }
 
 .section-title {
@@ -189,6 +183,11 @@
 
 .narrow .option-price, .narrow .delta {
     -fx-font-size: 12px;
+}
+
+/* Slimmer sides, so that neither price is ever cut off. */
+.narrow .option-card {
+    -fx-padding: 11 8 11 8;
 }
 
 /* Right column */

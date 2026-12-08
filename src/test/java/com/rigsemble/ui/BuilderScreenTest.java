@@ -9,11 +9,14 @@ import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
@@ -71,7 +74,7 @@ class BuilderScreenTest {
         withBuilder(() -> {
             ScrollPane center = (ScrollPane) root.lookupAll(".scroll-pane").stream().skip(1).findFirst().orElseThrow();
             assertEquals(ScrollPane.ScrollBarPolicy.AS_NEEDED, center.getHbarPolicy());
-            assertFalse(horizontalBarShows(center), "no bar at 1280 wide");
+            assertFalse(barShows(center, Orientation.HORIZONTAL), "no bar at 1280 wide");
             return null;
         });
         FxTest.onFx(() -> {
@@ -84,15 +87,128 @@ class BuilderScreenTest {
                 narrow.layout();
             }
             ScrollPane center = (ScrollPane) narrow.lookupAll(".scroll-pane").stream().skip(1).findFirst().orElseThrow();
-            assertTrue(horizontalBarShows(center), "a bar when the column is too narrow");
+            assertTrue(barShows(center, Orientation.HORIZONTAL), "a bar when the column is too narrow");
             narrow.getChildren().clear();
             return null;
         });
     }
 
-    private static boolean horizontalBarShows(ScrollPane pane) {
-        return pane.lookupAll(".scroll-bar").stream().map(javafx.scene.control.ScrollBar.class::cast)
-                .anyMatch(bar -> bar.getOrientation() == javafx.geometry.Orientation.HORIZONTAL && bar.isVisible());
+    @Test
+    void theWholeCentreColumnFitsWithoutScrollingUpAndDown() throws Exception {
+        FxTest.onFx(() -> {
+            navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
+            root = new StackPane(navigator.view());
+            Scene scene = new Scene(root, 1280, 620);
+            Theme.apply(scene);
+            navigator.show(Screen.BUILDER);
+            double smallest = 0;
+            // 620 is what is left of the smallest window, 1280 x 720, under its title bar and the top bar.
+            for (double height : new double[] {620, 700, 840, 1000}) {
+                root.resize(1280, height);
+                for (Category category : Category.values()) {
+                    state.setActiveCategory(category);
+                    settle(root);
+                    ScrollPane center = centre(root);
+                    String when = category + " at " + height;
+                    assertFalse(barShows(center, Orientation.VERTICAL), when);
+                    Bounds view = center.localToScene(center.getLayoutBounds());
+                    Bounds pc = find(".fit-pc").localToScene(find(".fit-pc").getLayoutBounds());
+                    Bounds options = find(".options-panel").localToScene(find(".options-panel").getLayoutBounds());
+                    assertTrue(options.getMaxY() <= view.getMaxY(), when + ": options cut off");
+                    assertTrue(pc.getMaxY() <= options.getMinY(), when + ": PC over the options");
+                    Node picture = picture(root);
+                    Bounds drawn = picture.localToScene(picture.getLayoutBounds());
+                    assertTrue(drawn.getMinY() >= pc.getMinY() - 1 && drawn.getMaxY() <= pc.getMaxY() + 1, when + ": PC cut off");
+                }
+                double scale = scaleOf(picture(root));
+                assertTrue(scale > smallest || height == 1000, "the PC grows with the window, at " + height);
+                smallest = scale;
+            }
+            root.getChildren().clear();
+            return null;
+        });
+    }
+
+    @Test
+    void aVeryLowWindowStillScrollsInsteadOfShrinkingThePcTooFar() throws Exception {
+        FxTest.onFx(() -> {
+            navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
+            root = new StackPane(navigator.view());
+            Theme.apply(new Scene(root, 1280, 420));
+            navigator.show(Screen.BUILDER);
+            settle(root);
+            assertTrue(barShows(centre(root), Orientation.VERTICAL));
+            assertEquals(FitPc.MIN_SCALE, scaleOf(picture(root)), 0.01);
+            root.getChildren().clear();
+            return null;
+        });
+    }
+
+    @Test
+    void aSmallerCaseStillLooksSmaller() throws Exception {
+        FxTest.onFx(() -> {
+            navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
+            root = new StackPane(navigator.view());
+            Theme.apply(new Scene(root, 1280, 700));
+            navigator.show(Screen.BUILDER);
+            settle(root);
+            double before = scaleOf(picture(root));
+            state.setBuild(Builds.with("case-h5"));
+            settle(root);
+            assertEquals(before, scaleOf(picture(root)), 0.0001);
+            root.getChildren().clear();
+            return null;
+        });
+    }
+
+    @Test
+    void optionPricesAreNeverCutOff() throws Exception {
+        FxTest.onFx(() -> {
+            navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
+            root = new StackPane(navigator.view());
+            Theme.apply(new Scene(root, 1264, 620));
+            navigator.show(Screen.BUILDER);
+            state.setActiveCategory(Category.GPU);
+            // Choosing the most expensive card gives the longest price differences.
+            state.setBuild(Builds.with("gpu-rtx-4090"));
+            for (double width : new double[] {1264, 1280, 1290, 1300, 1320, 1364}) {
+                root.resize(width, 620);
+                settle(root);
+                for (String selector : List.of(".option-price", ".delta")) {
+                    for (Node node : find(".options-panel").lookupAll(selector)) {
+                        Label label = (Label) node;
+                        assertTrue(label.getWidth() >= label.prefWidth(-1) - 0.5, label.getText() + " cut off at " + width);
+                    }
+                }
+            }
+            root.getChildren().clear();
+            return null;
+        });
+    }
+
+    private static void settle(StackPane pane) {
+        for (int i = 0; i < 4; i++) {
+            pane.applyCss();
+            pane.layout();
+        }
+    }
+
+    private static ScrollPane centre(StackPane pane) {
+        return (ScrollPane) pane.lookupAll(".scroll-pane").stream().skip(1).findFirst().orElseThrow();
+    }
+
+    private static Node picture(StackPane pane) {
+        return pane.lookupAll("*").stream().filter(CaseView2D.class::isInstance).findFirst().orElseThrow();
+    }
+
+    /** How large the PC is drawn, where 1 is the design's size. */
+    private static double scaleOf(Node picture) {
+        return picture.getLocalToSceneTransform().getMxx();
+    }
+
+    private static boolean barShows(ScrollPane pane, Orientation orientation) {
+        return pane.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
+                .anyMatch(bar -> bar.getOrientation() == orientation && bar.isVisible());
     }
 
     /** Takes the screen out of the scene, which stops its animations. */
@@ -383,7 +499,7 @@ class BuilderScreenTest {
             root = new StackPane(new BuilderScreen(state, navigator));
             Theme.apply(new Scene(root, 1280, 660));
             layOut();
-            return (CaseView2D) find(".stage").lookupAll("*").stream()
+            return (CaseView2D) find(".fit-pc").lookupAll("*").stream()
                     .filter(CaseView2D.class::isInstance).findFirst().orElseThrow();
         });
         try {

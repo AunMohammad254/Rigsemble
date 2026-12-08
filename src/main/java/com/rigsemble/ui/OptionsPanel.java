@@ -40,7 +40,7 @@ final class OptionsPanel extends VBox {
     OptionsPanel(AppState state) {
         super(12);
         this.state = state;
-        getStyleClass().add("panel");
+        getStyleClass().addAll("panel", "options-panel");
         categoryName.setId("options-category");
         HBox header = new HBox(5, categoryName, currentName, BuilderUi.spacer(),
                 BuilderUi.label("Sample prices", "muted", "small"));
