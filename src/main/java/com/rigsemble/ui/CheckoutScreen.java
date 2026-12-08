@@ -9,8 +9,6 @@ import com.rigsemble.ui.PurchaseSession.CheckoutProblem;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
@@ -24,45 +22,9 @@ import java.util.Map;
 /** Contact and delivery details. What is typed lives in the session, so leaving this screen doesn't lose it. */
 final class CheckoutScreen extends PurchaseScreen {
 
-    /** A labelled text field with its error under it. */
-    private static final class Input extends VBox {
-
-        private final TextField text = new TextField();
-        private final Label error = BuilderUi.wrappingLabel("", "small", "conflict");
-
-        Input(Field field, String name, String example, StringProperty value) {
-            super(5);
-            text.setId("field-" + field);
-            text.setPromptText(example);
-            // Bidirectional bindings hold both sides weakly, so the session doesn't keep this field in memory.
-            text.textProperty().bindBidirectional(value);
-            error.setId("error-" + field);
-            Label label = new Label(name);
-            label.getStyleClass().add("field-label");
-            label.setLabelFor(text);
-            getChildren().addAll(label, text, error);
-            showError(null);
-        }
-
-        boolean hasError() {
-            return error.isVisible();
-        }
-
-        /** @param message null for no error */
-        void showError(String message) {
-            error.setText(message == null ? "" : message);
-            BuilderUi.show(error, message != null);
-            text.getStyleClass().remove("conflict");
-            if (message != null) {
-                text.getStyleClass().add("conflict");
-            }
-            text.setAccessibleHelp(message == null ? null : "Error: " + message);
-        }
-    }
-
     private final AppState state;
     private final PurchaseSession session;
-    private final Map<Field, Input> inputs = new EnumMap<>(Field.class);
+    private final Map<Field, FormField> inputs = new EnumMap<>(Field.class);
     private final GridPane addressRow;
     private final VBox form;
     private final StackPane summary = new StackPane();
@@ -113,13 +75,15 @@ final class CheckoutScreen extends PurchaseScreen {
                 BuilderUi.focus(proceed, ring);
             }
         });
-        focusWhenShown(showProblem() ? proceed : inputs.get(Field.FULL_NAME).text);
+        focusWhenShown(showProblem() ? proceed : inputs.get(Field.FULL_NAME).input());
     }
 
-    private Input input(Field field, String name, String example, StringProperty value) {
-        Input input = new Input(field, name, example, value);
-        input.text.textProperty().addListener((o, was, now) -> clearCorrectedErrors());
-        input.text.setOnAction(e -> submit());
+    private FormField input(Field field, String name, String example, StringProperty value) {
+        FormField input = new FormField(field.name(), name, example);
+        // Bidirectional bindings hold both sides weakly, so the session doesn't keep this field in memory.
+        input.input().textProperty().bindBidirectional(value);
+        input.input().textProperty().addListener((o, was, now) -> clearCorrectedErrors());
+        input.input().setOnAction(e -> submit());
         inputs.put(field, input);
         return input;
     }
@@ -150,15 +114,15 @@ final class CheckoutScreen extends PurchaseScreen {
         if (errors.isEmpty()) {
             session.submit();
         } else {
-            Input first = inputs.get(errors.keySet().iterator().next());
-            first.text.requestFocus();
+            FormField first = inputs.get(errors.keySet().iterator().next());
+            first.input().requestFocus();
             scrollTo(first);
         }
     }
 
     /** New errors wait for the next submit, so nobody is corrected while still typing. */
     private void clearCorrectedErrors() {
-        if (inputs.values().stream().noneMatch(Input::hasError)) {
+        if (inputs.values().stream().noneMatch(FormField::hasError)) {
             return;
         }
         Map<Field, String> errors = CheckoutValidator.validate(session.details());

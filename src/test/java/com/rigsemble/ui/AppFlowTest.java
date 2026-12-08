@@ -105,7 +105,7 @@ class AppFlowTest {
             }
             return mock.pay(number, amount);
         };
-        PurchaseServices services = new PurchaseServices(
+        AppServices services = new AppServices(
                 new OrderService(orders, slow, order -> EmailStatus.SENT), mock, lock, dir, Optional.empty());
         FxTest.onFx(() -> {
             scene = RigsembleApp.emptyScene();

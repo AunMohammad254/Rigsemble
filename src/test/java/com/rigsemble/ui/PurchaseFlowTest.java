@@ -109,7 +109,7 @@ class PurchaseFlowTest {
             emails.add(order.number());
             return emailAnswer;
         };
-        PurchaseServices services = new PurchaseServices(
+        AppServices services = new AppServices(
                 new OrderService(orders, gateway, sender), mock, lock, dir.resolve("outbox"), Optional.empty());
         FxTest.onFx(() -> {
             state = Builds.state();

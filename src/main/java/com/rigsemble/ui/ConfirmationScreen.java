@@ -1,6 +1,5 @@
 package com.rigsemble.ui;
 
-import com.rigsemble.order.CheckoutDetails;
 import com.rigsemble.order.Order;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -19,8 +18,6 @@ final class ConfirmationScreen extends PurchaseScreen {
     ConfirmationScreen(AppState state, Navigator navigator, PurchaseSession session) {
         this.session = session;
         Order order = session.order();
-        CheckoutDetails details = order.details();
-        boolean pickup = !details.delivery().needsAddress();
 
         Label title = BuilderUi.wrappingLabel("Order " + order.number() + " placed", "title");
         HBox heading = new HBox(10, Icons.CHECK_CIRCLE.node(26), title);
@@ -40,13 +37,6 @@ final class ConfirmationScreen extends PurchaseScreen {
                 settingsNotice, emailNotice, resend);
         email.getStyleClass().add("panel");
 
-        VBox delivery = new VBox(6, BuilderUi.wrappingLabel(pickup ? "Pickup" : "Delivery", "section-title"),
-                BuilderUi.wrappingLabel(details.delivery().label() + " · " + details.delivery().note()));
-        if (!pickup) {
-            delivery.getChildren().add(BuilderUi.wrappingLabel(details.address() + ", " + details.city()));
-        }
-        delivery.getChildren().add(BuilderUi.wrappingLabel(details.fullName() + " · " + details.phone(), "muted"));
-        delivery.getStyleClass().add("panel");
 
         Button another = new Button("Build another PC");
         another.setId("build-another");
@@ -58,7 +48,7 @@ final class ConfirmationScreen extends PurchaseScreen {
 
         VBox summary = new VBox(OrderSummary.of(order, true));
         summary.getStyleClass().add("panel");
-        arrange(header, new VBox(16, email, delivery, another), summary);
+        arrange(header, new VBox(16, email, new DeliveryDetails(order), another), summary);
 
         refresh();
         watch(session.emailProperty(), this::refresh);

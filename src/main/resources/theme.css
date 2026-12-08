@@ -396,9 +396,19 @@
     -fx-font-size: 16px;
 }
 
-.nav-item {
+.button.nav-item {
+    -fx-font-family: "Inter";
     -fx-font-size: 13px;
-    -fx-padding: 0 0 0 12;
+    -fx-padding: 6 10 6 10;
+    -fx-text-fill: -neutral-400;
+}
+
+.button.nav-item:hover {
+    -fx-background-color: -text-a7;
+}
+
+.button.nav-item.current {
+    -fx-text-fill: -text;
 }
 
 .button.search-trigger {

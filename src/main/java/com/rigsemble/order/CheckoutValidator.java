@@ -17,7 +17,6 @@ public final class CheckoutValidator {
     private static final Pattern LOCAL = Pattern.compile("[A-Za-z0-9_%+'-]+(\\.[A-Za-z0-9_%+'-]+)*");
     private static final Pattern LABEL = Pattern.compile("[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?");
     private static final Pattern TLD = Pattern.compile("[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59}");
-    private static final Pattern PHONE = Pattern.compile("(\\+92|0)3\\d{9}");
 
     private CheckoutValidator() {
     }
@@ -42,8 +41,7 @@ public final class CheckoutValidator {
             errors.put(Field.EMAIL, "Enter an email like name@example.com");
         }
 
-        String phone = d.phone();
-        if (hasControlChars(phone) || !PHONE.matcher(phone.replace(" ", "").replace("-", "")).matches()) {
+        if (PhoneNumber.parse(d.phone()).isEmpty()) {
             errors.put(Field.PHONE, "Enter a mobile number like 0300 1234567");
         }
 

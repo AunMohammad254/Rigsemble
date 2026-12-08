@@ -43,7 +43,7 @@ final class AppStartup implements AutoCloseable {
     record Email(Optional<EmailSettings> settings, Optional<String> problem) {
     }
 
-    private record Opened(Inventory inventory, PurchaseServices services) {
+    private record Opened(Inventory inventory, AppServices services) {
     }
 
     /** Opening is usually quicker than this, so the loading text doesn't flash. */
@@ -55,12 +55,12 @@ final class AppStartup implements AutoCloseable {
     private final MockPaymentGateway gateway;
     private final StackPane host;
     private final Function<Path, Database> openDatabase;
-    private final BiConsumer<AppState, PurchaseServices> showApp;
+    private final BiConsumer<AppState, AppServices> showApp;
     private final Function<Inventory, AppState> newState;
     private final ReadOnlyObjectWrapper<Phase> phase = new ReadOnlyObjectWrapper<>(this, "phase");
 
     private AppState state;
-    private PurchaseServices services;
+    private AppServices services;
     private boolean closed;
 
     /**
@@ -70,13 +70,13 @@ final class AppStartup implements AutoCloseable {
      * @param showApp      replaces the content of {@code host} with the app
      */
     AppStartup(Path folder, MockPaymentGateway gateway, StackPane host, Function<Path, Database> openDatabase,
-               BiConsumer<AppState, PurchaseServices> showApp) {
+               BiConsumer<AppState, AppServices> showApp) {
         this(folder, gateway, host, openDatabase, showApp, AppState::new);
     }
 
     /** @param newState creates the state of the app. Tests use it to make that step fail. */
     AppStartup(Path folder, MockPaymentGateway gateway, StackPane host, Function<Path, Database> openDatabase,
-               BiConsumer<AppState, PurchaseServices> showApp, Function<Inventory, AppState> newState) {
+               BiConsumer<AppState, AppServices> showApp, Function<Inventory, AppState> newState) {
         this.folder = folder.toAbsolutePath();
         this.dataFile = this.folder.resolve("rigsemble.db");
         this.gateway = gateway;
@@ -132,7 +132,7 @@ final class AppStartup implements AutoCloseable {
             Path outbox = folder.resolve("outbox");
             OrderService orders = new OrderService(new OrderRepository(database), gateway,
                     EmailSender.from(email.settings(), outbox));
-            Opened result = new Opened(orders.inventory(), new PurchaseServices(orders, gateway, lock, outbox, email.problem()));
+            Opened result = new Opened(orders.inventory(), new AppServices(orders, gateway, lock, outbox, email.problem()));
             opened = true;
             return Optional.of(result);
         } finally {

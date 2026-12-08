@@ -10,8 +10,12 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** The bar across the top: logo, "Builder", search and cart. Lives as long as the window. */
+import java.util.Locale;
+
+/** The bar across the top: logo, links to screens, search and cart. Lives as long as the window. */
 public final class TopBar extends VBox {
+
+    private final HBox links = new HBox(6);
 
     public TopBar(AppState state, Runnable onSearch, Runnable onCart) {
         getStyleClass().add("top-bar");
@@ -23,8 +27,7 @@ public final class TopBar extends VBox {
         HBox logo = new HBox(10, mark, wordmark);
         logo.setAlignment(Pos.CENTER_LEFT);
 
-        Label builder = new Label("Builder");
-        builder.getStyleClass().add("nav-item");
+        links.setAlignment(Pos.CENTER_LEFT);
 
         Button cart = new Button("", Icons.SHOPPING_CART_SIMPLE.node(16));
         cart.setId("open-cart");
@@ -32,9 +35,22 @@ public final class TopBar extends VBox {
         cart.textProperty().bind(state.cartItemCountProperty().map(count -> "Cart · " + count));
         cart.setOnAction(e -> onCart.run());
 
-        HBox row = new HBox(22, logo, builder, spacer(), searchButton(onSearch), cart);
+        HBox row = new HBox(22, logo, links, spacer(), searchButton(onSearch), cart);
         row.getStyleClass().add("top-bar-row");
         getChildren().addAll(row, hairline());
+    }
+
+    /** Adds a link to a screen. It is marked while that screen is on show. */
+    void addLink(String text, Screen screen, Navigator navigator) {
+        Button link = new Button(text);
+        link.setId("nav-" + screen.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+        link.getStyleClass().add("nav-item");
+        link.setOnAction(e -> navigator.show(screen));
+        navigator.currentProperty().subscribe(now -> {
+            BuilderUi.toggle(link, "current", now == screen);
+            link.setAccessibleText(text + (now == screen ? ", current page" : ""));
+        });
+        links.getChildren().add(link);
     }
 
     private static Button searchButton(Runnable onSearch) {

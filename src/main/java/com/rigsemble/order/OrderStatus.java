@@ -1,6 +1,8 @@
 package com.rigsemble.order;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** Where an order is. Each status knows which step may follow it, so an order can't skip one. */
 public enum OrderStatus {
@@ -42,6 +44,11 @@ public enum OrderStatus {
             case SENT -> DELIVERED;
             case AWAITING_PAYMENT, PAYMENT_FAILED, DELIVERED, CANCELLED -> null;
         });
+    }
+
+    /** The steps of a paid order, in order. */
+    public static List<OrderStatus> steps() {
+        return Stream.iterate(Optional.of(PAID), Optional::isPresent, step -> step.get().next()).map(Optional::get).toList();
     }
 
     /** Only until the parcel leaves the shop. */

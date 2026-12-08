@@ -13,6 +13,7 @@ import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
 import com.rigsemble.order.OrderStatus;
 import com.rigsemble.order.OutOfStockException;
+import com.rigsemble.order.PhoneNumber;
 import com.rigsemble.payment.PaymentGateway;
 import com.rigsemble.payment.PaymentResult;
 import com.rigsemble.storage.InventoryRepository;
@@ -23,8 +24,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -41,6 +45,9 @@ public final class OrderService {
     private static final System.Logger LOG = System.getLogger(OrderService.class.getName());
 
     /** Guards stock, submit, pay and the owner's steps. Held while the gateway answers, never while an email is sent. */
+    /** RS-000001, rs-1 or just 1. At most 18 digits, which always fit in a long. */
+    private static final Pattern ORDER_NUMBER = Pattern.compile("(?:RS-?)?([0-9]{1,18})", Pattern.CASE_INSENSITIVE);
+
     private final Object payLock = new Object();
     /** Guards sendEmail. Separate, so a slow mail server can't block a payment. */
     private final Object emailLock = new Object();
@@ -132,6 +139,20 @@ public final class OrderService {
                 return stored.withStatus(next);
             });
         }
+    }
+
+    /**
+     * The order with this number, if it was placed with this phone number. Empty without saying which was wrong, so
+     * nobody can find out whose order a number is.
+     */
+    public Optional<Order> findForCustomer(String orderNumber, String phone) {
+        Matcher number = ORDER_NUMBER.matcher(orderNumber.strip());
+        Optional<PhoneNumber> typed = PhoneNumber.parse(phone);
+        if (!number.matches() || typed.isEmpty()) {
+            return Optional.empty();
+        }
+        return orders.find(Long.parseLong(number.group(1)))
+                .filter(order -> PhoneNumber.parse(order.details().phone()).equals(typed));
     }
 
     // The owner's side

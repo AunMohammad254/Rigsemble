@@ -46,7 +46,7 @@ final class PurchaseSession {
 
     private final AppState state;
     private final Navigator navigator;
-    private final PurchaseServices services;
+    private final AppServices services;
 
     private final StringProperty fullName = new SimpleStringProperty(this, "fullName", "");
     private final StringProperty email = new SimpleStringProperty(this, "email", "");
@@ -68,14 +68,14 @@ final class PurchaseSession {
     /** True from an UNSAVED result until the gateway gives a clear answer that is saved. */
     private boolean mayBeCharged;
 
-    private PurchaseSession(AppState state, Navigator navigator, PurchaseServices services) {
+    private PurchaseSession(AppState state, Navigator navigator, AppServices services) {
         this.state = state;
         this.navigator = navigator;
         this.services = services;
     }
 
     /** Adds the purchase screens to the app. Navigation is locked while an order is being saved or paid. */
-    static PurchaseSession install(AppState state, Navigator navigator, PurchaseServices services) {
+    static PurchaseSession install(AppState state, Navigator navigator, AppServices services) {
         PurchaseSession session = new PurchaseSession(state, navigator, services);
         navigator.register(Screen.CHECKOUT, () -> new CheckoutScreen(state, navigator, session));
         navigator.register(Screen.PAYMENT, () ->
@@ -352,6 +352,6 @@ final class PurchaseSession {
     }
 
     private <T> void run(Callable<T> work, Consumer<T> onSuccess, Consumer<Throwable> onError) {
-        state.runAsync(() -> services.lock().run(work), onSuccess, onError);
+        services.run(state, work, onSuccess, onError);
     }
 }

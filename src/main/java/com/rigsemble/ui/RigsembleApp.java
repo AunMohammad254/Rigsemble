@@ -90,7 +90,7 @@ public class RigsembleApp extends Application {
     }
 
     /** Puts the app in the scene. Without services there are no purchase screens. */
-    static void fill(Scene scene, AppState state, PurchaseServices services) {
+    static void fill(Scene scene, AppState state, AppServices services) {
         Navigator navigator = new Navigator();
         navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
         navigator.register(Screen.FINAL_BUILD,
@@ -111,8 +111,11 @@ public class RigsembleApp extends Application {
         };
         TopBar topBar = new TopBar(state, openSearch, openCart);
         topBar.disableProperty().bind(navigator.lockedProperty());
+        topBar.addLink("Builder", Screen.BUILDER, navigator);
         if (services != null) {
             PurchaseSession.install(state, navigator, services);
+            navigator.register(Screen.FIND_ORDER, () -> new FindOrderScreen(state, services));
+            topBar.addLink("Find my order", Screen.FIND_ORDER, navigator);
         }
 
         StackPane root = (StackPane) scene.getRoot();
