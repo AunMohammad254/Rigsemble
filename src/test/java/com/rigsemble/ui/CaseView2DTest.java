@@ -244,6 +244,20 @@ class CaseView2DTest {
         }
     }
 
+    /** Fans and pulses never need 60 frames a second. */
+    @Test
+    void endlessAnimationsRunAtThirtyFramesASecond() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView2D view = view(true);
+            List<javafx.animation.Animation> loops = view.loopAnimations();
+            assertTrue(loops.size() >= 6, "fans and memory pulses: " + loops.size());
+            for (javafx.animation.Animation loop : loops) {
+                assertEquals(30, loop.getTargetFramerate(), 1e-9);
+            }
+            return null;
+        });
+    }
+
     @Test
     void leavingTheSceneStopsAnimationsAndFinishesTheResize() throws Exception {
         FxTest.onFx(() -> {

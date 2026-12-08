@@ -40,7 +40,7 @@ final class Fan extends Group {
         }
         Rotate rotation = new Rotate(0);
         getTransforms().add(rotation);
-        spin = new Timeline(
+        spin = new Timeline(30,
                 new KeyFrame(Duration.ZERO, new KeyValue(rotation.angleProperty(), 0)),
                 new KeyFrame(turn, new KeyValue(rotation.angleProperty(), 360, Interpolator.LINEAR)));
         spin.setCycleCount(Animation.INDEFINITE);

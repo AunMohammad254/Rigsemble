@@ -132,6 +132,11 @@ public final class CaseView2D extends Region {
         return parts.get(category);
     }
 
+    /** The endless animations (fan spins and memory pulses). */
+    List<Animation> loopAnimations() {
+        return List.copyOf(loops);
+    }
+
     /** Whether the fans are spinning and the memory is pulsing. */
     boolean isAnimating() {
         return loops.stream().anyMatch(loop -> loop.getStatus() == Animation.Status.RUNNING);
@@ -325,7 +330,7 @@ public final class CaseView2D extends Region {
     }
 
     private static Animation pulse(Node node, Duration delay) {
-        Timeline pulse = new Timeline(
+        Timeline pulse = new Timeline(30,
                 new KeyFrame(Duration.ZERO, new KeyValue(node.opacityProperty(), 0.55, Interpolator.EASE_BOTH)),
                 new KeyFrame(PULSE_TIME.divide(2), new KeyValue(node.opacityProperty(), 1, Interpolator.EASE_BOTH)),
                 new KeyFrame(PULSE_TIME, new KeyValue(node.opacityProperty(), 0.55, Interpolator.EASE_BOTH)));
