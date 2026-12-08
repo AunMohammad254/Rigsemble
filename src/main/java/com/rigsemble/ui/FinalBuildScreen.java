@@ -235,7 +235,7 @@ public final class FinalBuildScreen extends BorderPane {
         Part part = build.part(category);
         Label label = new Label(category.label());
         label.getStyleClass().add("part-category");
-        Label name = new Label(part.shortName());
+        Label name = new Label(part.name());
         name.getStyleClass().add("part-name");
         name.setWrapText(false);
         VBox text = new VBox(1, label, name);
@@ -249,7 +249,7 @@ public final class FinalBuildScreen extends BorderPane {
         boolean problem = issues.stream().anyMatch(issue -> issue.parts().contains(category));
         if (problem) {
             row.getStyleClass().add("conflict");
-            row.setAccessibleText(category.label() + ": " + part.shortName() + ", has a compatibility problem");
+            row.setAccessibleText(category.label() + ": " + part.name() + ", has a compatibility problem");
         }
         return row;
     }
@@ -258,8 +258,8 @@ public final class FinalBuildScreen extends BorderPane {
         boolean fine = issues.isEmpty();
         Node icon = (fine ? Icons.CHECK_CIRCLE : Icons.WARNING).node(18);
         icon.getStyleClass().add(fine ? "success" : "conflict");
-        String message = fine ? "All parts work together"
-                : issues.size() == 1 ? "1 compatibility problem" : issues.size() + " compatibility problems";
+        String message = fine ? "All parts compatible"
+                : issues.size() == 1 ? "1 compatibility issue" : issues.size() + " compatibility issues";
         Label text = new Label(message);
         text.getStyleClass().add("status-text");
         HBox row = new HBox(10, icon, text);

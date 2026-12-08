@@ -178,12 +178,55 @@ class FinalBuildScreenTest {
             List<String> texts = texts(screen);
             Build build = state.getBuild();
             for (Category category : Category.values()) {
-                assertTrue(texts.contains(build.part(category).shortName()), category.name());
+                assertTrue(texts.contains(build.part(category).name()), category.name());
                 assertTrue(texts.contains(com.rigsemble.Money.format(build.part(category).pricePkr())), category.name());
             }
             assertTrue(texts.contains(com.rigsemble.Money.format(build.totalPkr())));
             assertTrue(texts.contains("Sample prices"));
             assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(build) + " fps")));
+            return null;
+        });
+    }
+
+    @Test
+    void usesTheSameWordingAndFullNamesAsTheBuilderScreen() throws Exception {
+        FxTest.onFx(() -> {
+            FinalBuildScreen screen = show(true);
+            assertTrue(texts(screen).contains("All parts compatible"));
+            assertFalse(texts(screen).contains("All parts work together"));
+
+            state.setBuild(Builds.all().stream()
+                    .filter(build -> new com.rigsemble.build.Compatibility().issues(build).size() == 1).findFirst().orElseThrow());
+            layOut(screen);
+            assertTrue(texts(screen).contains("1 compatibility issue"), texts(screen).toString());
+
+            Build conflicting = Builds.with("cpu-14700k", "gpu-rtx-4090", "psu-750");
+            state.setBuild(conflicting);
+            layOut(screen);
+            int count = new com.rigsemble.build.Compatibility().issues(conflicting).size();
+            assertTrue(count > 1, "needs several issues for this check");
+            assertTrue(texts(screen).contains(count + " compatibility issues"), texts(screen).toString());
+            return null;
+        });
+    }
+
+    @Test
+    void theLongestPartNameFitsAt1280Wide() throws Exception {
+        FxTest.onFx(() -> {
+            navigator.register(Screen.BUILDER, StackPane::new);
+            FinalBuildScreen screen = new FinalBuildScreen(state, navigator, false);
+            StackPane root = new StackPane(screen);
+            Theme.apply(new Scene(root, 1280, 720));
+            for (Category category : Category.values()) {
+                for (com.rigsemble.catalog.Part part : Builds.CATALOG.parts(category)) {
+                    state.setBuild(state.getBuild().with(part));
+                    layOut(screen);
+                    javafx.scene.control.Label name = screen.lookupAll(".part-name").stream().map(javafx.scene.control.Label.class::cast)
+                            .filter(label -> label.getText().equals(part.name())).findFirst().orElseThrow();
+                    assertTrue(name.getWidth() >= name.prefWidth(-1) - 0.5,
+                            part.name() + " is cut short: " + name.getWidth() + " < " + name.prefWidth(-1));
+                }
+            }
             return null;
         });
     }
@@ -247,7 +290,7 @@ class FinalBuildScreenTest {
             assertTrue(texts.contains(com.rigsemble.Money.format(conflicting.totalPkr())));
             new com.rigsemble.build.Compatibility().issues(conflicting)
                     .forEach(issue -> assertTrue(texts.contains(issue.message()), issue.message()));
-            assertTrue(texts.contains(conflicting.cpu().shortName()));
+            assertTrue(texts.contains(conflicting.cpu().name()));
             assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(conflicting) + " fps")));
             assertTrue(conflictShownIn2D(screen));
             assertEquals(conflicting, screen.view3D().build());
