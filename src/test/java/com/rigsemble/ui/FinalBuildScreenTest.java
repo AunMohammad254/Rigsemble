@@ -183,7 +183,7 @@ class FinalBuildScreenTest {
             }
             assertTrue(texts.contains(com.rigsemble.Money.format(build.totalPkr())));
             assertTrue(texts.contains("Sample prices"));
-            assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(build) + " fps")));
+            assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(build).orElseThrow() + " fps")));
             return null;
         });
     }
@@ -291,7 +291,7 @@ class FinalBuildScreenTest {
             new com.rigsemble.build.Compatibility().issues(conflicting)
                     .forEach(issue -> assertTrue(texts.contains(issue.message()), issue.message()));
             assertTrue(texts.contains(conflicting.cpu().name()));
-            assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(conflicting) + " fps")));
+            assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(conflicting).orElseThrow() + " fps")));
             assertTrue(conflictShownIn2D(screen));
             assertEquals(conflicting, screen.view3D().build());
             // The 3D view stays where the customer left it.

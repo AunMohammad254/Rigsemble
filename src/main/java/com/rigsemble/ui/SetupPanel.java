@@ -159,7 +159,7 @@ final class SetupPanel extends VBox {
                 "-track-fill: linear-gradient(to right, -accent %1$.2f%%, -neutral-800 %1$.2f%%);", percent));
     }
 
-    /** Searches every combination. The sample catalog has only 288, so this is fast enough for the JavaFX thread. */
+    /** The search skips builds that can't win, so it is fast enough for the JavaFX thread. */
     private void autoBuild() {
         long budgetPkr = state.getBudgetPkr();
         Optional<Build> found = autoBuilder.find(state.catalog(), state.getPurpose(), budgetPkr);

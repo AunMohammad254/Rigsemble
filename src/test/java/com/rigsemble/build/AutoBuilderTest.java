@@ -45,8 +45,8 @@ class AutoBuilderTest {
                 best = b;
                 continue;
             }
-            int s = estimator.score(b, purpose);
-            int bs = estimator.score(best, purpose);
+            int s = estimator.score(b, purpose).orElseThrow();
+            int bs = estimator.score(best, purpose).orElseThrow();
             if (s > bs || (s == bs && b.totalPkr() < best.totalPkr())) {
                 best = b;
             }

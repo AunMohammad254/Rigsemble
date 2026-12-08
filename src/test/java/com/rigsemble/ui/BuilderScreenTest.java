@@ -263,7 +263,7 @@ class BuilderScreenTest {
             assertEquals("PKR 529,000", text("#build-total"));
             assertEquals("PKR 121,000 under budget", text("#budget-note"));
             assertEquals("All parts compatible", text("#compatibility-title"));
-            assertEquals("135 fps est.", text("#fps"));
+            assertEquals("135 fps, rough estimate", text("#fps"));
             assertTrue(option("gpu-rtx-4070s").isSelected());
             assertEquals("+ PKR 396,000", ((Label) option("gpu-rtx-4090").lookup(".delta")).getText());
             assertEquals("− PKR 27,000", ((Label) option("gpu-rx-7800xt").lookup(".delta")).getText());

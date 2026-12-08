@@ -12,9 +12,17 @@ import java.util.stream.Collectors;
 public abstract class CompatibilityRule {
 
     public final CheckResult check(Build build) {
-        String missing = build.missing().stream().filter(needs()::contains).map(Category::inSentence)
+        for (Category needed : needs()) {
+            if (!build.has(needed)) {
+                return CheckResult.waiting("Choose " + missing(build) + " to check this");
+            }
+        }
+        return test(build);
+    }
+
+    private String missing(Build build) {
+        return build.missing().stream().filter(needs()::contains).map(Category::inSentence)
                 .collect(Collectors.joining(" and "));
-        return missing.isEmpty() ? test(build) : CheckResult.waiting("Choose " + missing + " to check this");
     }
 
     /** The parts this check looks at. */

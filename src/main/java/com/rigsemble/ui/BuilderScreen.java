@@ -13,6 +13,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.OptionalInt;
+
 /** The main screen: setup on the left, the PC and part options in the middle, the summary on the right. */
 public final class BuilderScreen extends HBox {
 
@@ -79,7 +81,9 @@ public final class BuilderScreen extends HBox {
         Build build = state.getBuild();
         buildName.setText(estimator.buildName(build, state.getPurpose()));
         caseName.setText(build.pcCase().name());
-        fps.setText(estimator.fps(build) + " fps est.");
+        OptionalInt estimate = estimator.fps(build);
+        estimate.ifPresent(value -> fps.setText(value + " fps, rough estimate"));
+        BuilderUi.show(fps, estimate.isPresent());
     }
 
     private static void fixWidth(Region column, double width) {

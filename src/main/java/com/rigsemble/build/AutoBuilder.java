@@ -4,13 +4,16 @@ import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
-import java.util.function.BiPredicate;
 
-/** Finds builds by searching every combination of parts, in catalog order. */
+/**
+ * Finds the best build by trying parts category by category, in catalog order. It gives up on a half-finished build as
+ * soon as it has a conflict, costs too much or can't beat the best one so far, which keeps the search fast.
+ */
 public final class AutoBuilder {
 
-    private final PerformanceEstimator estimator = new PerformanceEstimator();
     private final Compatibility compatibility = new Compatibility();
 
     /**
@@ -18,43 +21,77 @@ public final class AutoBuilder {
      * then the lowest price, then the earliest in catalog order. Empty if none exists.
      */
     public Optional<Build> find(Catalog catalog, PurposeProfile purpose, long budgetPkr) {
-        return search(catalog, budgetPkr, (candidate, best) -> {
-            int cs = estimator.score(candidate, purpose);
-            int bs = estimator.score(best, purpose);
-            return cs > bs || (cs == bs && candidate.totalPkr() < best.totalPkr());
-        });
+        return new Search(catalog, purpose, budgetPkr).run();
     }
 
     /** The cheapest compatible build; the earliest in catalog order among equals. Empty if none exists. */
     public Optional<Build> cheapest(Catalog catalog) {
-        return search(catalog, Long.MAX_VALUE, (candidate, best) -> candidate.totalPkr() < best.totalPkr());
+        return new Search(catalog, null, Long.MAX_VALUE).run();
     }
 
-    /** Visits every combination in catalog order; a candidate replaces the best only if strictly better. */
-    private Optional<Build> search(Catalog catalog, long budgetPkr, BiPredicate<Build, Build> better) {
-        for (Category c : Category.values()) {
-            if (catalog.parts(c).isEmpty()) {
-                return Optional.empty();
-            }
-        }
-        // Every category has a part, so the starter exists; each level replaces one part of it.
-        Build[] best = new Build[1];
-        recurse(catalog, 0, Build.starter(catalog), budgetPkr, better, best);
-        return Optional.ofNullable(best[0]);
-    }
+    private final class Search {
 
-    private void recurse(Catalog catalog, int index, Build current, long budget,
-                         BiPredicate<Build, Build> better, Build[] best) {
-        Category[] categories = Category.values();
-        if (index == categories.length) {
-            if (current.totalPkr() <= budget && compatibility.isCompatible(current)
-                && (best[0] == null || better.test(current, best[0]))) {
-                best[0] = current;
+        private final List<List<Part>> options;
+        /** The least that the categories from this one on can cost. */
+        private final long[] cheapestRest;
+        private final PurposeProfile purpose;
+        private final long budgetPkr;
+        private Build best;
+        private int bestScore;
+
+        Search(Catalog catalog, PurposeProfile purpose, long budgetPkr) {
+            this.options = Arrays.stream(Category.values()).map(catalog::parts).toList();
+            this.purpose = purpose;
+            this.budgetPkr = budgetPkr;
+            this.cheapestRest = new long[options.size() + 1];
+            for (int i = options.size() - 1; i >= 0; i--) {
+                cheapestRest[i] = cheapestRest[i + 1]
+                        + options.get(i).stream().mapToLong(Part::pricePkr).min().orElse(0);
             }
-            return;
         }
-        for (Part p : catalog.parts(categories[index])) {
-            recurse(catalog, index + 1, current.with(p), budget, better, best);
+
+        Optional<Build> run() {
+            if (options.stream().noneMatch(List::isEmpty)) {
+                choose(0, Build.empty());
+            }
+            return Optional.ofNullable(best);
+        }
+
+        private void choose(int index, Build build) {
+            if (index == options.size()) {
+                best = build;
+                bestScore = score(build);
+                return;
+            }
+            long spent = build.totalPkr();
+            for (Part part : options.get(index)) {
+                long leastTotal = spent + part.pricePkr() + cheapestRest[index + 1];
+                if (leastTotal > budgetPkr) {
+                    continue;
+                }
+                Build next = build.with(part);
+                if (canWin(next, leastTotal) && !compatibility.hasIssueWith(next, part.category())) {
+                    choose(index + 1, next);
+                }
+            }
+        }
+
+        /** Whether a build that will cost at least this much can still become the best one. */
+        private boolean canWin(Build build, long leastTotal) {
+            if (best == null || !scoreIsKnown(build)) {
+                return true;
+            }
+            int score = score(build);
+            return score > bestScore || (score == bestScore && leastTotal < best.totalPkr());
+        }
+
+        private boolean scoreIsKnown(Build build) {
+            return purpose == null || PurposeProfile.canScore(build);
+        }
+
+        /** Without a purpose, every build scores the same and only the price counts. */
+        private int score(Build build) {
+            return purpose == null ? 0 : purpose.score(build);
         }
     }
 }

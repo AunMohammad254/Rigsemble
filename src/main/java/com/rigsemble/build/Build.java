@@ -23,7 +23,7 @@ import java.util.Optional;
 public final class Build {
 
     /** Fixed allowance for everything besides CPU and GPU. */
-    private static final int BASE_DRAW_W = 110;
+    static final int BASE_DRAW_W = 110;
 
     private final Map<Category, Part> chosen;
     private final List<Part> parts;

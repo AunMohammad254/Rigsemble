@@ -1,5 +1,7 @@
 package com.rigsemble.build;
 
+import com.rigsemble.catalog.Category;
+
 import java.util.List;
 
 /** Runs the compatibility rules over a build. A build with any issue must never be sold. */
@@ -22,9 +24,24 @@ public final class Compatibility {
         return check(build).stream().filter(CheckResult::failed).toList();
     }
 
+    /** Whether a check that involves this category fails. Faster than {@link #issues} after changing one part. */
+    boolean hasIssueWith(Build build, Category category) {
+        for (CompatibilityRule rule : rules) {
+            if (rule.needs().contains(category) && rule.check(build).failed()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether every part is chosen and no check fails. */
     public boolean isCompatible(Build build) {
         return build.isComplete() && issues(build).isEmpty();
+    }
+
+    /** The highest draw that a power supply of this size covers with the same headroom. */
+    static int maxDrawW(int supplyW) {
+        return supplyW * 100 / 135;
     }
 
     /** Draw x 1.35 rounded up to the next 50W. */

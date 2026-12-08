@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 /** The builder's right column: price, compatibility, performance and upgrade advice, with "Review build" below. */
 final class SummaryPanel extends VBox {
@@ -98,8 +99,8 @@ final class SummaryPanel extends VBox {
         showPrice(build.totalPkr(), state.getBudgetPkr());
         showChecks(compatibility.check(build));
         scores.forEach((purpose, score) -> {
-            int value = estimator.score(build, purpose);
-            score.show(estimator.grade(value), value);
+            OptionalInt value = estimator.score(build, purpose);
+            value.ifPresentOrElse(points -> score.show(estimator.grade(points), points), score::showWaiting);
         });
         showAdvice(advisor.advise(build));
     }
@@ -168,6 +169,12 @@ final class SummaryPanel extends VBox {
             this.purpose = purpose;
             getChildren().addAll(
                     new HBox(BuilderUi.label(purpose.label(), "score-name"), BuilderUi.spacer(), grade), meter);
+        }
+
+        void showWaiting() {
+            grade.setText("—");
+            meter.showValue(0);
+            meter.setAccessibleText(purpose.label() + ": choose a processor, a graphics card and memory first");
         }
 
         void show(String gradeName, int value) {

@@ -1,27 +1,50 @@
 package com.rigsemble.build;
 
+import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Memory;
 import com.rigsemble.catalog.Socket;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** Upgrade advice for a build: memory headroom, socket longevity and power readiness. */
+/** Upgrade advice about the chosen parts: memory, socket and power. */
 public final class Advisor {
 
+    private static final int PLENTY_OF_MEMORY_GB = 64;
+    private static final int BIG_GRAPHICS_CARD_W = 450;
+
     public List<Advice> advise(Build build) {
-        Advice memory = build.memory().capacityGb() == 32
-            ? new Advice("Memory headroom",
-                "2 free DIMM slots \u2014 drop in another 32GB later for large AI and 4K timelines.")
-            : new Advice("Memory maxed for now",
-                "64GB covers local LLMs up to ~13B params; board supports 192GB.");
-        Advice socket = build.cpu().socket() == Socket.AM5
+        List<Advice> advice = new ArrayList<>();
+        if (build.has(Category.MEMORY)) {
+            advice.add(memory(build.memory()));
+        }
+        if (build.has(Category.CPU)) {
+            advice.add(socket(build.cpu().socket()));
+        }
+        if (build.has(Category.CPU) && build.has(Category.PSU)) {
+            advice.add(power(build.psu().watts(), build.cpu().tdpW()));
+        }
+        return List.copyOf(advice);
+    }
+
+    private static Advice memory(Memory memory) {
+        String size = memory.capacityGb() + "GB " + memory.memoryType();
+        return memory.capacityGb() >= PLENTY_OF_MEMORY_GB
+            ? new Advice("Plenty of memory", size + " is enough for heavy multitasking and video editing.")
+            : new Advice("Memory headroom", size + " now. A matching kit can be added later if slots are free.");
+    }
+
+    private static Advice socket(Socket socket) {
+        return socket == Socket.AM5
             ? new Advice("Socket longevity",
-                "AM5 is expected to see further CPU generations \u2014 a drop-in upgrade path (advisory estimate).")
+                "AM5 is expected to see further CPU generations — a drop-in upgrade path (advisory estimate).")
             : new Advice("End-of-line socket",
-                "LGA1700 is unlikely to get new CPUs \u2014 a future CPU upgrade means a new board.");
-        int watts = build.psu().watts();
-        Advice power = watts >= 1000
-            ? new Advice("Power ready", "1000W leaves room for a next-gen flagship GPU.")
-            : new Advice("Watch the PSU", watts + "W caps future GPU upgrades around 300W cards.");
-        return List.of(memory, socket, power);
+                socket + " is unlikely to get new CPUs — a future CPU upgrade means a new board.");
+    }
+
+    private static Advice power(int supplyW, int cpuW) {
+        int forGraphics = Math.max(0, (Compatibility.maxDrawW(supplyW) - Build.BASE_DRAW_W - cpuW) / 10 * 10);
+        String text = supplyW + "W can run a graphics card of up to about " + forGraphics + "W with this processor.";
+        return new Advice(forGraphics >= BIG_GRAPHICS_CARD_W ? "Power ready" : "Watch the PSU", text);
     }
 }

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.function.Predicate;
 
 /** An ordered, immutable collection of parts with unique ids. */
 public final class Catalog {
@@ -33,6 +34,11 @@ public final class Catalog {
             }
         }
         return List.copyOf(out);
+    }
+
+    /** A catalog with only the parts that pass the test, in the same order. */
+    public Catalog where(Predicate<Part> test) {
+        return new Catalog(all.stream().filter(test).toList());
     }
 
     public Part byId(String id) {

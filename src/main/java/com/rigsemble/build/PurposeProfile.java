@@ -1,5 +1,7 @@
 package com.rigsemble.build;
 
+import com.rigsemble.catalog.Category;
+
 import java.util.List;
 
 /**
@@ -35,6 +37,11 @@ public abstract class PurposeProfile {
     /** The first word of the names given to builds for this purpose. */
     public String namePrefix() {
         return namePrefix;
+    }
+
+    /** Whether the parts that decide the score are chosen. */
+    static boolean canScore(Build build) {
+        return build.has(Category.GPU) && build.has(Category.CPU) && build.has(Category.MEMORY);
     }
 
     /** How well the build suits this purpose, from 0 to 100, rounded to the nearest whole number. */

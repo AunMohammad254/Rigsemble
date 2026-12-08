@@ -23,11 +23,11 @@ class PerformanceEstimatorTest {
 
     @Test
     void starterScores() {
-        assertEquals(78, estimator.score(starter, PurposeProfile.GAMING));
-        assertEquals(84, estimator.score(starter, PurposeProfile.PROGRAMMING));
-        assertEquals(80, estimator.score(starter, PurposeProfile.EDITING));
-        assertEquals(72, estimator.score(starter, PurposeProfile.AI_ML));
-        assertEquals(135, estimator.fps(starter));
+        assertEquals(78, estimator.score(starter, PurposeProfile.GAMING).orElseThrow());
+        assertEquals(84, estimator.score(starter, PurposeProfile.PROGRAMMING).orElseThrow());
+        assertEquals(80, estimator.score(starter, PurposeProfile.EDITING).orElseThrow());
+        assertEquals(72, estimator.score(starter, PurposeProfile.AI_ML).orElseThrow());
+        assertEquals(135, estimator.fps(starter).orElseThrow());
         assertEquals("Vanguard Pro", estimator.buildName(starter, PurposeProfile.GAMING));
     }
 
@@ -35,16 +35,16 @@ class PerformanceEstimatorTest {
     void scoresRoundHalvesUpExactly() {
         // 4090 (100) + 7600 (68) + 64GB (96): programming 0.6*68+0.4*96 = 79.2; gaming 0.72*100+0.28*68 = 91.04
         Build b = starter.with(catalog.byId("gpu-rtx-4090")).with(catalog.byId("cpu-7600")).with(catalog.byId("ram-64"));
-        assertEquals(79, estimator.score(b, PurposeProfile.PROGRAMMING));
-        assertEquals(91, estimator.score(b, PurposeProfile.GAMING));
+        assertEquals(79, estimator.score(b, PurposeProfile.PROGRAMMING).orElseThrow());
+        assertEquals(91, estimator.score(b, PurposeProfile.GAMING).orElseThrow());
         // fps: 155*100 + 25*68 = 17200 -> 172 exactly
-        assertEquals(172, estimator.fps(b));
+        assertEquals(172, estimator.fps(b).orElseThrow());
         // 4070S (72) + 7600 (68): fps 111.6 + 17 = 128.6 -> 129
-        assertEquals(129, estimator.fps(starter.with(catalog.byId("cpu-7600"))));
+        assertEquals(129, estimator.fps(starter.with(catalog.byId("cpu-7600"))).orElseThrow());
         // 7800X3D (92) + 4090: AI 78 + 0.22*72 = 93.84 -> 94 ; editing 40+36.8+14.4 = 91.2 -> 91
         Build c = starter.with(catalog.byId("gpu-rtx-4090"));
-        assertEquals(94, estimator.score(c, PurposeProfile.AI_ML));
-        assertEquals(91, estimator.score(c, PurposeProfile.EDITING));
+        assertEquals(94, estimator.score(c, PurposeProfile.AI_ML).orElseThrow());
+        assertEquals(91, estimator.score(c, PurposeProfile.EDITING).orElseThrow());
     }
 
     @Test
@@ -81,14 +81,14 @@ class PerformanceEstimatorTest {
     void adviceMemory32() {
         Advice a = advisor.advise(starter).get(0);
         assertEquals("Memory headroom", a.title());
-        assertEquals("2 free DIMM slots \u2014 drop in another 32GB later for large AI and 4K timelines.", a.text());
+        assertEquals("32GB DDR5 now. A matching kit can be added later if slots are free.", a.text());
     }
 
     @Test
     void adviceMemory64() {
         Advice a = advisor.advise(starter.with(catalog.byId("ram-64"))).get(0);
-        assertEquals("Memory maxed for now", a.title());
-        assertEquals("64GB covers local LLMs up to ~13B params; board supports 192GB.", a.text());
+        assertEquals("Plenty of memory", a.title());
+        assertEquals("64GB DDR5 is enough for heavy multitasking and video editing.", a.text());
     }
 
     @Test
@@ -110,13 +110,13 @@ class PerformanceEstimatorTest {
         List<Advice> all = advisor.advise(starter);
         assertEquals(3, all.size());
         assertEquals("Watch the PSU", all.get(2).title());
-        assertEquals("750W caps future GPU upgrades around 300W cards.", all.get(2).text());
+        assertEquals("750W can run a graphics card of up to about 320W with this processor.", all.get(2).text());
     }
 
     @Test
     void advicePsu1000() {
         Advice a = advisor.advise(starter.with(catalog.byId("psu-1000"))).get(2);
         assertEquals("Power ready", a.title());
-        assertEquals("1000W leaves room for a next-gen flagship GPU.", a.text());
+        assertEquals("1000W can run a graphics card of up to about 510W with this processor.", a.text());
     }
 }

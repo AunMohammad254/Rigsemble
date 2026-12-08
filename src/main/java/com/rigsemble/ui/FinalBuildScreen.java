@@ -204,9 +204,9 @@ public final class FinalBuildScreen extends BorderPane {
 
         Label fpsKicker = new Label("ESTIMATED FPS");
         fpsKicker.getStyleClass().add("kicker");
-        Label fps = new Label(estimator.fps(build) + " fps");
+        Label fps = new Label(estimator.fps(build).orElse(0) + " fps");
         fps.getStyleClass().add("fps");
-        Label fpsNote = new Label("1440p, ultra settings");
+        Label fpsNote = new Label("rough estimate, 1440p ultra");
         fpsNote.getStyleClass().addAll("muted", "part-category");
         content.getChildren().add(new VBox(3, fpsKicker, baselineRow(fps, fpsNote)));
         content.getChildren().add(hairline());
