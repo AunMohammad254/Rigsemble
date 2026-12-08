@@ -1,0 +1,322 @@
+package com.rigsemble.ui;
+
+import com.rigsemble.build.Build;
+import com.rigsemble.catalog.Category;
+import com.rigsemble.ui.CaseLayout.Box;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.PhongMaterial;
+import javafx.scene.shape.Shape3D;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CaseView3DTest {
+
+    private static final double EPSILON = 0.01;
+
+    /** Every GPU, power supply and case option, with the starter build's other parts. */
+    private static List<Build> options() {
+        List<Build> builds = new ArrayList<>();
+        for (var gpu : Builds.CATALOG.parts(Category.GPU)) {
+            for (var psu : Builds.CATALOG.parts(Category.PSU)) {
+                for (var pcCase : Builds.CATALOG.parts(Category.CASE)) {
+                    builds.add(Builds.with(gpu.id(), psu.id(), pcCase.id()));
+                }
+            }
+        }
+        return builds;
+    }
+
+    private static CaseView3D view(Build build) {
+        CaseView3D view = new CaseView3D(build);
+        StackPane root = new StackPane(view);
+        Theme.apply(new Scene(root, 900, 700));
+        root.applyCss();
+        root.layout();
+        return view;
+    }
+
+    @Test
+    void everyCategoryHasANode() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            for (Category category : Category.values()) {
+                assertNotNull(view.partNode(category), category.name());
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void gpuPsuAndCaseWidthsMatchTheLayout() throws Exception {
+        FxTest.onFx(() -> {
+            for (Build build : options()) {
+                CaseView3D view = view(build);
+                CaseLayout layout = CaseLayout.of(build);
+                String name = build.gpu().id() + " " + build.psu().id() + " " + build.pcCase().id();
+                assertEquals(layout.box(Category.GPU).w(), view.partNode(Category.GPU).getBoundsInLocal().getWidth(), EPSILON, name);
+                assertEquals(layout.box(Category.GPU).h(), view.partNode(Category.GPU).getBoundsInLocal().getHeight(), EPSILON, name);
+                assertEquals(layout.box(Category.PSU).w(), view.partNode(Category.PSU).getBoundsInLocal().getWidth(), EPSILON, name);
+                assertEquals(layout.width(), view.partNode(Category.CASE).getBoundsInLocal().getWidth(), EPSILON, name);
+                assertEquals(layout.height(), view.partNode(Category.CASE).getBoundsInLocal().getHeight(), EPSILON, name);
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void partsSitAtTheLayoutPositionsAndTheDepthsOfTheBrief() throws Exception {
+        FxTest.onFx(() -> {
+            for (Build build : options()) {
+                CaseView3D view = view(build);
+                CaseLayout layout = CaseLayout.of(build);
+                double[] depths = {6, 50, 70, 30, 4, 140};
+                Category[] categories = {Category.MOTHERBOARD, Category.GPU, Category.CPU, Category.MEMORY,
+                        Category.STORAGE, Category.PSU};
+                for (int i = 0; i < categories.length; i++) {
+                    Bounds bounds = view.partNode(categories[i]).getBoundsInLocal();
+                    Box box = layout.box(categories[i]);
+                    String name = categories[i] + " in " + build.pcCase().id();
+                    assertEquals(depths[i], bounds.getDepth(), EPSILON, name);
+                    assertEquals(box.x(), bounds.getMinX(), EPSILON, name);
+                    assertEquals(box.y(), bounds.getMinY(), EPSILON, name);
+                    assertEquals(box.h(), bounds.getHeight(), EPSILON, name);
+                }
+                assertEquals(220, view.partNode(Category.CASE).getBoundsInLocal().getDepth(), EPSILON);
+                Bounds fans = view.frontFans().getBoundsInLocal();
+                assertEquals(25, fans.getDepth(), EPSILON);
+                Box intake = layout.intake();
+                assertTrue(fans.getMinX() >= intake.x() - EPSILON && fans.getMaxX() <= intake.x() + intake.w() + EPSILON);
+                assertTrue(fans.getMinY() >= intake.y() - EPSILON && fans.getMaxY() <= intake.y() + intake.h() + EPSILON);
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void theBoardIsAtTheBackAndOtherPartsStandInFrontOfIt() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            double board = view.partNode(Category.MOTHERBOARD).getBoundsInLocal().getMinZ();
+            for (Category category : List.of(Category.CPU, Category.MEMORY, Category.STORAGE, Category.GPU)) {
+                assertTrue(view.partNode(category).getBoundsInLocal().getMaxZ() <= board + EPSILON, category.name());
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void partsDoNotIntersect() throws Exception {
+        FxTest.onFx(() -> {
+            for (Build build : options()) {
+                CaseView3D view = view(build);
+                List<Node> parts = new ArrayList<>();
+                for (Category category : Category.values()) {
+                    if (category != Category.CASE) {
+                        parts.add(view.partNode(category));
+                    }
+                }
+                parts.add(view.frontFans());
+                for (int a = 0; a < parts.size(); a++) {
+                    for (int b = a + 1; b < parts.size(); b++) {
+                        assertFalse(overlap(parts.get(a).getBoundsInLocal(), parts.get(b).getBoundsInLocal()),
+                                a + " and " + b + " in " + build.pcCase().id() + " with " + build.gpu().id());
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void partsStayInsideTheCase() throws Exception {
+        FxTest.onFx(() -> {
+            for (Build build : options()) {
+                CaseView3D view = view(build);
+                Bounds inside = view.partNode(Category.CASE).getBoundsInLocal();
+                for (Category category : Category.values()) {
+                    if (category != Category.CASE) {
+                        Bounds b = view.partNode(category).getBoundsInLocal();
+                        assertTrue(inside.contains(b.getMinX(), b.getMinY(), b.getMinZ())
+                                && inside.contains(b.getMaxX(), b.getMaxY(), b.getMaxZ()), category + " in " + build.pcCase().id());
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    private static boolean overlap(Bounds a, Bounds b) {
+        return a.getMaxX() > b.getMinX() + EPSILON && b.getMaxX() > a.getMinX() + EPSILON
+                && a.getMaxY() > b.getMinY() + EPSILON && b.getMaxY() > a.getMinY() + EPSILON
+                && a.getMaxZ() > b.getMinZ() + EPSILON && b.getMaxZ() > a.getMinZ() + EPSILON;
+    }
+
+    @Test
+    void resetViewRestoresTheStartingAngleAndZoom() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            double yaw = view.yaw();
+            double pitch = view.pitch();
+            assertEquals(1, view.zoom());
+            view.rotateBy(70, -33);
+            view.zoomBy(1.7);
+            assertNotEquals(yaw, view.yaw());
+            assertNotEquals(pitch, view.pitch());
+            assertNotEquals(1, view.zoom());
+            view.resetView();
+            assertEquals(yaw, view.yaw());
+            assertEquals(pitch, view.pitch());
+            assertEquals(1, view.zoom());
+            return null;
+        });
+    }
+
+    @Test
+    void tiltIsLimitedToSixtyDegreesAndZoomToTheRange() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            view.rotateBy(0, 500);
+            assertEquals(60, view.pitch());
+            view.rotateBy(0, -500);
+            assertEquals(-60, view.pitch());
+            view.zoomBy(100);
+            assertEquals(2, view.zoom());
+            view.zoomBy(0.001);
+            assertEquals(0.6, view.zoom());
+            return null;
+        });
+    }
+
+    @Test
+    void keysRotateZoomAndReset() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            double yaw = view.yaw();
+            double pitch = view.pitch();
+            press(view, KeyCode.LEFT);
+            assertNotEquals(yaw, view.yaw());
+            press(view, KeyCode.UP);
+            assertNotEquals(pitch, view.pitch());
+            press(view, KeyCode.PLUS);
+            assertTrue(view.zoom() > 1);
+            press(view, KeyCode.MINUS);
+            press(view, KeyCode.MINUS);
+            assertTrue(view.zoom() < 1);
+            press(view, KeyCode.DIGIT0);
+            assertEquals(yaw, view.yaw());
+            assertEquals(pitch, view.pitch());
+            assertEquals(1, view.zoom());
+            return null;
+        });
+    }
+
+    private static void press(Node node, KeyCode code) {
+        node.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+    }
+
+    @Test
+    void conflictingPartsAreTintedWithTheConflictColour() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D fine = view(Builds.with("gpu-rtx-4070s", "psu-1000"));
+            // The 4090 needs more than the 750W unit, and the Intel CPU does not fit the AM5 board.
+            CaseView3D conflicting = view(Builds.with("gpu-rtx-4090", "psu-750", "cpu-14700k"));
+            for (Category category : List.of(Category.PSU, Category.CPU, Category.MOTHERBOARD)) {
+                assertNotEquals(firstColour(fine.partNode(category)), firstColour(conflicting.partNode(category)), category.name());
+                assertTrue(redness(firstColour(conflicting.partNode(category))) > redness(firstColour(fine.partNode(category))),
+                        category.name());
+            }
+            assertEquals(firstColour(fine.partNode(Category.MEMORY)), firstColour(conflicting.partNode(Category.MEMORY)));
+            assertEquals(firstColour(fine.partNode(Category.GPU)), firstColour(conflicting.partNode(Category.GPU)));
+            return null;
+        });
+    }
+
+    private static double redness(Color c) {
+        return c.getRed() - c.getBlue();
+    }
+
+    private static Color firstColour(Node node) {
+        if (node instanceof Shape3D shape && shape.getMaterial() instanceof PhongMaterial material) {
+            return material.getDiffuseColor();
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                Color found = firstColour(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void transparentWallsAreDrawnLastAndFarthestFirstAtEveryAngle() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            for (double pitch : new double[] {-60, -20, 0, 20, 60}) {
+                for (double yaw = -180; yaw <= 180; yaw += 15) {
+                    view.rotateBy(yaw - view.yaw(), pitch - view.pitch());
+                    List<Node> order = view.wallsInDrawingOrder();
+                    assertFalse(order.isEmpty());
+                    double last = Double.POSITIVE_INFINITY;
+                    for (Node wall : order) {
+                        // A larger z is farther from the camera.
+                        double depth = wall.getLocalToSceneTransform().transform(0, 0, 0).getZ();
+                        assertTrue(depth <= last + EPSILON, "yaw " + yaw + " pitch " + pitch);
+                        last = depth;
+                    }
+                    // Everything solid comes before the first wall.
+                    List<Node> all = view.partNode(Category.CASE) instanceof Parent p ? p.getChildrenUnmodifiable() : List.of();
+                    assertEquals(order, all.subList(all.size() - order.size(), all.size()));
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void theSnapshotShowsTheDrawingAtBothTiltLimits() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with("gpu-rtx-4090"));
+            Scene scene = view.getScene();
+            for (double pitch : new double[] {60, -60}) {
+                view.rotateBy(0, pitch - view.pitch());
+                ((Parent) scene.getRoot()).layout();
+                WritableImage image = scene.snapshot(null);
+                int lit = 0;
+                for (int x = 0; x < image.getWidth(); x += 3) {
+                    for (int y = 0; y < image.getHeight(); y += 3) {
+                        Color c = image.getPixelReader().getColor(x, y);
+                        if (c.getBrightness() > 0.15) {
+                            lit++;
+                        }
+                    }
+                }
+                assertTrue(lit > 500, "pixels lit at tilt " + pitch + ": " + lit);
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void theToolkitSupports3D() throws Exception {
+        assertTrue(FxTest.onFx(CaseView3D::isSupported));
+    }
+}

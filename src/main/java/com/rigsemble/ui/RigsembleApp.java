@@ -42,6 +42,7 @@ public class RigsembleApp extends Application {
         Navigator navigator = new Navigator();
         // Temporary: the builder screen replaces this.
         navigator.register(Screen.BUILDER, () -> new StackPane(new CaseView2D(state, true)));
+        navigator.register(Screen.FINAL_BUILD, () -> new FinalBuildScreen(state, navigator, CaseView3D.isSupported()));
 
         // Search and the cart panel don't exist yet, so their buttons do nothing.
         TopBar topBar = new TopBar(state, () -> { }, () -> { });
