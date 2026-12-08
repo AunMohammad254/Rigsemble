@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A processor. It adds its socket and speed score to what every powered part has. */
 public final class Cpu extends PoweredPart {
 
     private final Socket socket;

@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A case, with the largest parts that fit in it. */
 public final class Case extends Part {
 
     private final int widthPx;

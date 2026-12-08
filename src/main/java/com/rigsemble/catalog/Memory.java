@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A memory kit. */
 public final class Memory extends Part {
 
     private final MemoryType memoryType;

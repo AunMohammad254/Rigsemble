@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A power supply. Its watts limit what the other parts may use. */
 public final class PowerSupply extends Part {
 
     private final int watts;

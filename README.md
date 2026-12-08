@@ -1,13 +1,17 @@
 # Rigsemble
 
-Rigsemble is a Windows desktop program where a customer builds a PC from parts and buys it. It checks that the parts work together, shows the finished PC in 2D and 3D, estimates its speed, keeps a cart, and takes the order through a checkout, a payment step and a confirmation email.
+Rigsemble is a Windows desktop program for a PC shop, written in Java and JavaFX. Customers build a PC from parts and buy it. The owner signs in to the same program to handle orders, prices and stock.
+
+It checks that the parts work together, shows the PC in 2D and 3D as it is built, estimates its speed, keeps a cart, and takes the order through checkout, payment and a confirmation email.
+
+**For the course:** [docs/OOP-GUIDE.md](docs/OOP-GUIDE.md) shows where the four pillars of object-oriented programming are in the code, with a class diagram and likely questions.
 
 Two things are still pretend, on purpose:
 
 * **Payment is a test.** No money moves. The payment screen lets the tester choose whether the payment is approved, declined or gets no answer. It says "Test payment: no money is taken".
 * **Prices are sample prices.** They are made-up numbers in Pakistani rupees (PKR).
 
-You can replace both when you are ready. The sections "Changing parts and prices" and "Adding a real payment gateway" explain how, and "Known limits" says what to do before real customers use it.
+You can replace both when you are ready. The sections "The owner's side" and "Adding a real payment gateway" explain how, and "Known limits" says what to do before real customers use it.
 
 ## What you need
 
@@ -59,9 +63,10 @@ Everything is in one folder: `%APPDATA%\Rigsemble`, usually `C:\Users\<you>\AppD
 
 | File | What it is |
 | --- | --- |
-| `rigsemble.db` | The database: the parts and their prices, and every order, with the customers' names, phone numbers and addresses. Back this file up, and keep it and your backups private. |
+| `rigsemble.db` | The database: the parts with their prices and stock, the owner's password as a hash that can't be turned back into the password, and every order, with the customers' names, phone numbers and addresses. Back this file up, and keep it and your backups private. |
 | `outbox\RS-000001.eml` | A confirmation email that was saved instead of sent (see below). Double-click an `.eml` file to read it in your mail program. The number is the order number. |
 | `email.properties` | Your email settings. You create it. |
+| `rigsemble-v1-backup.db` | Only there if you used version 1: a copy of its database, made just before the update. It holds customers' details too. |
 | `rigsemble.lock` | Always empty. It stops a second copy of Rigsemble from using the same database. |
 
 Only one copy of Rigsemble can use the folder at a time. A second copy says "Rigsemble is already open".
@@ -92,23 +97,47 @@ If sending fails (for example the internet is down), the order stays paid and th
 
 **Never commit `email.properties`.** The `.gitignore` file already excludes it, and the packaging does not copy it into the `Rigsemble` folder. It holds a password.
 
-## Changing parts and prices
+## The owner's side
 
-The sample catalog (16 parts with sample prices) is written in the program's code (`SampleCatalog.java`). The **first time** Rigsemble starts with no database, it copies that catalog into the `parts` table of `rigsemble.db`. After that **the database is the only source**. So:
+Choose **Owner** in the top bar. The first time, you choose a password of at least 8 characters. There is no default password, so do this before customers use the computer.
 
-* **Editing `SampleCatalog.java` or rebuilding the program does not change an existing database.** People who already ran Rigsemble keep the old parts and prices.
-* **To change prices or parts on a computer that has already run Rigsemble**, edit the `parts` table in `rigsemble.db` while Rigsemble is closed. A free program such as DB Browser for SQLite (<https://sqlitebrowser.org>) lets you open the file and change the cells, for example `price_pkr`. Type prices as whole numbers like `235000`, without commas or decimals. A price that is not a whole number above 0 stops Rigsemble with the "Rigsemble can't open its data file" message. Then start Rigsemble.
-* **To start again from the sample catalog**, close Rigsemble and, in DB Browser, delete all rows of the `parts` table (keep the orders). The next start fills it from the code again. Deleting `rigsemble.db` also works, but it deletes every order.
-* **Orders keep their own copy** of the part names and prices, so changing a price later never changes an old order.
+You are signed out when you choose Sign out, when the program closes, and after 10 minutes without using the owner's screens. After 5 wrong passwords, sign-in waits 30 seconds.
 
-Things to watch when editing the table:
+### Orders
 
-* The first part of each kind (by the `position` column) makes the starter build, so every kind of part (CPU, motherboard, memory, storage, graphics card, power supply and case) must keep at least one row. If one kind is empty, Rigsemble shows "Rigsemble can't open its data file".
-* The compatibility rules read the numbers in the table: `socket`, `tdp_w` (power use), `watts` (power supply size), `length_px`, `width_px` and `height_px` (sizes in the picture), and so on. A wrong number gives a wrong answer, not an error. The sizes only draw the picture: Rigsemble does not check yet whether a graphics card fits in a case (clearance).
-* Different prices change which budgets Auto-build can reach. With the sample prices, the starter build costs PKR 519,500, and the budget slider finds a build at PKR 410,000 but none at PKR 400,000. Those figures are only true for the sample prices.
-* The advice text (such as the build names and the notes about a build) is written for the sample parts. Other parts may get advice that does not fit them.
-* Auto-build gets slow when there are more than about 7 parts of each kind.
-* Adding a completely new type of part (not another CPU, GPU and so on) needs a programmer.
+The list shows paid orders, newest first. Use the buttons above it for one status, including unpaid orders, or search by order number, name or phone. Choose an order to see everything about it and move it to its next step: Packed, Sent, then Delivered. Store pickup says Ready to collect and Collected instead.
+
+An order can be cancelled until it is sent. Its parts go back in stock. An order from version 1 doesn't say exactly which parts it used, so correct the stock by hand after cancelling one. The program tells you when.
+
+Customers can follow their order under **Find my order**, with the order number and the phone number they used.
+
+### Parts, prices and stock
+
+Under **Parts** you can change a price or the stock, hide a part from customers, and add a new part. The form asks only for what that kind of part needs.
+
+* Type prices as whole numbers like `235000`, without commas.
+* A part with 0 in stock shows "Out of stock" and can't be chosen. Stock goes down when an order is paid.
+* A new price is used at once, but PCs already in a cart and old orders keep theirs.
+* Parts are never deleted, only hidden. At least one part of each kind has to stay visible.
+* The measurements decide whether parts fit together, so take them from the maker's website. [docs/PART-SOURCES.md](docs/PART-SOURCES.md) lists where the sample parts' measurements come from.
+* The speed numbers from 1 to 100 are rough. Compare a new part with one that is already there.
+
+### If you forget the password
+
+It can't be recovered, because only its hash is stored. It can be reset by someone who can open the computer's files:
+
+1. Close Rigsemble and make a copy of `rigsemble.db`.
+2. Open `rigsemble.db` with a free program such as DB Browser for SQLite (<https://sqlitebrowser.org>).
+3. Delete the only row of the `owner` table and save. Don't change anything else.
+4. Start Rigsemble and choose **Owner**. It asks for a new password.
+
+### Updating from version 1
+
+Start version 2 and it updates the database by itself. It first saves a copy as `rigsemble-v1-backup.db` in the same folder. Orders, and prices you changed, are kept. Each part starts with 10 in stock, so correct that under Parts.
+
+A part you added to version 1's database by hand has no measurements. It is hidden, and is at the top of the parts list as "Needs measurements". Fill them in, then show it to customers.
+
+Version 1 can't open the updated database. To go back, close Rigsemble and put the copy back as `rigsemble.db`. Orders made after the update are then missing.
 
 ## Adding a real payment gateway
 
@@ -118,7 +147,7 @@ Rigsemble talks to payments through one small interface, `com.rigsemble.payment.
 PaymentResult pay(String orderNumber, long amountPkr);   // APPROVED, DECLINED or UNAVAILABLE
 ```
 
-`MockPaymentGateway` is the test version. To use a real gateway (a payment company's service) a programmer writes a second class that implements `PaymentGateway`, and uses it in `RigsembleApp.start` instead of the mock. A few places still name `MockPaymentGateway` (`AppStartup`, `PurchaseServices`), and the payment screen's test choices and "Test payment" labels belong to the mock (`PaymentScreen`, `TestPaymentChoices`), so those need changing too. The email text (`OrderEmail`) also says "Test payment". This is a small job for a programmer, but not a one-line change.
+`MockPaymentGateway` is the test version. To use a real gateway (a payment company's service) a programmer writes a second class that implements `PaymentGateway`, and uses it in `RigsembleApp.start` instead of the mock. A few places still name `MockPaymentGateway` (`AppStartup`, `AppServices`), and the payment screen's test choices and "Test payment" labels belong to the mock (`PaymentScreen`, `TestPaymentChoices`), so those need changing too. The email text (`OrderEmail`) also says "Test payment". This is a small job for a programmer, but not a one-line change.
 
 The rules for an implementation, written in `PaymentGateway.java`, are:
 
@@ -138,13 +167,15 @@ The rules for an implementation, written in `PaymentGateway.java`, are:
 .\mvnw.cmd test
 ```
 
-This runs the automated tests (over 300): the compatibility rules, the price and power formulas, totals, order states, payment results, email (including encrypted sending to a local test server), the database, and the whole customer journey through the real screens. They use temporary folders and never touch `%APPDATA%\Rigsemble`. Some tests open short-lived windows. Nothing is printed when everything passes.
+This runs the automated tests (over 500): the compatibility rules, the price and power formulas, totals, order states, payment results, email (including encrypted sending to a local test server), the database, the owner's side, the OOP guide, and the whole customer journey through the real screens. They use temporary folders and never touch `%APPDATA%\Rigsemble`. Some tests open short-lived windows. A few lines that start with WARNING come from tests that cause problems on purpose. The end says BUILD SUCCESS when everything passes.
 
 ## Known limits
 
 * **Test payment only.** A real gateway needs a server, as explained above.
 * **Email password on the same computer.** Fine for the owner's own machine, not for a program given to customers.
-* **One computer, one database.** Orders live in one file on one computer. There is no shared shop, order list screen, stock level, or way to mark an order as shipped. The owner reads orders from the database file.
+* **One computer, one database.** Orders and stock live in one file on one computer. Customers use the program on that computer, not from home.
+* **The password protects the screens, not the files.** Customer details are not encrypted. Anyone who can open the computer's files can read the database.
+* **The speed and fps numbers are rough estimates**, not measurements.
 * **Sample catalog and PKR only.** Prices are whole rupees, and the catalog is a small sample.
 * **Windows only.** The package is for 64-bit Windows. The code is plain Java and JavaFX, so a programmer can build for other systems, but that was not tested.
 * **Not signed.** Windows shows a warning for unsigned programs (see above).

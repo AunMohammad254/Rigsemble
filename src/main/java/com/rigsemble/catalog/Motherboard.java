@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A motherboard. Its socket and memory type decide which processors and memory work with it. */
 public final class Motherboard extends Part {
 
     private final Socket socket;

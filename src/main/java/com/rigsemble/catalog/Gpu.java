@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A graphics card. Its real length decides whether it fits, and its drawn size how it looks. */
 public final class Gpu extends PoweredPart {
 
     private final int score;

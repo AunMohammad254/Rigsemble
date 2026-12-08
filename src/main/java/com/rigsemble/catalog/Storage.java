@@ -2,6 +2,7 @@ package com.rigsemble.catalog;
 
 import java.util.Map;
 
+/** A storage drive. It fits in every PC, so it adds nothing to what all parts have. */
 public final class Storage extends Part {
 
     public Storage(String id, String name, String shortName, String spec, long pricePkr) {

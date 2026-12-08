@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 1150" width="1016" height="1150" role="img" aria-label="Rigsemble's main classes and what they inherit from">
+<style>
+text{font-family:"Segoe UI",Arial,sans-serif;fill:#1f2033}
+.h1{font-size:20px;font-weight:600}.note{font-size:12.5px;fill:#555770}.title{font-size:15px;font-weight:600}
+.name{font-size:12.5px;text-anchor:middle}.italic{font-style:italic;font-weight:600}.member{font-size:12.5px}
+rect{stroke:#6a5fc1;stroke-width:1.2}.class{fill:#fff}.abstract{fill:#e6e2fa}.interface{fill:#dff3ea;stroke:#3b8f6b}
+.line{fill:none;stroke:#8b8da3;stroke-width:1.2}.dashed{stroke-dasharray:5 4}.arrow{fill:#fff;stroke:#555770;stroke-width:1.2}
+</style>
+<rect width="1016" height="1150" style="fill:#fafaff;stroke:none"/>
+<text x="30" y="34" class="h1">Rigsemble class diagram</text>
+<text x="30" y="55" class="note">The arrow points to the parent. Purple and italic: abstract class. Green and italic with a dashed line: interface. White: a class you can create.</text>
+<text x="30" y="84" class="title">Parts</text>
+<g data-class="Part" data-kind="abstract"><rect x="30" y="242" width="150" height="28" rx="6" class="abstract"/><text x="105" y="260" class="name italic">Part</text></g>
+<path data-child="PoweredPart" data-parent="Part" d="M224 130H204V256H190" class="line"/>
+<g data-class="PoweredPart" data-kind="abstract"><rect x="224" y="116" width="150" height="28" rx="6" class="abstract"/><text x="299" y="134" class="name italic">PoweredPart</text></g>
+<path data-child="Cpu" data-parent="PoweredPart" d="M418 112H398V130H384" class="line"/>
+<g data-class="Cpu" data-kind="class"><rect x="418" y="98" width="150" height="28" rx="6" class="class"/><text x="493" y="116" class="name">Cpu</text></g>
+<path data-child="Gpu" data-parent="PoweredPart" d="M418 148H398V130H384" class="line"/>
+<g data-class="Gpu" data-kind="class"><rect x="418" y="134" width="150" height="28" rx="6" class="class"/><text x="493" y="152" class="name">Gpu</text></g>
+<path d="M374 130l10 -6v12z" class="arrow"/>
+<path data-child="Cooler" data-parent="Part" d="M224 202H204V256H190" class="line"/>
+<g data-class="Cooler" data-kind="abstract"><rect x="224" y="188" width="150" height="28" rx="6" class="abstract"/><text x="299" y="206" class="name italic">Cooler</text></g>
+<path data-child="AirCooler" data-parent="Cooler" d="M418 184H398V202H384" class="line"/>
+<g data-class="AirCooler" data-kind="class"><rect x="418" y="170" width="150" height="28" rx="6" class="class"/><text x="493" y="188" class="name">AirCooler</text></g>
+<path data-child="LiquidCooler" data-parent="Cooler" d="M418 220H398V202H384" class="line"/>
+<g data-class="LiquidCooler" data-kind="class"><rect x="418" y="206" width="150" height="28" rx="6" class="class"/><text x="493" y="224" class="name">LiquidCooler</text></g>
+<path d="M374 202l10 -6v12z" class="arrow"/>
+<path data-child="Motherboard" data-parent="Part" d="M224 256H204V256H190" class="line"/>
+<g data-class="Motherboard" data-kind="class"><rect x="224" y="242" width="150" height="28" rx="6" class="class"/><text x="299" y="260" class="name">Motherboard</text></g>
+<path data-child="Memory" data-parent="Part" d="M224 292H204V256H190" class="line"/>
+<g data-class="Memory" data-kind="class"><rect x="224" y="278" width="150" height="28" rx="6" class="class"/><text x="299" y="296" class="name">Memory</text></g>
+<path data-child="Storage" data-parent="Part" d="M224 328H204V256H190" class="line"/>
+<g data-class="Storage" data-kind="class"><rect x="224" y="314" width="150" height="28" rx="6" class="class"/><text x="299" y="332" class="name">Storage</text></g>
+<path data-child="PowerSupply" data-parent="Part" d="M224 364H204V256H190" class="line"/>
+<g data-class="PowerSupply" data-kind="class"><rect x="224" y="350" width="150" height="28" rx="6" class="class"/><text x="299" y="368" class="name">PowerSupply</text></g>
+<path data-child="Case" data-parent="Part" d="M224 400H204V256H190" class="line"/>
+<g data-class="Case" data-kind="class"><rect x="224" y="386" width="150" height="28" rx="6" class="class"/><text x="299" y="404" class="name">Case</text></g>
+<path d="M180 256l10 -6v12z" class="arrow"/>
+<text x="30" y="456" class="title">The owner's forms, one for each kind of part</text>
+<g data-class="PartForm" data-kind="abstract"><rect x="30" y="614" width="150" height="28" rx="6" class="abstract"/><text x="105" y="632" class="name italic">PartForm</text></g>
+<path data-child="CoolerForm" data-parent="PartForm" d="M224 502H204V628H190" class="line"/>
+<g data-class="CoolerForm" data-kind="abstract"><rect x="224" y="488" width="150" height="28" rx="6" class="abstract"/><text x="299" y="506" class="name italic">CoolerForm</text></g>
+<path data-child="AirCoolerForm" data-parent="CoolerForm" d="M418 484H398V502H384" class="line"/>
+<g data-class="AirCoolerForm" data-kind="class"><rect x="418" y="470" width="150" height="28" rx="6" class="class"/><text x="493" y="488" class="name">AirCoolerForm</text></g>
+<path data-child="LiquidCoolerForm" data-parent="CoolerForm" d="M418 520H398V502H384" class="line"/>
+<g data-class="LiquidCoolerForm" data-kind="class"><rect x="418" y="506" width="150" height="28" rx="6" class="class"/><text x="493" y="524" class="name">LiquidCoolerForm</text></g>
+<path d="M374 502l10 -6v12z" class="arrow"/>
+<path data-child="CpuForm" data-parent="PartForm" d="M224 556H204V628H190" class="line"/>
+<g data-class="CpuForm" data-kind="class"><rect x="224" y="542" width="150" height="28" rx="6" class="class"/><text x="299" y="560" class="name">CpuForm</text></g>
+<path data-child="GpuForm" data-parent="PartForm" d="M224 592H204V628H190" class="line"/>
+<g data-class="GpuForm" data-kind="class"><rect x="224" y="578" width="150" height="28" rx="6" class="class"/><text x="299" y="596" class="name">GpuForm</text></g>
+<path data-child="MotherboardForm" data-parent="PartForm" d="M224 628H204V628H190" class="line"/>
+<g data-class="MotherboardForm" data-kind="class"><rect x="224" y="614" width="150" height="28" rx="6" class="class"/><text x="299" y="632" class="name">MotherboardForm</text></g>
+<path data-child="MemoryForm" data-parent="PartForm" d="M224 664H204V628H190" class="line"/>
+<g data-class="MemoryForm" data-kind="class"><rect x="224" y="650" width="150" height="28" rx="6" class="class"/><text x="299" y="668" class="name">MemoryForm</text></g>
+<path data-child="StorageForm" data-parent="PartForm" d="M224 700H204V628H190" class="line"/>
+<g data-class="StorageForm" data-kind="class"><rect x="224" y="686" width="150" height="28" rx="6" class="class"/><text x="299" y="704" class="name">StorageForm</text></g>
+<path data-child="PowerSupplyForm" data-parent="PartForm" d="M224 736H204V628H190" class="line"/>
+<g data-class="PowerSupplyForm" data-kind="class"><rect x="224" y="722" width="150" height="28" rx="6" class="class"/><text x="299" y="740" class="name">PowerSupplyForm</text></g>
+<path data-child="CaseForm" data-parent="PartForm" d="M224 772H204V628H190" class="line"/>
+<g data-class="CaseForm" data-kind="class"><rect x="224" y="758" width="150" height="28" rx="6" class="class"/><text x="299" y="776" class="name">CaseForm</text></g>
+<path d="M180 628l10 -6v12z" class="arrow"/>
+<text x="650" y="84" class="title">Checks</text>
+<g data-class="CompatibilityRule" data-kind="abstract"><rect x="650" y="206" width="150" height="28" rx="6" class="abstract"/><text x="725" y="224" class="name italic">CompatibilityRule</text></g>
+<path data-child="SocketRule" data-parent="CompatibilityRule" d="M844 112H824V220H810" class="line"/>
+<g data-class="SocketRule" data-kind="class"><rect x="844" y="98" width="150" height="28" rx="6" class="class"/><text x="919" y="116" class="name">SocketRule</text></g>
+<path data-child="PowerRule" data-parent="CompatibilityRule" d="M844 148H824V220H810" class="line"/>
+<g data-class="PowerRule" data-kind="class"><rect x="844" y="134" width="150" height="28" rx="6" class="class"/><text x="919" y="152" class="name">PowerRule</text></g>
+<path data-child="MemoryRule" data-parent="CompatibilityRule" d="M844 184H824V220H810" class="line"/>
+<g data-class="MemoryRule" data-kind="class"><rect x="844" y="170" width="150" height="28" rx="6" class="class"/><text x="919" y="188" class="name">MemoryRule</text></g>
+<path data-child="ClearanceRule" data-parent="CompatibilityRule" d="M844 220H824V220H810" class="line"/>
+<g data-class="ClearanceRule" data-kind="class"><rect x="844" y="206" width="150" height="28" rx="6" class="class"/><text x="919" y="224" class="name">ClearanceRule</text></g>
+<path data-child="CoolerSocketRule" data-parent="CompatibilityRule" d="M844 256H824V220H810" class="line"/>
+<g data-class="CoolerSocketRule" data-kind="class"><rect x="844" y="242" width="150" height="28" rx="6" class="class"/><text x="919" y="260" class="name">CoolerSocketRule</text></g>
+<path data-child="CoolingRule" data-parent="CompatibilityRule" d="M844 292H824V220H810" class="line"/>
+<g data-class="CoolingRule" data-kind="class"><rect x="844" y="278" width="150" height="28" rx="6" class="class"/><text x="919" y="296" class="name">CoolingRule</text></g>
+<path data-child="CoolerSpaceRule" data-parent="CompatibilityRule" d="M844 328H824V220H810" class="line"/>
+<g data-class="CoolerSpaceRule" data-kind="class"><rect x="844" y="314" width="150" height="28" rx="6" class="class"/><text x="919" y="332" class="name">CoolerSpaceRule</text></g>
+<path d="M800 220l10 -6v12z" class="arrow"/>
+<text x="650" y="384" class="title">What the PC is for</text>
+<g data-class="PurposeProfile" data-kind="abstract"><rect x="650" y="452" width="150" height="28" rx="6" class="abstract"/><text x="725" y="470" class="name italic">PurposeProfile</text></g>
+<path data-child="GamingProfile" data-parent="PurposeProfile" d="M844 412H824V466H810" class="line"/>
+<g data-class="GamingProfile" data-kind="class"><rect x="844" y="398" width="150" height="28" rx="6" class="class"/><text x="919" y="416" class="name">GamingProfile</text></g>
+<path data-child="ProgrammingProfile" data-parent="PurposeProfile" d="M844 448H824V466H810" class="line"/>
+<g data-class="ProgrammingProfile" data-kind="class"><rect x="844" y="434" width="150" height="28" rx="6" class="class"/><text x="919" y="452" class="name">ProgrammingProfile</text></g>
+<path data-child="EditingProfile" data-parent="PurposeProfile" d="M844 484H824V466H810" class="line"/>
+<g data-class="EditingProfile" data-kind="class"><rect x="844" y="470" width="150" height="28" rx="6" class="class"/><text x="919" y="488" class="name">EditingProfile</text></g>
+<path data-child="AiProfile" data-parent="PurposeProfile" d="M844 520H824V466H810" class="line"/>
+<g data-class="AiProfile" data-kind="class"><rect x="844" y="506" width="150" height="28" rx="6" class="class"/><text x="919" y="524" class="name">AiProfile</text></g>
+<path d="M800 466l10 -6v12z" class="arrow"/>
+<text x="650" y="576" class="title">Delivery</text>
+<g data-class="DeliveryMethod" data-kind="abstract"><rect x="650" y="626" width="150" height="28" rx="6" class="abstract"/><text x="725" y="644" class="name italic">DeliveryMethod</text></g>
+<path data-child="StandardDelivery" data-parent="DeliveryMethod" d="M844 604H824V640H810" class="line"/>
+<g data-class="StandardDelivery" data-kind="class"><rect x="844" y="590" width="150" height="28" rx="6" class="class"/><text x="919" y="608" class="name">StandardDelivery</text></g>
+<path data-child="ExpressDelivery" data-parent="DeliveryMethod" d="M844 640H824V640H810" class="line"/>
+<g data-class="ExpressDelivery" data-kind="class"><rect x="844" y="626" width="150" height="28" rx="6" class="class"/><text x="919" y="644" class="name">ExpressDelivery</text></g>
+<path data-child="StorePickup" data-parent="DeliveryMethod" d="M844 676H824V640H810" class="line"/>
+<g data-class="StorePickup" data-kind="class"><rect x="844" y="662" width="150" height="28" rx="6" class="class"/><text x="919" y="680" class="name">StorePickup</text></g>
+<path d="M800 640l10 -6v12z" class="arrow"/>
+<text x="650" y="732" class="title">Outside services</text>
+<g data-class="PaymentGateway" data-kind="interface"><rect x="650" y="746" width="150" height="28" rx="6" class="interface"/><text x="725" y="764" class="name italic">PaymentGateway</text></g>
+<path data-child="MockPaymentGateway" data-parent="PaymentGateway" d="M844 760H824V760H810" class="line dashed"/>
+<g data-class="MockPaymentGateway" data-kind="class"><rect x="844" y="746" width="150" height="28" rx="6" class="class"/><text x="919" y="764" class="name">MockPaymentGateway</text></g>
+<path d="M800 760l10 -6v12z" class="arrow"/>
+<g data-class="EmailSender" data-kind="interface"><rect x="650" y="810" width="150" height="28" rx="6" class="interface"/><text x="725" y="828" class="name italic">EmailSender</text></g>
+<path data-child="SmtpEmailSender" data-parent="EmailSender" d="M844 806H824V824H810" class="line dashed"/>
+<g data-class="SmtpEmailSender" data-kind="class"><rect x="844" y="792" width="150" height="28" rx="6" class="class"/><text x="919" y="810" class="name">SmtpEmailSender</text></g>
+<path data-child="OutboxEmailSender" data-parent="EmailSender" d="M844 842H824V824H810" class="line dashed"/>
+<g data-class="OutboxEmailSender" data-kind="class"><rect x="844" y="828" width="150" height="28" rx="6" class="class"/><text x="919" y="846" class="name">OutboxEmailSender</text></g>
+<path d="M800 824l10 -6v12z" class="arrow"/>
+<g data-class="OwnerStore" data-kind="interface"><rect x="650" y="874" width="150" height="28" rx="6" class="interface"/><text x="725" y="892" class="name italic">OwnerStore</text></g>
+<path data-child="OwnerRepository" data-parent="OwnerStore" d="M844 888H824V888H810" class="line dashed"/>
+<g data-class="OwnerRepository" data-kind="class"><rect x="844" y="874" width="150" height="28" rx="6" class="class"/><text x="919" y="892" class="name">OwnerRepository</text></g>
+<path d="M800 888l10 -6v12z" class="arrow"/>
+<text x="30" y="944" class="title">Classes that guard their private data (− private, + public)</text>
+<g data-class="StockItem" data-kind="class"><rect x="30" y="958" width="222" height="162" rx="6" class="class"/><text x="141" y="978" class="name">StockItem</text></g><path d="M30 988h222" class="line"/>
+<text x="44" y="1005" class="member" data-owner="StockItem" data-member="quantity">− quantity</text>
+<text x="44" y="1024" class="member" data-owner="StockItem" data-member="hidden">− hidden</text>
+<path d="M30 1031h222" class="line"/>
+<text x="44" y="1047" class="member" data-owner="StockItem" data-member="take()">+ take()</text>
+<text x="44" y="1066" class="member" data-owner="StockItem" data-member="putBack()">+ putBack()</text>
+<text x="44" y="1085" class="member" data-owner="StockItem" data-member="setQuantity()">+ setQuantity()</text>
+<text x="44" y="1104" class="member" data-owner="StockItem" data-member="canSell()">+ canSell()</text>
+<g data-class="Order" data-kind="class"><rect x="274" y="958" width="222" height="143" rx="6" class="class"/><text x="385" y="978" class="name">Order</text></g><path d="M274 988h222" class="line"/>
+<text x="288" y="1005" class="member" data-owner="Order" data-member="status">− status</text>
+<text x="288" y="1024" class="member" data-owner="Order" data-member="lines">− lines</text>
+<path d="M274 1031h222" class="line"/>
+<text x="288" y="1047" class="member" data-owner="Order" data-member="advanced()">+ advanced()</text>
+<text x="288" y="1066" class="member" data-owner="Order" data-member="cancelled()">+ cancelled()</text>
+<text x="288" y="1085" class="member" data-owner="Order" data-member="updated()">+ updated()</text>
+<g data-class="Cart" data-kind="class"><rect x="518" y="958" width="222" height="124" rx="6" class="class"/><text x="629" y="978" class="name">Cart</text></g><path d="M518 988h222" class="line"/>
+<text x="532" y="1005" class="member" data-owner="Cart" data-member="lines">− lines</text>
+<path d="M518 1012h222" class="line"/>
+<text x="532" y="1028" class="member" data-owner="Cart" data-member="add()">+ add()</text>
+<text x="532" y="1047" class="member" data-owner="Cart" data-member="setQuantity()">+ setQuantity()</text>
+<text x="532" y="1066" class="member" data-owner="Cart" data-member="partCounts()">+ partCounts()</text>
+<g data-class="OwnerAccount" data-kind="class"><rect x="762" y="958" width="222" height="124" rx="6" class="class"/><text x="873" y="978" class="name">OwnerAccount</text></g><path d="M762 988h222" class="line"/>
+<text x="776" y="1005" class="member" data-owner="OwnerAccount" data-member="password">− password</text>
+<text x="776" y="1024" class="member" data-owner="OwnerAccount" data-member="wrongTries">− wrongTries</text>
+<text x="776" y="1043" class="member" data-owner="OwnerAccount" data-member="waitStarted">− waitStarted</text>
+<path d="M762 1050h222" class="line"/>
+<text x="776" y="1066" class="member" data-owner="OwnerAccount" data-member="signIn()">+ signIn()</text>
+</svg>
