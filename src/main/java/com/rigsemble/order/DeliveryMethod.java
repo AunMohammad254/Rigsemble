@@ -63,6 +63,11 @@ public abstract class DeliveryMethod {
         return Optional.empty();
     }
 
+    /** What to call a step of an order that uses this method. */
+    public String statusLabel(OrderStatus status) {
+        return status.label();
+    }
+
     @Override
     public final String toString() {
         return code;

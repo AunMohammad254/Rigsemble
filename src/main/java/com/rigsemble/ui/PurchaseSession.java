@@ -7,6 +7,7 @@ import com.rigsemble.order.CheckoutDetails;
 import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
+import com.rigsemble.order.OutOfStockException;
 import com.rigsemble.order.OrderLine;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -39,7 +40,7 @@ final class PurchaseSession {
     enum Payment { READY, PROCESSING, DECLINED, UNAVAILABLE, UNSAVED, UNCONFIRMED }
 
     /** Why the customer is still, or again, at checkout. */
-    enum CheckoutProblem { NOT_SAVED, ORDER_MISSING }
+    enum CheckoutProblem { NOT_SAVED, ORDER_MISSING, OUT_OF_STOCK }
 
     private static final System.Logger LOG = System.getLogger(PurchaseSession.class.getName());
 
@@ -55,6 +56,7 @@ final class PurchaseSession {
     private final ObjectProperty<DeliveryMethod> delivery = new SimpleObjectProperty<>(this, "delivery", DeliveryMethod.STANDARD);
 
     private final ReadOnlyBooleanWrapper saving = new ReadOnlyBooleanWrapper(this, "saving");
+    private List<String> soldOutParts = List.of();
     private final ReadOnlyObjectWrapper<CheckoutProblem> checkoutProblem =
             new ReadOnlyObjectWrapper<>(this, "checkoutProblem");
     private final ReadOnlyObjectWrapper<Payment> payment =
@@ -158,7 +160,9 @@ final class PurchaseSession {
         }, error -> {
             Failures.log(LOG, "Saving the order", error);
             showSaving(false);
-            if (error instanceof NoSuchElementException) {
+            if (error instanceof OutOfStockException soldOut) {
+                showSoldOut(soldOut);
+            } else if (error instanceof NoSuchElementException) {
                 state.clearCurrentOrderId();
                 checkoutProblem.set(CheckoutProblem.ORDER_MISSING);
             } else {
@@ -196,15 +200,32 @@ final class PurchaseSession {
             state.clearCurrentOrderId();
             checkoutProblem.set(CheckoutProblem.ORDER_MISSING);
             navigator.show(Screen.CHECKOUT);
+        } else if (error instanceof OutOfStockException soldOut && !mayBeCharged) {
+            // Also thrown before the gateway is asked.
+            showPayment(Payment.READY);
+            showSoldOut(soldOut);
+            navigator.show(Screen.CHECKOUT);
         } else {
             mayBeCharged = true;
             showPayment(Payment.UNSAVED);
         }
     }
 
+    private void showSoldOut(OutOfStockException soldOut) {
+        soldOutParts = soldOut.partNames();
+        // Cleared first, so that the message is shown again if the same part is still missing.
+        checkoutProblem.set(null);
+        checkoutProblem.set(CheckoutProblem.OUT_OF_STOCK);
+    }
+
+    /** The names of the parts behind the last OUT_OF_STOCK problem. */
+    List<String> soldOutParts() {
+        return soldOutParts;
+    }
+
     private void paymentAnswered(Order answered) {
         switch (answered.status()) {
-            case PAID -> {
+            case PAID, PACKED, SENT, DELIVERED -> {
                 mayBeCharged = false;
                 order = answered;
                 showPayment(Payment.READY);
@@ -222,7 +243,7 @@ final class PurchaseSession {
                 showPayment(Payment.DECLINED);
             }
             // No answer doesn't settle whether an earlier, unsaved attempt was charged.
-            case AWAITING_PAYMENT -> showPayment(mayBeCharged ? Payment.UNCONFIRMED : Payment.UNAVAILABLE);
+            case AWAITING_PAYMENT, CANCELLED -> showPayment(mayBeCharged ? Payment.UNCONFIRMED : Payment.UNAVAILABLE);
         }
     }
 

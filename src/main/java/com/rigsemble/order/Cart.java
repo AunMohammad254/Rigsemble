@@ -4,7 +4,9 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.Compatibility;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
@@ -55,6 +57,15 @@ public final class Cart {
 
     public int itemCount() {
         return lines.stream().mapToInt(CartLine::quantity).sum();
+    }
+
+    /** How many of each part all the builds need together, by part id. */
+    public Map<String, Integer> partCounts() {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (CartLine line : lines) {
+            line.build().parts().forEach(part -> counts.merge(part.id(), line.quantity(), Integer::sum));
+        }
+        return counts;
     }
 
     public long subtotalPkr() {

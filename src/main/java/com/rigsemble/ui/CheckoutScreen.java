@@ -203,6 +203,9 @@ final class CheckoutScreen extends PurchaseScreen {
             case null -> notice.clear();
             case NOT_SAVED -> notice.show(Notice.Kind.PROBLEM,
                     "We couldn't save your order. Your details are still here, so you can try again.");
+            case OUT_OF_STOCK -> notice.show(Notice.Kind.PROBLEM, String.join(", ", session.soldOutParts())
+                    + (session.soldOutParts().size() == 1 ? " is" : " are")
+                    + " sold out or there aren't enough. Change your cart to continue.");
             case ORDER_MISSING -> notice.show(Notice.Kind.PROBLEM,
                     "We couldn't find that order. Please submit it again.");
         }

@@ -11,4 +11,14 @@ final class StorePickup extends DeliveryMethod {
     public boolean needsAddress() {
         return false;
     }
+
+    /** Nothing is sent: the customer comes to the shop. */
+    @Override
+    public String statusLabel(OrderStatus status) {
+        return switch (status) {
+            case SENT -> "Ready to collect";
+            case DELIVERED -> "Collected";
+            default -> super.statusLabel(status);
+        };
+    }
 }

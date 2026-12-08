@@ -1,11 +1,16 @@
 package com.rigsemble.order;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
-/** An immutable order. Once paid it can no longer change, except for its email status. */
+/**
+ * An order. Its fields are private and final, so the only way to change one is a method here that returns a checked copy.
+ * A paid order only moves to its next step or is cancelled.
+ */
 public final class Order {
 
     private final long id;
@@ -84,12 +89,45 @@ public final class Order {
         return new Order(id, details, lines, deliveryFeePkr, newStatus, emailStatus, createdAt);
     }
 
+    /** The order at its next step: packed, sent, then delivered. */
+    public Order advanced() {
+        OrderStatus next = status.next()
+                .orElseThrow(() -> new IllegalStateException("There is no next step after " + status.label()));
+        return new Order(id, details, lines, deliveryFeePkr, next, emailStatus, createdAt);
+    }
+
+    public Order cancelled() {
+        if (!status.canCancel()) {
+            throw new IllegalStateException("An order can't be cancelled after " + status.label());
+        }
+        return new Order(id, details, lines, deliveryFeePkr, OrderStatus.CANCELLED, emailStatus, createdAt);
+    }
+
+    /** How many of each part the order needs, by part id. */
+    public Map<String, Integer> partCounts() {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (OrderLine line : lines) {
+            line.partIds().forEach(id -> counts.merge(id, line.quantity(), Integer::sum));
+        }
+        return counts;
+    }
+
+    /** Whether every line knows exactly which parts it used. */
+    public boolean knowsItsParts() {
+        return lines.stream().noneMatch(line -> line.partIds().isEmpty());
+    }
+
+    /** The status in the words of the order's delivery method. */
+    public String statusLabel() {
+        return details.delivery().statusLabel(status);
+    }
+
     public Order withEmailStatus(EmailStatus newEmailStatus) {
         return new Order(id, details, lines, deliveryFeePkr, status, newEmailStatus, createdAt);
     }
 
     private void requireUnpaid() {
-        if (status == OrderStatus.PAID) {
+        if (!status.isOpen()) {
             throw new IllegalStateException("A paid order can't be changed");
         }
     }

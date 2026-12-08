@@ -631,6 +631,39 @@ class PurchaseFlowTest {
     }
 
     @Test
+    void aSoldOutPartIsNamedAtCheckoutAndNothingIsCharged() throws Exception {
+        String message = "Corsair RM750e is sold out or there aren't enough. Change your cart to continue.";
+        toPayment();
+        sql("UPDATE parts SET stock = 0 WHERE id = 'psu-750'");
+        FxTest.onFx(() -> {
+            button("#pay").fire();
+            return null;
+        });
+        FxWait.until(navigator.currentProperty(), Screen.CHECKOUT);
+        FxTest.onFx(() -> {
+            assertScreenSays(message);
+            assertFalse(navigator.lockedProperty().get());
+            assertEquals(1, state.cart().itemCount());
+            button("#continue").fire();
+            return null;
+        });
+        FxWait.until(session.savingProperty(), false);
+        FxTest.onFx(() -> {
+            assertScreenSays(message);
+            assertEquals(Screen.CHECKOUT, navigator.currentProperty().get());
+            return null;
+        });
+        assertEquals(List.of(), gatewayCalls);
+        sql("UPDATE parts SET stock = 1 WHERE id = 'psu-750'");
+        FxTest.onFx(() -> {
+            button("#continue").fire();
+            return null;
+        });
+        FxWait.until(navigator.currentProperty(), Screen.PAYMENT);
+        assertEquals(1, countOrders());
+    }
+
+    @Test
     void missingOrderThatMayBeChargedStaysLocked() throws Exception {
         toPayment();
         sql("CREATE TRIGGER broken BEFORE UPDATE ON orders BEGIN SELECT RAISE(ABORT, 'disk'); END");

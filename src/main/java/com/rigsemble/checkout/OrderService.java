@@ -1,5 +1,8 @@
 package com.rigsemble.checkout;
 
+import com.rigsemble.catalog.Inventory;
+import com.rigsemble.catalog.Part;
+import com.rigsemble.catalog.StockItem;
 import com.rigsemble.notify.EmailSendException;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.Cart;
@@ -9,15 +12,20 @@ import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
 import com.rigsemble.order.OrderStatus;
+import com.rigsemble.order.OutOfStockException;
 import com.rigsemble.payment.PaymentGateway;
 import com.rigsemble.payment.PaymentResult;
+import com.rigsemble.storage.InventoryRepository;
 import com.rigsemble.storage.OrderRepository;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.OptionalLong;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Takes an order from checkout through payment to the confirmation email. Blocking, so never call it on the
@@ -32,17 +40,19 @@ public final class OrderService {
 
     private static final System.Logger LOG = System.getLogger(OrderService.class.getName());
 
-    /** Guards submit and pay. Held while the gateway answers, never while an email is sent. */
+    /** Guards stock, submit, pay and the owner's steps. Held while the gateway answers, never while an email is sent. */
     private final Object payLock = new Object();
     /** Guards sendEmail. Separate, so a slow mail server can't block a payment. */
     private final Object emailLock = new Object();
 
     private final OrderRepository orders;
+    private final InventoryRepository inventory;
     private final PaymentGateway gateway;
     private final EmailSender sender;
 
     public OrderService(OrderRepository orders, PaymentGateway gateway, EmailSender sender) {
         this.orders = Objects.requireNonNull(orders, "orders");
+        this.inventory = orders.inventory();
         this.gateway = Objects.requireNonNull(gateway, "gateway");
         this.sender = Objects.requireNonNull(sender, "sender");
     }
@@ -51,6 +61,7 @@ public final class OrderService {
      * Saves the cart and details as an order awaiting payment: updates the existing order, or creates one.
      *
      * @throws IllegalArgumentException if the cart is empty or the details are not valid (nothing is stored)
+     * @throws OutOfStockException      if there aren't enough parts for the whole cart (nothing is stored)
      * @throws IllegalStateException    if the existing order is already paid
      * @throws NoSuchElementException   if the existing id is unknown
      */
@@ -66,11 +77,12 @@ public final class OrderService {
             throw new IllegalArgumentException("The checkout details are not valid");
         }
         synchronized (payLock) {
+            requireStock(cart.partCounts());
             if (existingId.isEmpty()) {
                 return orders.create(details, lines);
             }
             Order existing = require(existingId.getAsLong());
-            if (existing.status() == OrderStatus.PAID) {
+            if (!existing.status().isOpen()) {
                 throw new IllegalStateException("Order " + existing.number() + " is already paid");
             }
             Order updated = existing.updated(details, lines);
@@ -85,14 +97,18 @@ public final class OrderService {
      * payment. If the gateway approves but saving fails, the StorageException reaches the caller; a retry is
      * safe because the gateway treats the order number together with the amount as an idempotency key.
      *
+     * <p>Stock is checked before the gateway is asked, and taken in the same step that marks the order as paid.
+     *
+     * @throws OutOfStockException    if a part sold out since the order was submitted (nothing is charged)
      * @throws NoSuchElementException if the id is unknown
      */
     public Order pay(long orderId) {
         synchronized (payLock) {
             Order order = require(orderId);
-            if (order.status() == OrderStatus.PAID) {
+            if (!order.status().isOpen()) {
                 return order;
             }
+            requireStock(order.partCounts());
             PaymentResult result;
             try {
                 result = gateway.pay(order.number(), order.totalPkr());
@@ -109,9 +125,78 @@ public final class OrderService {
             if (next == order.status()) {
                 return order;
             }
-            Order saved = order.withStatus(next);
-            orders.save(saved);
-            return saved;
+            return orders.update(orderId, (stored, stock) -> {
+                if (next == OrderStatus.PAID) {
+                    stored.partCounts().forEach((partId, count) -> stock.item(partId).take(count));
+                }
+                return stored.withStatus(next);
+            });
+        }
+    }
+
+    // The owner's side
+
+    /** Every order, newest first. */
+    public List<Order> allOrders() {
+        return orders.all();
+    }
+
+    /** Moves a paid order to its next step. */
+    public Order advance(long orderId) {
+        synchronized (payLock) {
+            return orders.update(orderId, (order, stock) -> order.advanced());
+        }
+    }
+
+    /** Cancels a paid order that hasn't left the shop, and puts its parts back on the shelf. */
+    public CancelResult cancel(long orderId) {
+        synchronized (payLock) {
+            Set<String> known = inventory.load().items().stream().map(item -> item.part().id()).collect(Collectors.toSet());
+            Order cancelled = orders.update(orderId, (order, stock) -> {
+                Order result = order.cancelled();
+                order.partCounts().forEach((partId, count) -> {
+                    if (known.contains(partId)) {
+                        stock.item(partId).putBack(count);
+                    }
+                });
+                return result;
+            });
+            return cancelled.knowsItsParts() && known.containsAll(cancelled.partCounts().keySet())
+                    ? CancelResult.RESTOCKED : CancelResult.RESTOCK_BY_HAND;
+        }
+    }
+
+    public Inventory inventory() {
+        return inventory.load();
+    }
+
+    /** The parts there aren't enough of for everything in the cart together. */
+    public List<Part> shortages(Cart cart) {
+        return inventory.load().shortages(cart.partCounts());
+    }
+
+    public void savePart(StockItem item) {
+        synchronized (payLock) {
+            inventory.save(item);
+        }
+    }
+
+    public void addPart(Part part, int quantity) {
+        synchronized (payLock) {
+            inventory.add(part, quantity);
+        }
+    }
+
+    public void completePart(Part part, int quantity) {
+        synchronized (payLock) {
+            inventory.complete(part, quantity);
+        }
+    }
+
+    private void requireStock(Map<String, Integer> wanted) {
+        List<Part> missing = inventory.load().shortages(wanted);
+        if (!missing.isEmpty()) {
+            throw new OutOfStockException(missing);
         }
     }
 
@@ -125,7 +210,7 @@ public final class OrderService {
     public Order sendEmail(long orderId) {
         synchronized (emailLock) {
             Order order = require(orderId);
-            if (order.status() != OrderStatus.PAID) {
+            if (!order.status().isPaid()) {
                 throw new IllegalStateException("Order " + order.number() + " is not paid");
             }
             if (order.emailStatus() == EmailStatus.SENT || order.emailStatus() == EmailStatus.SAVED_TO_OUTBOX) {
