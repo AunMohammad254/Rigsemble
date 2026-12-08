@@ -3,9 +3,12 @@ package com.rigsemble.ui;
 import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
+import com.rigsemble.catalog.Case;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Cooler;
 import com.rigsemble.catalog.Cpu;
 import com.rigsemble.catalog.Gpu;
+import com.rigsemble.catalog.Memory;
 import com.rigsemble.catalog.Motherboard;
 import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.PowerSupply;
@@ -20,8 +23,10 @@ import java.util.stream.Collectors;
 record OptionBadge(String text, String problem, boolean needsIcon) {
 
     static OptionBadge of(Build build, Part option, Compatibility compatibility) {
+        // Without any part of this kind, the checks that depend on it wait. What is left has nothing to do with the option.
+        List<CheckResult> unrelated = compatibility.issues(build.without(option.category()));
         List<CheckResult> issues = compatibility.issues(build.with(option)).stream()
-                .filter(issue -> involves(issue, option.category()))
+                .filter(issue -> !unrelated.contains(issue))
                 .toList();
         String problem = issues.stream().map(CheckResult::message).collect(Collectors.joining(". "));
         boolean fine = issues.isEmpty();
@@ -30,6 +35,9 @@ record OptionBadge(String text, String problem, boolean needsIcon) {
             case Motherboard board -> socket(board.socket().name(), issues, problem);
             case Gpu gpu -> new OptionBadge(gpu.tdpW() + "W", problem, !fine);
             case PowerSupply psu -> new OptionBadge(fine ? "Compatible" : "Too weak", problem, false);
+            case Memory memory -> new OptionBadge(fine ? "Compatible" : "Needs " + memory.memoryType(), problem, false);
+            case Case pcCase -> new OptionBadge(fine ? "Compatible" : "Too small", problem, false);
+            case Cooler cooler -> new OptionBadge(fine ? "Compatible" : coolerProblem(build, cooler), problem, false);
             default -> new OptionBadge(fine ? "Compatible" : "Conflict", problem, false);
         };
     }
@@ -46,9 +54,10 @@ record OptionBadge(String text, String problem, boolean needsIcon) {
                 : new OptionBadge("Fits " + socket, problem, !issues.isEmpty());
     }
 
-    /** The power rule blames only the power supply, but the processor and graphics card decide what it must give. */
-    private static boolean involves(CheckResult issue, Category category) {
-        return issue.parts().contains(category)
-                || issue.parts().contains(Category.PSU) && (category == Category.CPU || category == Category.GPU);
+    private static String coolerProblem(Build build, Cooler cooler) {
+        if (build.has(Category.CPU) && !cooler.sockets().contains(build.cpu().socket())) {
+            return "Wrong socket";
+        }
+        return build.has(Category.CPU) && cooler.coolingW() < build.cpu().tdpW() ? "Too weak" : "Too big";
     }
 }

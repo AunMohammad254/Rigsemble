@@ -1,13 +1,23 @@
 package com.rigsemble.build;
 
-/**
- * GPU clearance in the case. Always passes for now, as the prototype does.
- * It exists as a rule object so a real check can be added using the GPU and case dimensions the catalog holds.
- */
-public final class ClearanceRule implements CompatibilityRule {
+import com.rigsemble.catalog.Category;
+
+import java.util.Set;
+
+/** The graphics card must not be longer than the case allows. */
+public final class ClearanceRule extends CompatibilityRule {
 
     @Override
-    public CheckResult check(Build build) {
-        return CheckResult.pass("GPU clearance fits " + build.pcCase().shortName());
+    protected Set<Category> needs() {
+        return Set.of(Category.GPU, Category.CASE);
+    }
+
+    @Override
+    protected CheckResult test(Build build) {
+        int length = build.gpu().lengthMm();
+        int limit = build.pcCase().maxGpuMm();
+        return length <= limit
+            ? CheckResult.pass("Graphics card: " + length + " mm long, the case fits " + limit + " mm")
+            : CheckResult.fail("Graphics card is " + length + " mm long, the case fits " + limit + " mm", needs());
     }
 }

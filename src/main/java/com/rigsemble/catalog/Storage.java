@@ -10,4 +10,9 @@ public final class Storage extends Part {
     public Category category() {
         return Category.STORAGE;
     }
+
+    @Override
+    public Storage withPrice(long pricePkr) {
+        return new Storage(id(), name(), shortName(), spec(), pricePkr);
+    }
 }

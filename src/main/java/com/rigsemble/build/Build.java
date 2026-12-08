@@ -3,6 +3,7 @@ package com.rigsemble.build;
 import com.rigsemble.catalog.Case;
 import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Cooler;
 import com.rigsemble.catalog.Cpu;
 import com.rigsemble.catalog.Gpu;
 import com.rigsemble.catalog.Memory;
@@ -11,12 +12,14 @@ import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.PowerSupply;
 import com.rigsemble.catalog.Storage;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
-/** An immutable PC build: exactly one part for every category. */
+/** An immutable PC build: at most one part for every category. It may still be unfinished. */
 public final class Build {
 
     /** Fixed allowance for everything besides CPU and GPU. */
@@ -28,6 +31,11 @@ public final class Build {
     private Build(Map<Category, Part> chosen) {
         this.chosen = chosen;
         this.parts = List.copyOf(chosen.values());
+    }
+
+    /** A build with nothing chosen yet. */
+    public static Build empty() {
+        return new Build(new EnumMap<>(Category.class));
     }
 
     /** A build made of the first catalog part of each category. */
@@ -51,12 +59,41 @@ public final class Build {
         return new Build(map);
     }
 
+    /** A new build without a part of this category. */
+    public Build without(Category category) {
+        Map<Category, Part> map = new EnumMap<>(chosen);
+        map.remove(category);
+        return new Build(map);
+    }
+
+    public boolean has(Category category) {
+        return chosen.containsKey(category);
+    }
+
+    public Optional<Part> find(Category category) {
+        return Optional.ofNullable(chosen.get(category));
+    }
+
+    /** The chosen part. Only for categories that are known to be chosen. */
     public Part part(Category category) {
-        return chosen.get(category);
+        return find(category).orElseThrow(() -> new IllegalStateException("No " + category + " chosen"));
+    }
+
+    public boolean isComplete() {
+        return missing().isEmpty();
+    }
+
+    /** The categories still to choose, in order. */
+    public List<Category> missing() {
+        return Arrays.stream(Category.values()).filter(category -> !has(category)).toList();
     }
 
     public Cpu cpu() {
         return (Cpu) part(Category.CPU);
+    }
+
+    public Cooler cooler() {
+        return (Cooler) part(Category.COOLER);
     }
 
     public Gpu gpu() {
@@ -83,7 +120,7 @@ public final class Build {
         return (Case) part(Category.CASE);
     }
 
-    /** The parts in {@link Category} order. */
+    /** The chosen parts in {@link Category} order. */
     public List<Part> parts() {
         return parts;
     }

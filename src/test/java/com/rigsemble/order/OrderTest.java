@@ -50,10 +50,10 @@ class OrderTest {
     @Test
     void expressAdds1500() {
         Order o = order(1, DeliveryMethod.EXPRESS, OrderStatus.AWAITING_PAYMENT);
-        assertEquals(519_500, o.subtotalPkr());
+        assertEquals(529_000, o.subtotalPkr());
         assertEquals(1500, o.deliveryFeePkr());
-        assertEquals(521_000, o.totalPkr());
-        assertEquals(519_500, order(1, DeliveryMethod.PICKUP, OrderStatus.AWAITING_PAYMENT).totalPkr());
+        assertEquals(530_500, o.totalPkr());
+        assertEquals(529_000, order(1, DeliveryMethod.PICKUP, OrderStatus.AWAITING_PAYMENT).totalPkr());
     }
 
     @Test
@@ -74,7 +74,7 @@ class OrderTest {
         assertEquals(OrderStatus.AWAITING_PAYMENT, u.status());
         assertEquals(EmailStatus.FAILED, u.emailStatus());
         assertEquals(1500, u.deliveryFeePkr());
-        assertEquals(2 * 519_500 + 1500, u.totalPkr());
+        assertEquals(2 * 529_000 + 1500, u.totalPkr());
         assertEquals(0, failed.deliveryFeePkr());
     }
 
@@ -91,7 +91,7 @@ class OrderTest {
     void keepsItsOwnFeeEvenIfDeliveryFeeDiffers() {
         Order o = new Order(1, details(DeliveryMethod.EXPRESS), lines(1), 999, OrderStatus.PAID, EmailStatus.SENT, now);
         assertEquals(999, o.deliveryFeePkr());
-        assertEquals(519_500 + 999, o.totalPkr());
+        assertEquals(529_000 + 999, o.totalPkr());
     }
 
     @Test
@@ -110,8 +110,8 @@ class OrderTest {
         OrderLine ol = OrderLine.from(cart.lines().getFirst());
         assertEquals("Vanguard", ol.name());
         assertEquals(3, ol.quantity());
-        assertEquals(519_500, ol.unitPricePkr());
-        assertEquals(1_558_500, ol.totalPkr());
+        assertEquals(529_000, ol.unitPricePkr());
+        assertEquals(1_587_000, ol.totalPkr());
         assertEquals(Category.values().length, ol.partNames().size());
         assertEquals(starter.cpu().name(), ol.partNames().getFirst());
         assertEquals(starter.pcCase().name(), ol.partNames().getLast());

@@ -115,7 +115,7 @@ final class SummaryPanel extends VBox {
     }
 
     private void showChecks(List<CheckResult> results) {
-        long issues = results.stream().filter(result -> !result.ok()).count();
+        long issues = results.stream().filter(CheckResult::failed).count();
         compatibilityTitle.setText(issues == 0 ? "All parts compatible"
                 : issues + (issues == 1 ? " compatibility issue" : " compatibility issues"));
         compatibilityTitle.setGraphic(statusIcon(issues == 0, Icons.SHIELD_CHECK, 17));

@@ -43,11 +43,11 @@ class CartTest {
     void quantityTwoDoublesSubtotal() {
         Cart cart = new Cart();
         CartLine line = cart.add("Vanguard", starter);
-        assertEquals(519_500, cart.subtotalPkr());
+        assertEquals(529_000, cart.subtotalPkr());
         cart.setQuantity(line.id(), 2);
-        assertEquals(1_039_000, cart.subtotalPkr());
+        assertEquals(1_058_000, cart.subtotalPkr());
         assertEquals(2, cart.itemCount());
-        assertEquals(1_039_000, cart.lines().getFirst().totalPkr());
+        assertEquals(1_058_000, cart.lines().getFirst().totalPkr());
     }
 
     @Test

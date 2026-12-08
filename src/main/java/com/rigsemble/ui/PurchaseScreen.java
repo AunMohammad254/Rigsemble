@@ -3,7 +3,6 @@ package com.rigsemble.ui;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
-import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -79,16 +78,7 @@ abstract class PurchaseScreen extends StackPane {
         // Its size may just have changed.
         applyCss();
         layout();
-        Node page = scroll.getContent();
-        Bounds target = page.sceneToLocal(node.localToScene(node.getLayoutBounds()));
-        double viewHeight = scroll.getViewportBounds().getHeight();
-        double hidden = page.getLayoutBounds().getHeight() - viewHeight;
-        if (hidden <= 0) {
-            return;
-        }
-        double top = scroll.getVvalue() * hidden;
-        double wanted = Math.min(target.getMinY(), Math.max(top, target.getMaxY() - viewHeight));
-        scroll.setVvalue(wanted / hidden);
+        BuilderUi.scrollTo(scroll, node);
     }
 
     static void addStylesheet(Parent parent) {

@@ -30,7 +30,8 @@ class AutoBuilderTest {
                         for (Part ssd : c.parts(Category.STORAGE))
                             for (Part psu : c.parts(Category.PSU))
                                 for (Part cs : c.parts(Category.CASE))
-                                    out.add(Build.starter(c).with(cpu).with(gpu).with(mb).with(ram).with(ssd).with(psu).with(cs));
+                                    for (Part cooler : c.parts(Category.COOLER))
+                                        out.add(Build.empty().with(cooler).with(cpu).with(gpu).with(mb).with(ram).with(ssd).with(psu).with(cs));
         return out;
     }
 
@@ -54,17 +55,17 @@ class AutoBuilderTest {
     }
 
     @Test
-    void cheapestSampleBuildIs403500() {
-        assertEquals(403_500, auto.cheapest(catalog).orElseThrow().totalPkr());
+    void cheapestSampleBuildIs399000() {
+        assertEquals(399_000, auto.cheapest(catalog).orElseThrow().totalPkr());
     }
 
     @Test
     void budgetBoundary() {
         for (PurposeProfile p : PurposeProfile.all()) {
-            assertEquals(403_500, auto.find(catalog, p, 410_000).orElseThrow().totalPkr());
-            assertEquals(403_500, auto.find(catalog, p, 403_500).orElseThrow().totalPkr());
-            assertTrue(auto.find(catalog, p, 403_499).isEmpty());
-            assertTrue(auto.find(catalog, p, 400_000).isEmpty());
+            assertEquals(399_000, auto.find(catalog, p, 410_000).orElseThrow().totalPkr());
+            assertEquals(399_000, auto.find(catalog, p, 399_000).orElseThrow().totalPkr());
+            assertTrue(auto.find(catalog, p, 398_999).isEmpty());
+            assertTrue(auto.find(catalog, p, 390_000).isEmpty());
         }
     }
 
@@ -79,7 +80,7 @@ class AutoBuilderTest {
 
     @Test
     void matchesBruteForceForEveryPurposeAndBudget() {
-        long[] budgets = {403_500, 410_000, 450_000, 500_000, 560_000, 650_000, 700_000, 800_000, 900_000, 1_000_000, 1_200_000, 5_000_000};
+        long[] budgets = {399_000, 410_000, 450_000, 500_000, 560_000, 650_000, 700_000, 800_000, 900_000, 1_000_000, 1_200_000, 5_000_000};
         for (PurposeProfile p : PurposeProfile.all()) {
             for (long budget : budgets) {
                 assertEquals(bruteForce(catalog, p, budget), auto.find(catalog, p, budget), p + " @ " + budget);
@@ -112,8 +113,8 @@ class AutoBuilderTest {
         // Two identical-price, identical-score cases: the first listed must win.
         List<Part> parts = new ArrayList<>(catalog.all());
         parts.removeIf(p -> p.category() == Category.CASE);
-        parts.add(new com.rigsemble.catalog.Case("case-a", "A", "A", "a", 30_000, 600, 460, true));
-        parts.add(new com.rigsemble.catalog.Case("case-b", "B", "B", "b", 30_000, 600, 460, true));
+        parts.add(new com.rigsemble.catalog.Case("case-a", "A", "A", "a", 30_000, 600, 460, true, 430, 174, 360));
+        parts.add(new com.rigsemble.catalog.Case("case-b", "B", "B", "b", 30_000, 600, 460, true, 430, 174, 360));
         Catalog tied = new Catalog(parts);
         assertEquals("case-a", auto.find(tied, PurposeProfile.GAMING, 10_000_000).orElseThrow().pcCase().id());
         assertEquals("case-a", auto.cheapest(tied).orElseThrow().pcCase().id());
@@ -126,7 +127,7 @@ class AutoBuilderTest {
             parts.add(catalog.parts(c).getFirst());
         }
         Catalog tiny = new Catalog(parts);
-        assertEquals(Build.starter(tiny), auto.find(tiny, PurposeProfile.EDITING, 519_500).orElseThrow());
-        assertTrue(auto.find(tiny, PurposeProfile.EDITING, 519_499).isEmpty());
+        assertEquals(Build.starter(tiny), auto.find(tiny, PurposeProfile.EDITING, 529_000).orElseThrow());
+        assertTrue(auto.find(tiny, PurposeProfile.EDITING, 528_999).isEmpty());
     }
 }

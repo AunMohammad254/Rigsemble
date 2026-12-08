@@ -187,7 +187,7 @@ class BuilderScreenTest {
     }
 
     private static void settle(StackPane pane) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 8; i++) {
             pane.applyCss();
             pane.layout();
         }
@@ -208,7 +208,8 @@ class BuilderScreenTest {
 
     private static boolean barShows(ScrollPane pane, Orientation orientation) {
         return pane.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
-                .anyMatch(bar -> bar.getOrientation() == orientation && bar.isVisible());
+                // Not the bars of a scroll pane inside this one.
+                .anyMatch(bar -> bar.getParent() == pane && bar.getOrientation() == orientation && bar.isVisible());
     }
 
     /** Takes the screen out of the scene, which stops its animations. */
@@ -259,8 +260,8 @@ class BuilderScreenTest {
     void showsTheStarterBuild() throws Exception {
         withBuilder(() -> {
             assertEquals("Vanguard Pro", text("#build-name"));
-            assertEquals("PKR 519,500", text("#build-total"));
-            assertEquals("PKR 130,500 under budget", text("#budget-note"));
+            assertEquals("PKR 529,000", text("#build-total"));
+            assertEquals("PKR 121,000 under budget", text("#budget-note"));
             assertEquals("All parts compatible", text("#compatibility-title"));
             assertEquals("135 fps est.", text("#fps"));
             assertTrue(option("gpu-rtx-4070s").isSelected());
@@ -276,8 +277,8 @@ class BuilderScreenTest {
             option("gpu-rtx-4090").fire();
             layOut();
             assertEquals(Builds.with("gpu-rtx-4090"), state.getBuild());
-            assertEquals("PKR 915,500", text("#build-total"));
-            assertEquals("PKR 265,500 over budget", text("#budget-note"));
+            assertEquals("PKR 925,000", text("#build-total"));
+            assertEquals("PKR 275,000 over budget", text("#budget-note"));
             assertEquals("1 compatibility issue", text("#compatibility-title"));
             assertEquals("Vanguard Ultra", text("#build-name"));
             assertEquals("Selected", ((Label) option("gpu-rtx-4090").lookup(".delta")).getText());
@@ -289,7 +290,7 @@ class BuilderScreenTest {
     void countsSeveralIssues() throws Exception {
         withBuilder(() -> {
             state.setBuild(Builds.with("cpu-14700k"));
-            assertEquals("2 compatibility issues", text("#compatibility-title"));
+            assertEquals("3 compatibility issues", text("#compatibility-title"));
             return null;
         });
     }
@@ -298,12 +299,12 @@ class BuilderScreenTest {
     void autoBuildKeepsTheBuildWhenNothingFits() throws Exception {
         withBuilder(() -> {
             Build before = state.getBuild();
-            state.setBudgetPkr(400_000);
+            state.setBudgetPkr(390_000);
             assertFalse(find("#auto-build-message").isVisible());
             fire("#auto-build");
             assertSame(before, state.getBuild());
             assertTrue(find("#auto-build-message").isVisible());
-            assertEquals("No compatible build fits PKR 400,000. Try PKR 410,000 or more.",
+            assertEquals("No compatible build fits PKR 390,000. Try PKR 400,000 or more.",
                     text("#auto-build-message"));
             assertFalse(find(".toast").isVisible());
 
@@ -312,15 +313,15 @@ class BuilderScreenTest {
             fire("#auto-build");
             assertTrue(find("#auto-build-message").isVisible());
 
-            state.setBudgetPkr(410_000);
+            state.setBudgetPkr(400_000);
             assertFalse(find("#auto-build-message").isVisible(), "old message stays after a budget change");
             fire("#auto-build");
-            assertEquals(403_500, state.getBuild().totalPkr());
+            assertEquals(399_000, state.getBuild().totalPkr());
             assertTrue(COMPATIBILITY.isCompatible(state.getBuild()));
-            assertEquals("PKR 403,500", text("#build-total"));
+            assertEquals("PKR 399,000", text("#build-total"));
             assertFalse(find("#auto-build-message").isVisible());
             assertTrue(find(".toast").isVisible());
-            assertTrue(text(".toast-message").contains("PKR 403,500"));
+            assertTrue(text(".toast-message").contains("PKR 399,000"));
             return null;
         });
     }
@@ -378,7 +379,7 @@ class BuilderScreenTest {
                 assertEquals(Builds.CATALOG.parts(category).size(), root.lookupAll(".option-card").size());
                 assertTrue(option(state.getBuild().part(category).id()).isSelected());
             }
-            state.setBuild(Builds.with("cpu-14700k", "psu-1000"));
+            state.setBuild(Builds.with("cpu-14700k", "psu-1000", "cool-ak620"));
             for (Category category : Category.values()) {
                 boolean expected = category == Category.CPU || category == Category.MOTHERBOARD;
                 Node row = find("#rail-" + category.name().toLowerCase());
@@ -420,6 +421,41 @@ class BuilderScreenTest {
             state.setActiveCategory(Category.CPU);
             assertEquals("Fits LGA1700", badge("cpu-14700k"));
             assertTrue(hasWarningIcon("cpu-14700k"));
+            return null;
+        });
+    }
+
+    @Test
+    void badgesKnowTheNewChecks() throws Exception {
+        withBuilder(() -> {
+            state.setActiveCategory(Category.COOLER);
+            assertEquals("Compatible", badge("cool-ak400"));
+            assertEquals("Too weak", badge("cool-basic"));
+            state.setActiveCategory(Category.MEMORY);
+            assertEquals("Needs DDR4", badge("ram-32-d4"));
+            state.setBuild(Builds.with("gpu-rtx-4090", "psu-1000"));
+            state.setActiveCategory(Category.CASE);
+            assertEquals("Too small", badge("case-compact"));
+            return null;
+        });
+    }
+
+    @Test
+    void manyOptionsScrollInsideTheirPanel() throws Exception {
+        withBuilder(() -> {
+            state.setActiveCategory(Category.GPU);
+            settle(root);
+            double oneRow = ((Region) find(".options-panel")).getHeight();
+            state.setActiveCategory(Category.COOLER);
+            settle(root);
+            assertEquals(oneRow, ((Region) find(".options-panel")).getHeight(), 1, "the PC keeps its size");
+            ScrollPane options = (ScrollPane) find(".options-scroll");
+            assertTrue(barShows(options, Orientation.VERTICAL));
+            assertEquals(0, options.getVvalue());
+            // The last cooler is in the second row. Choosing it by any means scrolls it into view.
+            state.setBuild(Builds.with("cool-basic"));
+            settle(root);
+            assertTrue(options.getVvalue() > 0.8, "vvalue " + options.getVvalue());
             return null;
         });
     }

@@ -16,6 +16,9 @@ public abstract class Part {
         this.name = Objects.requireNonNull(name, "name");
         this.shortName = Objects.requireNonNull(shortName, "shortName");
         this.spec = Objects.requireNonNull(spec, "spec");
+        if (pricePkr <= 0) {
+            throw new IllegalArgumentException("The price must be above 0");
+        }
         this.pricePkr = pricePkr;
     }
 
@@ -40,6 +43,9 @@ public abstract class Part {
     }
 
     public abstract Category category();
+
+    /** The same part at another price. */
+    public abstract Part withPrice(long pricePkr);
 
     /** Watts this part adds to the power supply's load. Small parts are covered by the build's fixed allowance. */
     public int powerDrawW() {

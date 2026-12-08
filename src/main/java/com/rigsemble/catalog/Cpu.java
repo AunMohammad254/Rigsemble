@@ -23,4 +23,9 @@ public final class Cpu extends PoweredPart {
     public Category category() {
         return Category.CPU;
     }
+
+    @Override
+    public Cpu withPrice(long pricePkr) {
+        return new Cpu(id(), name(), shortName(), spec(), pricePkr, socket, tdpW(), score);
+    }
 }

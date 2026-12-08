@@ -86,9 +86,9 @@ class CaseView2DTest {
             CaseView2D view = view(true);
             show(view);
             assertEquals(Set.of(), withClass(view, "conflict"));
-            state.setBuild(Builds.with("cpu-14700k", "psu-1000"));
+            state.setBuild(Builds.with("cpu-14700k", "psu-1000", "cool-ak620"));
             assertEquals(Set.of(Category.CPU, Category.MOTHERBOARD), withClass(view, "conflict"));
-            state.setBuild(Builds.with("cpu-14700k", "psu-1000", "mb-z790"));
+            state.setBuild(Builds.with("cpu-14700k", "psu-1000", "mb-z790", "cool-ak620"));
             assertEquals(Set.of(), withClass(view, "conflict"));
             return null;
         });
@@ -123,7 +123,7 @@ class CaseView2DTest {
         FxTest.onFx(() -> {
             CaseView2D view = view(false);
             show(view);
-            state.setBuild(Builds.with("cpu-14700k", "psu-1000"));
+            state.setBuild(Builds.with("cpu-14700k", "psu-1000", "cool-ak620"));
             state.setActiveCategory(Category.PSU);
             assertEquals(Set.of(), withClass(view, "active"));
             assertEquals(Set.of(Category.CPU, Category.MOTHERBOARD), withClass(view, "conflict"));
@@ -150,7 +150,7 @@ class CaseView2DTest {
         FxTest.onFx(() -> {
             assertEquals(1, opacity(view, Category.GPU, ".active-highlight"));
             state.setActiveCategory(Category.PSU);
-            state.setBuild(Builds.with("cpu-14700k", "psu-1000"));
+            state.setBuild(Builds.with("cpu-14700k", "psu-1000", "cool-ak620"));
             layOut(root);
             assertTrue(opacity(view, Category.PSU, ".active-highlight") < 1, "jumped in");
             assertTrue(opacity(view, Category.GPU, ".active-highlight") > 0, "jumped out");
@@ -394,7 +394,7 @@ class CaseView2DTest {
         for (Node node : view.lookupAll(".part-label")) {
             labels.add((Label) node);
         }
-        assertEquals(7, labels.size());
+        assertEquals(8, labels.size());
         for (Label label : labels) {
             String what = "'" + label.getText() + "' in " + build;
             Bounds bounds = inView(view, label);

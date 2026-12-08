@@ -396,13 +396,14 @@ public final class CaseView3D extends Region {
 
     private void createParts() {
         nodes.put(Category.MOTHERBOARD, createBoard());
-        nodes.put(Category.CPU, createCooler());
+        nodes.put(Category.CPU, createCpu());
+        nodes.put(Category.COOLER, createCooler());
         nodes.put(Category.MEMORY, createMemory());
         nodes.put(Category.STORAGE, createStorage());
         nodes.put(Category.GPU, createGpu());
         nodes.put(Category.PSU, createPsu());
         frontFans = createFrontFans();
-        solids.addAll(List.of(nodes.get(Category.MOTHERBOARD), nodes.get(Category.CPU), nodes.get(Category.MEMORY),
+        solids.addAll(List.of(nodes.get(Category.MOTHERBOARD), nodes.get(Category.CPU), nodes.get(Category.COOLER), nodes.get(Category.MEMORY),
                 nodes.get(Category.STORAGE), nodes.get(Category.GPU), nodes.get(Category.PSU), frontFans));
         caseNode = createCase();
         nodes.put(Category.CASE, caseNode);
@@ -419,9 +420,9 @@ public final class CaseView3D extends Region {
         // Power heatsink along the top edge, above the cooler.
         board.getChildren().add(block(box.x() + box.w() * 0.06, box.y() + box.h() * 0.03, z, box.w() * 0.46,
                 box.h() * 0.05, raised, shapes.dark(c, ACCENT_800)));
-        // Chipset block to the right of the memory.
-        board.getChildren().add(block(box.x() + box.w() * 0.86, box.y() + box.h() * 0.30, z, box.w() * 0.11,
-                box.h() * 0.20, raised, shapes.dark(c, ACCENT_700)));
+        // Chipset block to the right of the memory, above the processor.
+        board.getChildren().add(block(box.x() + box.w() * 0.86, box.y() + box.h() * 0.08, z, box.w() * 0.11,
+                box.h() * 0.17, raised, shapes.dark(c, ACCENT_700)));
         // Card slot lines under the graphics card.
         for (int i = 0; i < 2; i++) {
             board.getChildren().add(block(box.x() + box.w() * 0.06, box.y() + box.h() * (0.975 - 0.02 * i), z,
@@ -430,9 +431,19 @@ public final class CaseView3D extends Region {
         return board;
     }
 
+    /** A flat square chip with a brighter lid. */
+    private Group createCpu() {
+        Box box = layout.box(Category.CPU);
+        double plate = 4;
+        return new Group(
+                block(box.x(), box.y(), BOARD_Z - plate, box.w(), box.h(), plate, shapes.dark(Category.CPU, ACCENT_800)),
+                block(box.x() + 8, box.y() + 8, BOARD_Z - 2 * plate, box.w() - 16, box.h() - 16, plate,
+                        shapes.glow(Category.CPU, ACCENT_400)));
+    }
+
     /** A round cooler: a cylinder with a fan of blades on its front. */
     private Group createCooler() {
-        Box box = layout.box(Category.CPU);
+        Box box = layout.box(Category.COOLER);
         double radius = box.w() / 2;
         double cx = box.x() + radius;
         double cy = box.y() + box.h() / 2;
@@ -440,8 +451,8 @@ public final class CaseView3D extends Region {
         double bodyDepth = COOLER_DEPTH - fanDepth;
         Group cooler = new Group();
         cooler.getChildren().add(cylinder(cx, cy, BOARD_Z - bodyDepth, radius, bodyDepth,
-                shapes.dark(Category.CPU, ACCENT_800)));
-        cooler.getChildren().add(shapes.fan(Category.CPU, cx, cy, BOARD_Z - COOLER_DEPTH, radius * 0.94, fanDepth,
+                shapes.dark(Category.COOLER, ACCENT_800)));
+        cooler.getChildren().add(shapes.fan(Category.COOLER, cx, cy, BOARD_Z - COOLER_DEPTH, radius * 0.94, fanDepth,
                 COOLER_BLADES, ACCENT_500, ACCENT_400));
         return cooler;
     }

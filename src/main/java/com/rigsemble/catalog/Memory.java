@@ -2,13 +2,20 @@ package com.rigsemble.catalog;
 
 public final class Memory extends Part {
 
+    private final MemoryType memoryType;
     private final int capacityGb;
     private final int score;
 
-    public Memory(String id, String name, String shortName, String spec, long pricePkr, int capacityGb, int score) {
+    public Memory(String id, String name, String shortName, String spec, long pricePkr, MemoryType memoryType,
+                  int capacityGb, int score) {
         super(id, name, shortName, spec, pricePkr);
+        this.memoryType = memoryType;
         this.capacityGb = capacityGb;
         this.score = score;
+    }
+
+    public MemoryType memoryType() {
+        return memoryType;
     }
 
     public int capacityGb() {
@@ -22,5 +29,10 @@ public final class Memory extends Part {
     @Override
     public Category category() {
         return Category.MEMORY;
+    }
+
+    @Override
+    public Memory withPrice(long pricePkr) {
+        return new Memory(id(), name(), shortName(), spec(), pricePkr, memoryType, capacityGb, score);
     }
 }

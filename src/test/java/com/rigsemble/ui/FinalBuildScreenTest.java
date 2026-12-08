@@ -109,7 +109,7 @@ class FinalBuildScreenTest {
     @Test
     void aConflictDisablesAddToCartAndShowsEveryRuleMessage() throws Exception {
         FxTest.onFx(() -> {
-            // The Intel CPU doesn't fit the AM5 board, and the 4090 needs more than 750W.
+            // The Intel CPU doesn't fit the AM5 board, the 4090 needs more than 750W, and the cooler is too weak.
             state.setBuild(Builds.with("cpu-14700k", "gpu-rtx-4090", "psu-750"));
             FinalBuildScreen screen = show(true);
             Button add = button(screen, "add-to-cart");
@@ -117,7 +117,7 @@ class FinalBuildScreenTest {
             List<String> texts = texts(screen);
             new com.rigsemble.build.Compatibility().issues(state.getBuild())
                     .forEach(issue -> assertTrue(texts.contains(issue.message()), issue.message()));
-            assertEquals(2, new com.rigsemble.build.Compatibility().issues(state.getBuild()).size());
+            assertEquals(3, new com.rigsemble.build.Compatibility().issues(state.getBuild()).size());
             return null;
         });
     }

@@ -41,7 +41,7 @@ Existing parts keep their ids, prices and order. New parts follow the existing o
 | DeepCool AK620 | `cool-ak620` | 15,500 | air, 160 mm, 260W, AM5 and LGA1700 |
 | DeepCool LE520 | `cool-le520` | 21,000 | liquid, 240 mm radiator, 220W, AM5 and LGA1700 |
 | DeepCool LE720 | `cool-le720` | 29,500 | liquid, 360 mm radiator, 250W, AM5 and LGA1700 |
-| Basic AM5 cooler (example) | `cool-basic` | 3,500 | air, 60 mm, 65W, AM5 only |
+| Basic cooler (example) | `cool-basic` | 3,500 | air, 60 mm, 65W, AM5 only |
 | ASUS Prime Z790-P D4 | `mb-z790-d4` | 64,000 | LGA1700, DDR4 |
 | 32GB DDR4-3600 CL18 | `ram-32-d4` | 24,000 | DDR4, 32GB, score 60 |
 | Compact case (example) | `case-compact` | 18,000 | 480x420 px, card 280 mm, cooler 150 mm, radiator 240 mm |

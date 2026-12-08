@@ -32,6 +32,7 @@ public enum Icons {
     CPU,
     CUBE,
     DESKTOP_TOWER,
+    FAN,
     FILM_STRIP,
     GAME_CONTROLLER,
     GRAPHICS_CARD,
@@ -55,6 +56,7 @@ public enum Icons {
     public static Icons of(Category category) {
         return switch (category) {
             case CPU -> CPU;
+            case COOLER -> FAN;
             case GPU -> GRAPHICS_CARD;
             case MOTHERBOARD -> CIRCUITRY;
             case MEMORY -> MEMORY;

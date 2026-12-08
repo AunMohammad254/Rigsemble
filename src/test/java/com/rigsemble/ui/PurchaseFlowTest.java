@@ -163,7 +163,7 @@ class PurchaseFlowTest {
             add("Forge Pro");
             openCart();
             assertEquals(400, ((Region) cart.lookup("#cart-panel")).getWidth());
-            assertCartSays("Vanguard Pro", "Forge Pro", state.getBuild().part(Category.GPU).name(), "PKR 1,039,000");
+            assertCartSays("Vanguard Pro", "Forge Pro", state.getBuild().part(Category.GPU).name(), "PKR 1,058,000");
 
             Button more = (Button) cart.lookup(".quantity-more");
             Button fewer = (Button) cart.lookup(".quantity-fewer");
@@ -178,7 +178,7 @@ class PurchaseFlowTest {
             assertEquals("Cart · 11", button("#open-cart").getText());
             fewer.fire();
             assertEquals(9, state.cart().lines().getFirst().quantity());
-            assertCartSays("PKR 5,195,000");
+            assertCartSays("PKR 5,290,000");
             return null;
         });
     }
@@ -355,9 +355,9 @@ class PurchaseFlowTest {
     void pickupHidesAddress() throws Exception {
         FxTest.onFx(() -> {
             checkout();
-            assertScreenSays("PKR 519,500");
+            assertScreenSays("PKR 529,000");
             select(DeliveryMethod.EXPRESS);
-            assertScreenSays("PKR 521,000");
+            assertScreenSays("PKR 530,500");
             select(DeliveryMethod.PICKUP);
             assertFalse(shown(field(Field.ADDRESS)));
             assertFalse(shown(field(Field.CITY)));
@@ -393,7 +393,7 @@ class PurchaseFlowTest {
             assertTrue(cart.isOpen());
             assertTrue(inCart(scene.getFocusOwner()), "the screen behind took the focus");
             ((Button) cart.lookup(".quantity-more")).fire();
-            assertScreenSays("PKR 1,558,500");
+            assertScreenSays("PKR 1,587,000");
             press(KeyCode.ESCAPE, false);
             assertEquals("Test Customer", field(Field.FULL_NAME).getText());
             button("#continue").fire();
@@ -491,7 +491,7 @@ class PurchaseFlowTest {
             assertEquals("Cart · 0", button("#open-cart").getText());
             assertTrue(state.currentOrderId().isEmpty());
             assertScreenSays("RS-000001", "Vanguard Pro", state.getBuild().part(Category.GPU).name(), "Standard",
-                    "12 Test Street", "PKR 519,500", "Confirmation sent to name@example.com");
+                    "12 Test Street", "PKR 529,000", "Confirmation sent to name@example.com");
             state.setBuild(Builds.with("gpu-rtx-4090"));
             button("#build-another").fire();
             assertEquals(Screen.BUILDER, navigator.currentProperty().get());
@@ -525,7 +525,7 @@ class PurchaseFlowTest {
         });
         gatewayMayAnswer.countDown();
         FxWait.until(session.emailProperty(), EmailStatus.SENT);
-        assertEquals(List.of("RS-000001 519500"), gatewayCalls);
+        assertEquals(List.of("RS-000001 529000"), gatewayCalls);
         assertEquals(List.of("RS-000001"), emails);
         assertEquals(1, countOrders());
     }

@@ -31,7 +31,7 @@ class CompatibilityTest {
 
     @Test
     void starterIsCompatibleWithExpectedTotal() {
-        assertEquals(519_500, starter.totalPkr());
+        assertEquals(529_000, starter.totalPkr());
         assertEquals(450, starter.drawW());
         assertTrue(compat.isCompatible(starter));
         assertTrue(compat.issues(starter).isEmpty());
@@ -66,8 +66,8 @@ class CompatibilityTest {
 
     @Test
     void socketMismatchIsReported() {
-        // The 14700K also outgrows the starter's PSU, so isolate the socket issue with the 1000W unit.
-        var intel = compat.issues(starter.with(part("cpu-14700k")).with(part("psu-1000")));
+        // The 14700K also outgrows the starter's PSU and cooler, so isolate the socket issue with bigger ones.
+        var intel = compat.issues(starter.with(part("cpu-14700k")).with(part("psu-1000")).with(part("cool-ak620")));
         assertEquals(1, intel.size());
         assertEquals(Set.of(CPU, MOTHERBOARD), intel.getFirst().parts());
         assertEquals("Socket mismatch: Core i7-14700K is LGA1700, board is AM5", intel.getFirst().message());
@@ -85,7 +85,8 @@ class CompatibilityTest {
 
     @Test
     void bigBuildOnThousandWattPsuStillFails() {
-        var max = starter.with(part("gpu-rtx-4090")).with(part("cpu-14700k")).with(part("mb-z790")).with(part("psu-1000"));
+        var max = starter.with(part("gpu-rtx-4090")).with(part("cpu-14700k")).with(part("mb-z790")).with(part("psu-1000"))
+            .with(part("cool-ak620"));
         assertEquals(1100, Compatibility.requiredWatts(max.drawW()));
         assertFalse(compat.isCompatible(max));
     }
@@ -99,13 +100,12 @@ class CompatibilityTest {
     }
 
     @Test
-    void checkReturnsFourResultsInOrderWithPassingMessages() {
+    void checkReturnsSevenResultsInOrderWithPassingMessages() {
         var results = compat.check(starter);
-        assertEquals(4, results.size());
-        assertEquals("CPU ↔ board socket: AM5", results.get(0).message());
-        assertEquals("Power: 450W draw on 750W unit", results.get(1).message());
-        assertEquals("DDR5 memory supported by chipset", results.get(2).message());
-        assertEquals("GPU clearance fits Lian Li O11 Vision", results.get(3).message());
+        assertEquals(List.of("CPU ↔ board socket: AM5", "Power: 450W draw on 750W unit", "Memory: DDR5 suits the motherboard",
+                "Graphics card: 244 mm long, the case fits 430 mm", "Cooler supports AM5",
+                "Cooling: 220W cooler for a 120W processor", "Cooler: 155 mm tall, the case fits 174 mm"),
+            results.stream().map(CheckResult::message).toList());
         for (var r : results) {
             assertTrue(r.ok());
             assertTrue(r.parts().isEmpty());
@@ -118,7 +118,7 @@ class CompatibilityTest {
         var results = compat.check(both);
         assertFalse(results.get(0).ok());
         assertFalse(results.get(1).ok());
-        assertEquals(2, compat.issues(both).size());
+        assertEquals(3, compat.issues(both).size());
         assertTrue(compat.issues(both).get(0).message().startsWith("Socket mismatch"));
     }
 

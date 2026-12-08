@@ -539,7 +539,7 @@
     -fx-text-fill: -neutral-500;
 }
 
-.cpu .part-label, .gpu .part-label {
+.cpu .part-label, .cooler .part-label, .gpu .part-label {
     -fx-text-fill: -accent-200;
 }
 
@@ -549,6 +549,11 @@
 
 .gpu-glow > .glow-source {
     -fx-effect: dropshadow(gaussian, -accent-a25, 39, 0, 0, 0);
+}
+
+.cpu-chip {
+    -fx-background-color: -accent-700;
+    -fx-background-radius: 3;
 }
 
 .memory-stick {

@@ -26,17 +26,22 @@ final class Builds {
         return build;
     }
 
-    /** Every combination of sample parts. */
+    /**
+     * Every graphics card, power supply and case together, each with every other part swapped in one at a time. All
+     * combinations would be thousands of builds that are drawn the same way.
+     */
     static List<Build> all() {
-        List<Build> builds = List.of(Build.starter(CATALOG));
-        for (Category category : Category.values()) {
-            List<Build> next = new ArrayList<>();
-            for (Build build : builds) {
-                for (Part part : CATALOG.parts(category)) {
-                    next.add(build.with(part));
+        List<Build> builds = new ArrayList<>();
+        for (Part gpu : CATALOG.parts(Category.GPU)) {
+            for (Part psu : CATALOG.parts(Category.PSU)) {
+                for (Part pcCase : CATALOG.parts(Category.CASE)) {
+                    Build base = Build.starter(CATALOG).with(gpu).with(psu).with(pcCase);
+                    CATALOG.all().stream()
+                            .filter(part -> part.category() != Category.GPU && part.category() != Category.PSU
+                                    && part.category() != Category.CASE)
+                            .forEach(part -> builds.add(base.with(part)));
                 }
             }
-            builds = next;
         }
         return builds;
     }

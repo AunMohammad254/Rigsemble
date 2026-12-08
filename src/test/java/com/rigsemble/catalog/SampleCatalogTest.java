@@ -18,13 +18,13 @@ class SampleCatalogTest {
 
     @Test
     void hasExpectedPartCountPerCategory() {
-        assertEquals(List.of(3, 3, 2, 2, 2, 2, 2),
+        assertEquals(List.of(3, 5, 3, 3, 3, 2, 2, 3),
             Arrays.stream(Category.values()).map(c -> catalog.parts(c).size()).toList());
     }
 
     @Test
     void categoryLabels() {
-        assertEquals(List.of("Processor", "Graphics", "Motherboard", "Memory", "Storage", "Power", "Case"),
+        assertEquals(List.of("Processor", "Cooler", "Graphics", "Motherboard", "Memory", "Storage", "Power", "Case"),
             Arrays.stream(Category.values()).map(Category::label).toList());
     }
 
@@ -36,15 +36,16 @@ class SampleCatalogTest {
     }
 
     @Test
-    void idsAndPricesMatchPrototype() {
+    void idsAndPrices() {
         List<String> expected = List.of(
             "cpu-7800x3d:112000", "cpu-7600:58500", "cpu-14700k:118000",
+            "cool-ak400:9500", "cool-ak620:15500", "cool-le520:21000", "cool-le720:29500", "cool-basic:3500",
             "gpu-rtx-4070s:189000", "gpu-rx-7800xt:162000", "gpu-rtx-4090:585000",
-            "mb-b650:72000", "mb-z790:68000",
-            "ram-32:34500", "ram-64:66000",
+            "mb-b650:72000", "mb-z790:68000", "mb-z790-d4:64000",
+            "ram-32:34500", "ram-64:66000", "ram-32-d4:24000",
             "ssd-990pro:41000", "ssd-sn770:21500",
             "psu-750:29000", "psu-1000:46000",
-            "case-o11:42000", "case-h5:26000");
+            "case-o11:42000", "case-h5:26000", "case-compact:18000");
         assertEquals(expected, catalog.all().stream().map(p -> p.id() + ":" + p.pricePkr()).toList());
     }
 

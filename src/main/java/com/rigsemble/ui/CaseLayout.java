@@ -39,7 +39,9 @@ public final class CaseLayout {
 
         Map<Category, Box> boxes = new EnumMap<>(Category.class);
         boxes.put(Category.MOTHERBOARD, new Box(0.05 * w, 0.06 * h, 0.62 * w, 0.62 * h));
-        boxes.put(Category.CPU, new Box(0.20 * w, 0.13 * h, 82, 82));
+        // The cooler really sits on top of the processor. They are side by side so that both can be seen and clicked.
+        boxes.put(Category.COOLER, new Box(0.20 * w, 0.13 * h, 82, 82));
+        boxes.put(Category.CPU, new Box(0.57 * w, 0.34 * h, 46, 46));
         boxes.put(Category.MEMORY, new Box(0.44 * w, 0.10 * h, 59, 116));
         boxes.put(Category.STORAGE, new Box(0.12 * w, 0.44 * h, 84, 14));
         boxes.put(Category.GPU, gpu);

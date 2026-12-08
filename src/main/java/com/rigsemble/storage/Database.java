@@ -1,14 +1,18 @@
 package com.rigsemble.storage;
 
+import com.rigsemble.catalog.AirCooler;
 import com.rigsemble.catalog.Case;
 import com.rigsemble.catalog.Catalog;
+import com.rigsemble.catalog.Cooler;
 import com.rigsemble.catalog.Cpu;
 import com.rigsemble.catalog.Gpu;
+import com.rigsemble.catalog.LiquidCooler;
 import com.rigsemble.catalog.Memory;
 import com.rigsemble.catalog.Motherboard;
 import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.PowerSupply;
 import com.rigsemble.catalog.SampleCatalog;
+import com.rigsemble.catalog.Socket;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,6 +25,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Objects;
 
 /**
@@ -155,7 +160,16 @@ public final class Database {
                 width_px INTEGER,
                 height_px INTEGER,
                 fans INTEGER,
-                glass INTEGER
+                glass INTEGER,
+                length_mm INTEGER,
+                memory_type TEXT,
+                cooling_w INTEGER,
+                sockets TEXT,
+                height_mm INTEGER,
+                radiator_mm INTEGER,
+                max_gpu_mm INTEGER,
+                max_cooler_mm INTEGER,
+                max_radiator_mm INTEGER
             )""");
         exec(c, """
             CREATE TABLE IF NOT EXISTS orders (
@@ -207,8 +221,9 @@ public final class Database {
 
     private static void seed(Connection c, Catalog catalog) throws SQLException {
         String sql = "INSERT INTO parts (position, id, category, name, short_name, spec, price_pkr, socket, tdp_w, score,"
-                + " capacity_gb, watts, length_px, width_px, height_px, fans, glass)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + " capacity_gb, watts, length_px, width_px, height_px, fans, glass, length_mm, memory_type, cooling_w, sockets,"
+                + " height_mm, radiator_mm, max_gpu_mm, max_cooler_mm, max_radiator_mm)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         List<Part> parts = catalog.all();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             for (int i = 0; i < parts.size(); i++) {
@@ -221,7 +236,7 @@ public final class Database {
                 ps.setString(5, p.shortName());
                 ps.setString(6, p.spec());
                 ps.setLong(7, p.pricePkr());
-                for (int col = 8; col <= 17; col++) {
+                for (int col = 8; col <= 26; col++) {
                     ps.setNull(col, Types.NULL);
                 }
                 switch (p) {
@@ -236,11 +251,25 @@ public final class Database {
                         ps.setInt(13, x.lengthPx());
                         ps.setInt(15, x.heightPx());
                         ps.setInt(16, x.fans());
+                        ps.setInt(18, x.lengthMm());
                     }
-                    case Motherboard x -> ps.setString(8, x.socket().name());
+                    case Motherboard x -> {
+                        ps.setString(8, x.socket().name());
+                        ps.setString(19, x.memoryType().name());
+                    }
+                    case Cooler x -> {
+                        ps.setInt(20, x.coolingW());
+                        ps.setString(21, x.sockets().stream().map(Socket::name).sorted().collect(Collectors.joining(",")));
+                        if (x instanceof AirCooler air) {
+                            ps.setInt(22, air.heightMm());
+                        } else if (x instanceof LiquidCooler liquid) {
+                            ps.setInt(23, liquid.radiatorMm());
+                        }
+                    }
                     case Memory x -> {
                         ps.setInt(10, x.score());
                         ps.setInt(11, x.capacityGb());
+                        ps.setString(19, x.memoryType().name());
                     }
                     case PowerSupply x -> {
                         ps.setInt(12, x.watts());
@@ -250,6 +279,9 @@ public final class Database {
                         ps.setInt(14, x.widthPx());
                         ps.setInt(15, x.heightPx());
                         ps.setInt(17, x.glass() ? 1 : 0);
+                        ps.setInt(24, x.maxGpuMm());
+                        ps.setInt(25, x.maxCoolerMm());
+                        ps.setInt(26, x.maxRadiatorMm());
                     }
                     default -> {
                         // Storage has no extra fields

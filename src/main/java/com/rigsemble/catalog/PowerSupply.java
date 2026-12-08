@@ -23,4 +23,9 @@ public final class PowerSupply extends Part {
     public Category category() {
         return Category.PSU;
     }
+
+    @Override
+    public PowerSupply withPrice(long pricePkr) {
+        return new PowerSupply(id(), name(), shortName(), spec(), pricePkr, watts, widthPx);
+    }
 }

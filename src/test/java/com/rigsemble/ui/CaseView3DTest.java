@@ -86,8 +86,8 @@ class CaseView3DTest {
             for (Build build : options()) {
                 CaseView3D view = view(build);
                 CaseLayout layout = CaseLayout.of(build);
-                double[] depths = {6, 50, 70, 30, 4, 140};
-                Category[] categories = {Category.MOTHERBOARD, Category.GPU, Category.CPU, Category.MEMORY,
+                double[] depths = {6, 50, 70, 8, 30, 4, 140};
+                Category[] categories = {Category.MOTHERBOARD, Category.GPU, Category.COOLER, Category.CPU, Category.MEMORY,
                         Category.STORAGE, Category.PSU};
                 for (int i = 0; i < categories.length; i++) {
                     Bounds bounds = view.partNode(categories[i]).getBoundsInLocal();
@@ -372,7 +372,7 @@ class CaseView3DTest {
     void theCoolerIsRoundWithBlades() throws Exception {
         FxTest.onFx(() -> {
             CaseView3D view = view(Builds.with());
-            Node cooler = view.partNode(Category.CPU);
+            Node cooler = view.partNode(Category.COOLER);
             assertEquals(7, count(cooler, "blade"));
             assertEquals(1, count(cooler, "fan"));
             Bounds bounds = cooler.getBoundsInLocal();

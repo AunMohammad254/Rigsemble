@@ -31,7 +31,8 @@ class CaseLayoutTest {
     void starterUsesTheHandoffPositions() {
         CaseLayout layout = CaseLayout.of(Builds.with());
         assertBox(30, 27.6, 372, 285.2, layout.box(Category.MOTHERBOARD));
-        assertBox(120, 59.8, 82, 82, layout.box(Category.CPU));
+        assertBox(120, 59.8, 82, 82, layout.box(Category.COOLER));
+        assertBox(342, 156.4, 46, 46, layout.box(Category.CPU));
         assertBox(264, 46, 59, 116, layout.box(Category.MEMORY));
         assertBox(72, 202.4, 84, 14, layout.box(Category.STORAGE));
         assertBox(42, 234.6, 300, 40, layout.box(Category.GPU));
@@ -83,11 +84,17 @@ class CaseLayoutTest {
     @Test
     void everyBuildFitsItsCase() {
         List<Build> builds = Builds.all();
-        assertEquals(288, builds.size());
+        assertEquals(18 * 16, builds.size());
         for (Build build : builds) {
             CaseLayout layout = CaseLayout.of(build);
             for (Category category : Category.values()) {
                 assertInside(layout, layout.box(category), category + " in " + build);
+            }
+            for (Category onBoard : List.of(Category.CPU, Category.COOLER, Category.MEMORY, Category.STORAGE, Category.GPU)) {
+                for (Category other : List.of(Category.CPU, Category.COOLER, Category.MEMORY, Category.STORAGE, Category.GPU)) {
+                    assertFalse(onBoard != other && overlap(layout.box(onBoard), layout.box(other)),
+                            onBoard + " over " + other + " in " + build);
+                }
             }
             assertInside(layout, layout.intake(), "intake in " + build);
             Box gpu = layout.box(Category.GPU);

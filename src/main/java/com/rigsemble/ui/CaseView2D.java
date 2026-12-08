@@ -59,6 +59,7 @@ public final class CaseView2D extends Region {
 
     private final Label boardName = partLabel();
     private final Label cpuName = partLabel();
+    private final Label coolerName = partLabel();
     private final Label memorySize = partLabel();
     private final Label gpuName = partLabel();
     private final Label psuWatts = partLabel();
@@ -66,7 +67,8 @@ public final class CaseView2D extends Region {
     private final Label caseLabel = partLabel();
     private final Region caseIcon = Icons.of(Category.CASE).node(10);
 
-    private final Fan cpuFan = new Fan("cpu-fan", Duration.millis(2400), 12, 0, 25, 50, 75);
+    private final Region cpuChip = region("cpu-chip");
+    private final Fan coolerFan = new Fan("cooler-fan", Duration.millis(2400), 12, 0, 25, 50, 75);
     private final List<Fan> gpuFans = new ArrayList<>();
     private final List<Fan> intakeFans = new ArrayList<>();
     private final List<Region> memorySlots = new ArrayList<>();
@@ -100,7 +102,8 @@ public final class CaseView2D extends Region {
         getChildren().addAll(caseGlow, casing, glass);
         // Added in the prototype's order, which is also the Tab order.
         addPart(Category.MOTHERBOARD, 8, this::arrangeBoard, boardName);
-        addPart(Category.CPU, 41, this::arrangeCpu, cpuFan, cpuName);
+        addPart(Category.CPU, 5, this::arrangeCpu, cpuChip, cpuName);
+        addPart(Category.COOLER, 41, this::arrangeCooler, coolerFan, coolerName);
         addPart(Category.MEMORY, 6, this::arrangeMemory, join(memorySlots, memorySize));
         addPart(Category.STORAGE, 3, (w, h) -> { });
         addPart(Category.GPU, 6, this::arrangeGpu, join(gpuFans, gpuGlow, gpuName));
@@ -162,7 +165,7 @@ public final class CaseView2D extends Region {
         for (int i = 0; i < INTAKE_FANS; i++) {
             intakeFans.add(new Fan("intake-fan", Duration.millis(3000), 15, 0, 33, 66));
         }
-        loops.add(cpuFan.spin());
+        loops.add(coolerFan.spin());
         gpuFans.forEach(fan -> loops.add(fan.spin()));
         intakeFans.forEach(fan -> loops.add(fan.spin()));
     }
@@ -182,6 +185,7 @@ public final class CaseView2D extends Region {
     private void showBuild(Build build) {
         boardName.setText(build.motherboard().shortName());
         cpuName.setText(build.cpu().shortName());
+        coolerName.setText(build.cooler().shortName());
         memorySize.setText(build.memory().capacityGb() + "GB");
         gpuName.setText(build.gpu().shortName());
         psuWatts.setText(build.psu().watts() + "W PSU");
@@ -293,8 +297,14 @@ public final class CaseView2D extends Region {
     }
 
     private void arrangeCpu(double w, double h) {
-        cpuFan.place(w / 2, h / 2, 26);
-        placeLabel(cpuName, (w - cpuName.prefWidth(-1)) / 2, h + 5);
+        cpuChip.resizeRelocate(10, 10, w - 20, h - 20);
+        // To the left, where the space under the memory is free in every case.
+        placeLabel(cpuName, -cpuName.prefWidth(-1) - 5, (h - cpuName.prefHeight(-1)) / 2);
+    }
+
+    private void arrangeCooler(double w, double h) {
+        coolerFan.place(w / 2, h / 2, 26);
+        placeLabel(coolerName, (w - coolerName.prefWidth(-1)) / 2, h + 5);
     }
 
     private void arrangeMemory(double w, double h) {

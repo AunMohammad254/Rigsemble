@@ -4,6 +4,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -91,6 +92,20 @@ final class BuilderUi {
             focusWithRing((Node) next);
             event.consume();
         });
+    }
+
+    /** Scrolls just far enough to show the whole node. */
+    static void scrollTo(ScrollPane scroll, Node node) {
+        Node page = scroll.getContent();
+        Bounds target = page.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        double viewHeight = scroll.getViewportBounds().getHeight();
+        double hidden = page.getLayoutBounds().getHeight() - viewHeight;
+        if (hidden <= 0) {
+            return;
+        }
+        double top = scroll.getVvalue() * hidden;
+        double wanted = Math.min(target.getMinY(), Math.max(top, target.getMaxY() - viewHeight));
+        scroll.setVvalue(wanted / hidden);
     }
 
     /**

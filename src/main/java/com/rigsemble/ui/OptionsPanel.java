@@ -8,11 +8,13 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
@@ -33,6 +35,25 @@ final class OptionsPanel extends VBox {
     private final ToggleGroup group = new ToggleGroup();
     private final List<OptionCard> cards = new ArrayList<>();
 
+    private OptionCard chosenCard;
+    /** Shows one row of cards and scrolls the rest, so that a long list never makes the PC smaller. */
+    private final ScrollPane scroll = new ScrollPane(grid) {
+        @Override
+        protected double computeMinHeight(double width) {
+            return rowHeight();
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return rowHeight();
+        }
+
+        @Override
+        protected double computeMaxHeight(double width) {
+            return grid.prefHeight(getWidth());
+        }
+    };
+
     // Kept in fields because AppState outlives this panel and only holds them weakly.
     private final ChangeListener<Build> buildListener = (o, old, build) -> showBuild(build);
     private final ChangeListener<Category> categoryListener = (o, old, category) -> showCategory(category);
@@ -41,6 +62,9 @@ final class OptionsPanel extends VBox {
         super(12);
         this.state = state;
         getStyleClass().addAll("panel", "options-panel");
+        scroll.getStyleClass().add("options-scroll");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         categoryName.setId("options-category");
         HBox header = new HBox(5, categoryName, currentName, BuilderUi.spacer(),
                 BuilderUi.label("Sample prices", "muted", "small"));
@@ -50,9 +74,13 @@ final class OptionsPanel extends VBox {
             column.setPercentWidth(100.0 / COLUMNS);
             grid.getColumnConstraints().add(column);
         }
-        getChildren().addAll(header, grid);
+        VBox.setVgrow(scroll, Priority.SOMETIMES);
+        getChildren().addAll(header, scroll);
         widthProperty().addListener((o, old, width) ->
                 BuilderUi.toggle(this, "narrow", width.doubleValue() < FULL_TEXT_WIDTH));
+        // A scroll pane doesn't ask for a new height by itself when its content changes size.
+        widthProperty().addListener(o -> scroll.requestLayout());
+        grid.heightProperty().addListener(o -> scroll.requestLayout());
 
         // Arrow keys select without an action event, so this follows the selection instead.
         group.selectedToggleProperty().addListener((o, old, selected) -> choose(selected));
@@ -85,8 +113,27 @@ final class OptionsPanel extends VBox {
             card.showBuild(build, compatibility);
             if (card.part().equals(current)) {
                 card.setSelected(true);
+                chosenCard = card;
+                requestLayout();
             }
         }
+    }
+
+    /** Shows the chosen card once its place is known. */
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        if (chosenCard != null) {
+            scroll.layout();
+            BuilderUi.scrollTo(scroll, chosenCard);
+            chosenCard = null;
+        }
+    }
+
+    private double rowHeight() {
+        double width = Math.max(0, (getWidth() - getInsets().getLeft() - getInsets().getRight()
+                - (COLUMNS - 1) * grid.getHgap()) / COLUMNS);
+        return cards.stream().mapToDouble(card -> card.prefHeight(width)).max().orElse(0);
     }
 
     private void choose(Toggle selected) {
