@@ -40,8 +40,9 @@ final class OptionsPanel extends VBox {
     private final Button remove = new Button("Remove");
     private final Label nothing =
             BuilderUi.wrappingLabel("There is nothing to choose from right now.", "muted", "no-options");
-    /** The card to scroll to in the next layout. */
+    /** The card to keep in view, and whether the next layout has to scroll to it. */
     private OptionCard cardToShow;
+    private boolean scrollToCard;
     /** Shows one row of cards and scrolls the rest, so that a long list never makes the PC smaller. */
     private final ScrollPane scroll = new ScrollPane(grid) {
         @Override
@@ -99,6 +100,12 @@ final class OptionsPanel extends VBox {
         // A scroll pane doesn't ask for a new height by itself when its content changes size.
         widthProperty().addListener(o -> scroll.requestLayout());
         grid.heightProperty().addListener(o -> scroll.requestLayout());
+        grid.heightProperty().addListener(o -> showCard(cardToShow));
+        scroll.viewportBoundsProperty().addListener((o, old, view) -> {
+            if (old.getHeight() != view.getHeight()) {
+                showCard(cardToShow);
+            }
+        });
 
         BuilderUi.chooseWithArrowKeys(grid, group);
 
@@ -133,6 +140,8 @@ final class OptionsPanel extends VBox {
         }
         BuilderUi.show(nothing, cards.isEmpty());
         scroll.setVvalue(0);
+        cardToShow = null;
+        scrollToCard = false;
         showBuild(state.getBuild());
     }
 
@@ -156,6 +165,7 @@ final class OptionsPanel extends VBox {
 
     private void showCard(OptionCard card) {
         cardToShow = card;
+        scrollToCard = card != null;
         requestLayout();
     }
 
@@ -167,10 +177,10 @@ final class OptionsPanel extends VBox {
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        if (cardToShow != null) {
+        if (scrollToCard) {
+            scrollToCard = false;
             scroll.layout();
             BuilderUi.scrollTo(scroll, cardToShow);
-            cardToShow = null;
         }
     }
 

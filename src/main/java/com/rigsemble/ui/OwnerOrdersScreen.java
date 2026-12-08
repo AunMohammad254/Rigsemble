@@ -5,16 +5,11 @@ import com.rigsemble.checkout.CancelResult;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderStatus;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -25,153 +20,89 @@ import java.util.concurrent.Callable;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/** The owner's orders: the list on the left and the chosen one on the right. */
-final class OwnerOrdersScreen extends PurchaseScreen {
+/** The owner's orders. */
+final class OwnerOrdersScreen extends OwnerScreen {
 
-    private static final System.Logger LOG = System.getLogger(OwnerOrdersScreen.class.getName());
-    private static final double LIST_WIDTH = 500;
-
-    private final AppState state;
-    private final AppServices services;
     private final TextField search = new TextField();
-    private final FlowPane filters = new FlowPane(6, 6);
-    private final ToggleGroup filterGroup = new ToggleGroup();
+    private final FilterBar<Predicate<Order>> filters;
     private final ListView<Order> list = new ListView<>();
     private final Label empty = BuilderUi.wrappingLabel("", "muted");
-    private final Notice notice = new Notice();
-    private final Button reload = new Button("Try again");
-    private final VBox details = new VBox();
 
     private List<Order> orders = List.of();
     /** Unpaid orders are left out unless the owner asks for them, because the customer may still change them. */
     private Predicate<Order> filter = order -> !order.status().isOpen();
-    private boolean busy;
 
     OwnerOrdersScreen(AppState state, Navigator navigator, AppServices services) {
-        this.state = state;
-        this.services = services;
-
+        super(state, navigator, services, Screen.OWNER_ORDERS);
         search.setId("order-search");
         search.setPromptText("Order number, name or phone");
         search.setAccessibleText("Search orders by number, name or phone");
         search.textProperty().addListener((o, was, now) -> showList());
-        addFilter("CURRENT", "All paid", filter);
+        filters = new FilterBar<>("filter-", chosen -> {
+            filter = chosen;
+            showList();
+        });
+        filters.add("CURRENT", "All paid", filter);
         for (OrderStatus status : OrderStatus.values()) {
-            addFilter(status.name(), status.label(), order -> order.status() == status);
+            filters.add(status.name(), status.label(), order -> order.status() == status);
         }
-        filterGroup.getToggles().getFirst().setSelected(true);
-        BuilderUi.chooseWithArrowKeys(filters, filterGroup);
-
         list.setId("owner-orders");
         list.setPlaceholder(empty);
         list.setCellFactory(view -> new Row());
         list.setAccessibleText("Orders");
-        list.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> showDetails(now));
-        VBox.setVgrow(list, Priority.ALWAYS);
-        reload.setId("reload-orders");
-        reload.getStyleClass().add("secondary");
-        reload.setOnAction(e -> load(0));
-        BuilderUi.show(reload, false);
-
-        VBox left = new VBox(12, search, filters, list);
-        left.setMinWidth(LIST_WIDTH);
-        left.setMaxWidth(LIST_WIDTH);
-        ScrollPane right = new ScrollPane(details);
-        right.setFitToWidth(true);
-        right.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        HBox.setHgrow(right, Priority.ALWAYS);
-        HBox columns = new HBox(20, left, right);
-        VBox.setVgrow(columns, Priority.ALWAYS);
-        VBox page = new VBox(14, new OwnerTabs(navigator, services.owner(), Screen.OWNER_ORDERS),
-                notice, reload, columns);
-        page.getStyleClass().addAll("purchase-page", "owner-page");
-        getChildren().setAll(page);
-        load(0);
+        list.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> show(now));
+        arrangeList(search, filters, list);
+        load();
     }
 
-    private void addFilter(String id, String text, Predicate<Order> test) {
-        ToggleButton button = new ToggleButton(text) {
-            /** One filter is always on. */
-            @Override
-            public void fire() {
-                if (!isSelected()) {
-                    super.fire();
-                }
-            }
-        };
-        button.setId("filter-" + id);
-        button.getStyleClass().add("filter");
-        button.setToggleGroup(filterGroup);
-        button.setOnAction(e -> {
-            filter = test;
-            showList();
-        });
-        filters.getChildren().add(button);
+    @Override
+    protected void load() {
+        Order chosen = list.getSelectionModel().getSelectedItem();
+        load(chosen == null ? 0 : chosen.id());
     }
 
     /** @param openId the order to show afterwards, or 0 */
     private void load(long openId) {
-        services.run(state, services.orders()::allOrders, loaded -> {
+        loadInBackground(orders()::allOrders, loaded -> {
             orders = loaded;
-            if (reload.isVisible()) {
-                BuilderUi.show(reload, false);
-                notice.clear();
-            }
             showList();
             list.getItems().stream().filter(order -> order.id() == openId).findFirst().ifPresentOrElse(
                     list.getSelectionModel()::select,
                     // It may not match the filter any more, but the owner is still working on it.
-                    () -> orders.stream().filter(order -> order.id() == openId).findFirst().ifPresent(this::showDetails));
-        }, error -> {
-            Failures.log(LOG, "Loading the orders", error);
-            notice.show(Notice.Kind.PROBLEM, "The orders couldn't be loaded.");
-            BuilderUi.show(reload, true);
+                    () -> orders.stream().filter(order -> order.id() == openId).findFirst().ifPresent(this::show));
         });
     }
 
     private void showList() {
         Order chosen = list.getSelectionModel().getSelectedItem();
         list.getItems().setAll(orders.stream().filter(filter).filter(order -> order.matches(search.getText())).toList());
-        empty.setText(orders.stream().allMatch(order -> order.status().isOpen()) && search.getText().isBlank()
-                && list.getItems().isEmpty() && filterGroup.getToggles().getFirst().isSelected()
-                ? "No orders yet. Paid orders appear here." : "No orders match.");
+        boolean nothingYet = filters.isFirstOn() && search.getText().isBlank();
+        empty.setText(nothingYet ? "No orders yet. Paid orders appear here." : "No orders match.");
         if (chosen != null && list.getItems().contains(chosen)) {
             list.getSelectionModel().select(chosen);
         }
     }
 
-    private void showDetails(Order order) {
+    private void show(Order order) {
         if (order == null) {
-            details.getChildren().clear();
+            showDetails();
             return;
         }
-        details.getChildren().setAll(new OwnerOrderDetails(order,
-                () -> change(order, () -> services.orders().advance(order.id()),
-                        changed -> "Order " + order.number() + " is now " + changed.statusLabel().toLowerCase(Locale.ROOT) + "."),
-                () -> change(order, () -> services.orders().cancel(order.id()),
+        showDetails(new OwnerOrderDetails(order,
+                () -> changeOrder(order, () -> orders().advance(order.id()), changed -> "Order " + order.number()
+                        + " is now " + changed.statusLabel().toLowerCase(Locale.ROOT) + "."),
+                () -> changeOrder(order, () -> orders().cancel(order.id()),
                         result -> "Order " + order.number() + " is cancelled. " + (result == CancelResult.RESTOCKED
                                 ? "Its parts are back in stock."
                                 : "Correct the stock of its parts by hand, because this order doesn't list them all."))));
     }
 
-    private <T> void change(Order order, Callable<T> work, Function<T, String> message) {
-        if (busy) {
-            return;
-        }
-        busy = true;
-        services.run(state, work, result -> {
-            busy = false;
-            notice.show(Notice.Kind.SUCCESS, message.apply(result));
-            notice.requestFocus();
+    private <T> void changeOrder(Order order, Callable<T> work, Function<T, String> message) {
+        change(work, result -> {
+            showSuccess(message.apply(result));
             load(order.id());
             // Cancelling changes the stock that customers see.
-            services.run(state, services.orders()::inventory, state::refresh,
-                    error -> Failures.log(LOG, "Loading the stock", error));
-        }, error -> {
-            busy = false;
-            Failures.log(LOG, "Changing an order", error);
-            notice.show(Notice.Kind.PROBLEM, "That didn't work, so the order is unchanged. Please try again.");
-            load(order.id());
+            loadInBackground(orders()::inventory, state()::refresh);
         });
     }
 

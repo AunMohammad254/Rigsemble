@@ -21,7 +21,8 @@ final class OwnerTabs extends HBox {
             session.signOut();
             navigator.show(Screen.BUILDER);
         });
-        getChildren().addAll(tab("Orders", "tab-orders", Screen.OWNER_ORDERS, current), BuilderUi.spacer(), signOut);
+        getChildren().addAll(tab("Orders", "tab-orders", Screen.OWNER_ORDERS, current),
+                tab("Parts", "tab-parts", Screen.OWNER_PARTS, current), BuilderUi.spacer(), signOut);
     }
 
     private Button tab(String text, String id, Screen screen, Screen current) {

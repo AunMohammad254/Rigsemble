@@ -118,7 +118,8 @@ public class RigsembleApp extends Application {
             topBar.addLink("Find my order", navigator, Screen.FIND_ORDER);
             navigator.register(Screen.OWNER_SIGN_IN, () -> new OwnerSignInScreen(state, navigator, services));
             navigator.register(Screen.OWNER_ORDERS, () -> new OwnerOrdersScreen(state, navigator, services));
-            topBar.addLink("Owner", navigator, Screen.OWNER_ORDERS, Screen.OWNER_SIGN_IN);
+            navigator.register(Screen.OWNER_PARTS, () -> new OwnerPartsScreen(state, navigator, services));
+            topBar.addLink("Owner", navigator, Screen.OWNER_ORDERS, Screen.OWNER_PARTS, Screen.OWNER_SIGN_IN);
             OwnerWatch.install(scene.getRoot(), navigator, services.owner());
         }
 

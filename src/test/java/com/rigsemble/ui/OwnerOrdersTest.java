@@ -220,10 +220,10 @@ class OwnerOrdersTest {
         try (var c = DriverManager.getConnection("jdbc:sqlite:" + dir.resolve("rigsemble.db")); var s = c.createStatement()) {
             s.execute("ALTER TABLE orders RENAME TO away");
             shop.click("#nav-owner-orders");
-            shop.waitForText("The orders couldn't be loaded.");
+            shop.waitForText("The list couldn't be loaded.");
             s.execute("ALTER TABLE away RENAME TO orders");
         }
-        shop.click("#reload-orders");
+        shop.click("#reload");
         waitForIds(1L);
     }
 

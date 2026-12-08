@@ -4,7 +4,6 @@ import com.rigsemble.build.Build;
 import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.SampleCatalog;
-import com.rigsemble.catalog.StockItem;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CheckoutDetails;
 import com.rigsemble.order.DeliveryMethod;
@@ -64,9 +63,7 @@ class StockAndStepsTest {
     }
 
     private void setStock(String id, int quantity) {
-        StockItem item = inventory.load().item(id);
-        item.setQuantity(quantity);
-        service.savePart(item);
+        service.changePart(id, now -> now.item(id).setQuantity(quantity));
     }
 
     private Order submit() {

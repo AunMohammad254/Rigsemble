@@ -2,7 +2,6 @@ package com.rigsemble.checkout;
 
 import com.rigsemble.catalog.Inventory;
 import com.rigsemble.catalog.Part;
-import com.rigsemble.catalog.StockItem;
 import com.rigsemble.notify.EmailSendException;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.Cart;
@@ -27,6 +26,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -196,9 +196,18 @@ public final class OrderService {
         return inventory.load().shortages(cart.partCounts());
     }
 
-    public void savePart(StockItem item) {
+    /**
+     * Changes the price, stock or visibility of one part. The change gets the stock as it is now, so a sale in the
+     * meantime isn't lost.
+     *
+     * @return everything as it is after the change
+     */
+    public Inventory changePart(String partId, Consumer<Inventory> change) {
         synchronized (payLock) {
-            inventory.save(item);
+            Inventory now = inventory.load();
+            change.accept(now);
+            inventory.save(now.item(partId));
+            return now;
         }
     }
 

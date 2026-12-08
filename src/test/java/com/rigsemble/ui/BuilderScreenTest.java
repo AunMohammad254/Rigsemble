@@ -461,6 +461,31 @@ class BuilderScreenTest {
     }
 
     @Test
+    void theChosenOptionIsAlwaysWhollyVisible() throws Exception {
+        for (double[] size : new double[][] {{1264, 620}, {1360, 840}}) {
+            FxTest.onFx(() -> {
+                for (Part part : Builds.CATALOG.all()) {
+                    // A new screen each time, because sizes only settle after a few layouts.
+                    root = new StackPane(new BuilderScreen(state, navigator));
+                    Theme.apply(new Scene(root, size[0], size[1]));
+                    state.setActiveCategory(part.category());
+                    layOut();
+                    option(part.id()).fire();
+                    settle(root);
+                    Node card = option(part.id());
+                    Node view = find(".options-scroll");
+                    Bounds shown = card.localToScene(card.getLayoutBounds());
+                    Bounds area = view.localToScene(view.getLayoutBounds());
+                    assertTrue(shown.getMinY() >= area.getMinY() - 1 && shown.getMaxY() <= area.getMaxY() + 1,
+                            part + " at " + size[0] + ": " + shown + " in " + area);
+                    clear();
+                }
+                return null;
+            });
+        }
+    }
+
+    @Test
     void noOptionThatWouldAddAConflictLooksFine() throws Exception {
         withBuilder(() -> {
             for (Build build : Builds.all()) {
