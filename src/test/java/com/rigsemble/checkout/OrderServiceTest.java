@@ -343,7 +343,24 @@ class OrderServiceTest {
     }
 
     @Test
-    void waitingEmailsSkipUnpaidAndFailedAndContinueAfterAFailure() {
+    void failedEmailIsSentOnceAfterARestartWithAWorkingSender() {
+        Order o = submitted();
+        service.pay(o.id());
+        sender.failure = new IOException("wrong password");
+        assertEquals(EmailStatus.FAILED, service.sendEmail(o.id()).emailStatus());
+        assertEquals(0, sender.sent.size());
+
+        // The app is started again, now with settings that work.
+        sender.failure = null;
+        OrderService restarted = new OrderService(new OrderRepository(Database.open(dir.resolve("rigsemble.db"))), gateway, sender);
+        restarted.sendWaitingEmails();
+        restarted.sendWaitingEmails();
+        assertEquals(List.of(o.number()), sender.sent);
+        assertEquals(EmailStatus.SENT, stored(o.id()).emailStatus());
+    }
+
+    @Test
+    void waitingEmailsSkipUnpaidRetryFailedAndContinueAfterAFailure() {
         Order a = submitted();
         Order b = service.submit(OptionalLong.empty(), cart, details("Bela"));
         Order c = service.submit(OptionalLong.empty(), cart, details("Chaudhry"));
@@ -352,7 +369,7 @@ class OrderServiceTest {
         service.pay(b.id());
         service.pay(c.id());
         sender.failure = new IOException("down");
-        service.sendEmail(a.id());   // a is now FAILED and must not be retried automatically
+        service.sendEmail(a.id());   // a is now FAILED and is tried again at the next start
         sender.failure = null;
         AtomicBoolean first = new AtomicBoolean();
 
@@ -364,10 +381,10 @@ class OrderServiceTest {
         };
         service.sendWaitingEmails();
         assertEquals(EmailStatus.FAILED, stored(a.id()).emailStatus());
-        assertEquals(EmailStatus.FAILED, stored(b.id()).emailStatus());
+        assertEquals(EmailStatus.SENT, stored(b.id()).emailStatus());
         assertEquals(EmailStatus.SENT, stored(c.id()).emailStatus());
         assertEquals(EmailStatus.NOT_SENT, stored(unpaid.id()).emailStatus());
-        assertEquals(List.of(c.number()), sender.sent);
+        assertEquals(List.of(b.number(), c.number()), sender.sent);
     }
 
     @Test

@@ -149,7 +149,7 @@ public final class OrderService {
 
     /**
      * Sends the email of every paid order that has none yet, for example after a restart. One order's failure
-     * doesn't stop the rest. FAILED orders are not retried here: the customer uses Resend.
+     * doesn't stop the rest. FAILED orders are tried again too, because the email settings are only read at startup and may have been fixed since.
      */
     public void sendWaitingEmails() {
         for (Order waiting : orders.awaitingEmail()) {

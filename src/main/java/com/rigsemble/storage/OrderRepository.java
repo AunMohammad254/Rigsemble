@@ -107,13 +107,17 @@ public final class OrderRepository {
         return db.read("load the order", c -> load(c, id));
     }
 
-    /** Paid orders whose email has not been sent, lowest id first. */
+    /**
+     * Paid orders whose email has not been sent (NOT_SENT) or whose last try failed (FAILED), lowest id first. FAILED
+     * orders are included because the email settings are only read at startup: after a wrong password is fixed and
+     * the app restarted, the customer's email must still go out.
+     */
     public List<Order> awaitingEmail() {
         return db.read("load orders waiting for email", c -> {
             // One read transaction: the id list and every order come from the same snapshot.
             List<Long> ids = new ArrayList<>();
             try (Statement s = c.createStatement();
-                 ResultSet rs = s.executeQuery("SELECT id FROM orders WHERE status = 'PAID' AND email_status = 'NOT_SENT' ORDER BY id")) {
+                 ResultSet rs = s.executeQuery("SELECT id FROM orders WHERE status = 'PAID' AND email_status IN ('NOT_SENT', 'FAILED') ORDER BY id")) {
                 while (rs.next()) {
                     ids.add(rs.getLong(1));
                 }

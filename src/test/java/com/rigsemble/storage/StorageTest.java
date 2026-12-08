@@ -211,6 +211,20 @@ class StorageTest {
         assertDamaged(assertThrows(StorageException.class, catalog::load));
     }
 
+    @Test
+    void aPriceThatIsNotAWholeNumberAboveZeroIsRejected() throws Exception {
+        Database db = Database.open(file());
+        CatalogRepository catalog = new CatalogRepository(db);
+        sql(file(), "UPDATE parts SET price_pkr = 235000 WHERE id = 'cpu-7600'");
+        assertEquals(235_000, catalog.load().all().stream().filter(p -> p.id().equals("cpu-7600")).findFirst().orElseThrow().pricePkr());
+        for (String bad : List.of("'235,000'", "'abc'", "2.5", "0", "-5")) {
+            sql(file(), "UPDATE parts SET price_pkr = " + bad + " WHERE id = 'cpu-7600'");
+            StorageException e = assertThrows(StorageException.class, catalog::load, bad);
+            assertDamaged(e);
+            assertTrue(e.getCause().getMessage().contains("Invalid value in column price_pkr"), bad + ": " + e.getCause().getMessage());
+        }
+    }
+
     private void assertDamaged(StorageException e) {
         assertNotNull(e.getCause());
         assertTrue(e.getMessage().contains("rigsemble.db"));
@@ -361,7 +375,7 @@ class StorageTest {
     }
 
     @Test
-    void awaitingEmailReturnsOnlyPaidNotSentInIdOrder() {
+    void awaitingEmailReturnsPaidNotSentAndFailedInIdOrder() {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
         Order a = repo.create(details("A", Delivery.STANDARD), List.of(line("B", 1, 1)));
@@ -369,13 +383,16 @@ class StorageTest {
         Order c = repo.create(details("C", Delivery.STANDARD), List.of(line("B", 1, 1)));
         Order d = repo.create(details("D", Delivery.STANDARD), List.of(line("B", 1, 1)));
         Order e = repo.create(details("E", Delivery.STANDARD), List.of(line("B", 1, 1)));
+        Order f = repo.create(details("F", Delivery.STANDARD), List.of(line("B", 1, 1)));
         repo.save(e.withStatus(OrderStatus.PAID));
         repo.save(b.withStatus(OrderStatus.PAID));
         repo.save(c.withStatus(OrderStatus.PAID).withEmailStatus(EmailStatus.SENT));
         repo.save(d.withStatus(OrderStatus.PAYMENT_FAILED));
-        // a stays AWAITING_PAYMENT
+        repo.save(f.withStatus(OrderStatus.PAID).withEmailStatus(EmailStatus.FAILED));
+        repo.save(a.withStatus(OrderStatus.PAID).withEmailStatus(EmailStatus.SAVED_TO_OUTBOX));
+        // a is SAVED_TO_OUTBOX, c is SENT, d is unpaid: none of them is waiting
 
-        assertEquals(List.of(b.id(), e.id()), repo.awaitingEmail().stream().map(Order::id).toList());
+        assertEquals(List.of(b.id(), e.id(), f.id()), repo.awaitingEmail().stream().map(Order::id).toList());
         assertEquals(a.id() + 1, b.id());
     }
 
