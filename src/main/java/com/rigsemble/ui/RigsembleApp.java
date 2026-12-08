@@ -3,6 +3,9 @@ package com.rigsemble.ui;
 import com.rigsemble.catalog.SampleCatalog;
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -40,16 +43,17 @@ public class RigsembleApp extends Application {
 
     static Scene createScene(AppState state) {
         Navigator navigator = new Navigator();
-        // Temporary: the builder screen replaces this.
-        navigator.register(Screen.BUILDER, () -> new StackPane(new CaseView2D(state, true)));
+        navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
 
-        // Search and the cart panel don't exist yet, so their buttons do nothing.
-        TopBar topBar = new TopBar(state, () -> { }, () -> { });
-        StackPane root = new StackPane(new BorderPane(navigator.view(), topBar, null, null, null));
+        SearchPalette search = new SearchPalette(state, navigator);
+        // The cart panel doesn't exist yet, so its button does nothing.
+        TopBar topBar = new TopBar(state, search::open, () -> { });
+        StackPane root = new StackPane(new BorderPane(navigator.view(), topBar, null, null, null), search);
         Toast.install(root);
 
         Scene scene = new Scene(root, WIDTH, HEIGHT);
         Theme.apply(scene);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.K, KeyCombination.CONTROL_DOWN), search::open);
         navigator.show(Screen.BUILDER);
         return scene;
     }
