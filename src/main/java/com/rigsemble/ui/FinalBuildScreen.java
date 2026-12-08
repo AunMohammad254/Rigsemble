@@ -5,9 +5,12 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
 import com.rigsemble.build.PerformanceEstimator;
+import com.rigsemble.build.Purpose;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 import javafx.animation.PauseTransition;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -38,24 +41,26 @@ public final class FinalBuildScreen extends BorderPane {
     private static final String ADD_TEXT = "Add to cart";
 
     private final AppState state;
-    private final Build build;
-    private final List<CheckResult> issues;
-    private final String buildName;
+    private final PerformanceEstimator estimator = new PerformanceEstimator();
+    private final Compatibility rules = new Compatibility();
+    // What the screen shows now. Replaced together by refresh().
+    private Build build;
+    private List<CheckResult> issues;
+    private String buildName;
+    private boolean showing3D;
+    private final Label nameLabel = new Label();
 
     private final StackPane stage = new StackPane();
     private final Node view2D;
     private CaseView3D view3D;
     private final HBox footer = new HBox(14);
-    private final Button add = new Button(ADD_TEXT);
+    private Button add;
     private final PauseTransition addedPause = new PauseTransition(ADDED_TIME);
 
     public FinalBuildScreen(AppState state, Navigator navigator, boolean supports3D) {
         this.state = Objects.requireNonNull(state, "state");
         Objects.requireNonNull(navigator, "navigator");
-        this.build = state.getBuild();
-        this.issues = new Compatibility().issues(build);
-        PerformanceEstimator estimator = new PerformanceEstimator();
-        this.buildName = estimator.buildName(build, state.getPurpose());
+        read();
         getStylesheets().add(Objects.requireNonNull(getClass().getResource("/final-build.css")).toExternalForm());
         getStyleClass().add("final-build");
 
@@ -65,14 +70,25 @@ public final class FinalBuildScreen extends BorderPane {
         createFooter();
 
         setCenter(new BorderPane(stage, createHeader(navigator, supports3D), null, footer, null));
-        setRight(createSummary(estimator));
+        setRight(createSummary());
 
+        // Weak, because AppState outlives this screen. The fields keep them alive as long as the screen is.
+        state.buildProperty().addListener(new WeakChangeListener<>(buildListener));
+        state.purposeProperty().addListener(new WeakChangeListener<>(purposeListener));
         addedPause.setOnFinished(e -> finishAddedPause());
         sceneProperty().addListener((o, old, scene) -> {
             if (scene == null) {
                 addedPause.stop();
             }
         });
+    }
+
+    private final ChangeListener<Build> buildListener = (o, old, now) -> refresh();
+    private final ChangeListener<Purpose> purposeListener = (o, old, now) -> refresh();
+
+    /** The 3D view, or null until the customer first chooses 3D. */
+    CaseView3D view3D() {
+        return view3D;
     }
 
     boolean isShowing2D() {
@@ -102,8 +118,8 @@ public final class FinalBuildScreen extends BorderPane {
         back.getStyleClass().add("ghost");
         back.setOnAction(e -> navigator.show(Screen.BUILDER));
 
-        Label name = new Label(buildName);
-        name.getStyleClass().add("build-name");
+        nameLabel.setText(buildName);
+        nameLabel.getStyleClass().add("build-name");
 
         ToggleGroup group = new ToggleGroup();
         ToggleButton two = segment("2D", "view-2d", group);
@@ -122,7 +138,7 @@ public final class FinalBuildScreen extends BorderPane {
         });
 
         HBox segments = new HBox(8, two, three);
-        HBox header = new HBox(16, back, name, spacer(), segments);
+        HBox header = new HBox(16, back, nameLabel, spacer(), segments);
         header.getStyleClass().add("header");
         return header;
     }
@@ -155,6 +171,7 @@ public final class FinalBuildScreen extends BorderPane {
     }
 
     private void showView(boolean threeD) {
+        showing3D = threeD;
         if (threeD && view3D == null) {
             view3D = new CaseView3D(build);
             stage.getChildren().add(view3D);
@@ -169,7 +186,7 @@ public final class FinalBuildScreen extends BorderPane {
         view2D.setManaged(!threeD);
     }
 
-    private Node createSummary(PerformanceEstimator estimator) {
+    private Node createSummary() {
         VBox content = new VBox();
         content.getStyleClass().add("summary-content");
 
@@ -253,6 +270,7 @@ public final class FinalBuildScreen extends BorderPane {
     }
 
     private Node addToCart() {
+        add = new Button(ADD_TEXT);
         add.setId("add-to-cart");
         add.getStyleClass().addAll("primary", "add-to-cart");
         add.setDisable(!issues.isEmpty());
@@ -280,13 +298,42 @@ public final class FinalBuildScreen extends BorderPane {
         if (add.isDisabled()) {
             return;
         }
-        state.cart().add(buildName, build);
+        // One snapshot of what the customer has now, used for the name, the check, the cart and the toast.
+        Build snapshot = state.getBuild();
+        String name = estimator.buildName(snapshot, state.getPurpose());
+        if (!rules.isCompatible(snapshot)) {
+            refresh();
+            return;
+        }
+        state.cart().add(name, snapshot);
         state.cartChanged();
-        Toast.show(buildName + " added to cart");
+        Toast.show(name + " added to cart");
         // Disabled for a moment, so a double click doesn't add the build twice.
         add.setText("Added");
         add.setDisable(true);
         addedPause.playFromStart();
+    }
+
+    /** Reads the build, its check and its name from the state. */
+    private void read() {
+        build = state.getBuild();
+        issues = rules.issues(build);
+        buildName = estimator.buildName(build, state.getPurpose());
+    }
+
+    /** Shows the state's build and purpose everywhere, keeping the chosen view and the 3D angle and zoom. */
+    private void refresh() {
+        addedPause.stop();
+        read();
+        nameLabel.setText(buildName);
+        setRight(createSummary());
+        if (view3D != null) {
+            CaseView3D old = view3D;
+            view3D = new CaseView3D(build);
+            view3D.restoreView(old.yaw(), old.pitch(), old.zoom());
+            stage.getChildren().set(stage.getChildren().indexOf(old), view3D);
+            showView(showing3D);
+        }
     }
 
     private static HBox baselineRow(Node... nodes) {

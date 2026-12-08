@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CaseView3DTest {
@@ -318,5 +319,188 @@ class CaseView3DTest {
     @Test
     void theToolkitSupports3D() throws Exception {
         assertTrue(FxTest.onFx(CaseView3D::isSupported));
+    }
+    // What the shapes are made of
+
+    private static int count(Node node, String id) {
+        int found = id.equals(node.getId()) ? 1 : 0;
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                found += count(child, id);
+            }
+        }
+        return found;
+    }
+
+    @Test
+    void theGraphicsCardHasTheFansOfItsModel() throws Exception {
+        FxTest.onFx(() -> {
+            for (var gpu : Builds.CATALOG.parts(Category.GPU)) {
+                CaseView3D view = view(Builds.with(gpu.id()));
+                assertEquals(((com.rigsemble.catalog.Gpu) gpu).fans(), count(view.partNode(Category.GPU), "fan"), gpu.id());
+            }
+            assertEquals(3, count(view(Builds.with("gpu-rtx-4090")).partNode(Category.GPU), "fan"));
+            assertEquals(2, count(view(Builds.with("gpu-rtx-4070s")).partNode(Category.GPU), "fan"));
+            return null;
+        });
+    }
+
+    @Test
+    void thereAreThreeFrontFansEachWithARingAndBlades() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            assertEquals(3, count(view.frontFans(), "fan"));
+            assertEquals(3 * PcShapes.RING_SEGMENTS, count(view.frontFans(), "ring"));
+            assertEquals(3 * 7, count(view.frontFans(), "blade"));
+            return null;
+        });
+    }
+
+    @Test
+    void memoryHasTwoFilledAndTwoEmptySlots() throws Exception {
+        FxTest.onFx(() -> {
+            for (Build build : options()) {
+                CaseView3D view = view(build);
+                assertEquals(2, count(view.partNode(Category.MEMORY), "stick"));
+                assertEquals(2, count(view.partNode(Category.MEMORY), "empty-slot"));
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void theCoolerIsRoundWithBlades() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            Node cooler = view.partNode(Category.CPU);
+            assertEquals(7, count(cooler, "blade"));
+            assertEquals(1, count(cooler, "fan"));
+            Bounds bounds = cooler.getBoundsInLocal();
+            assertEquals(bounds.getWidth(), bounds.getHeight(), EPSILON);
+            assertEquals(82, bounds.getWidth(), EPSILON);
+            return null;
+        });
+    }
+
+    @Test
+    void partsStayInsideTheInnerWalls() throws Exception {
+        FxTest.onFx(() -> {
+            for (Build build : options()) {
+                CaseView3D view = view(build);
+                CaseLayout layout = CaseLayout.of(build);
+                double wall = CaseView3D.WALL;
+                List<Node> parts = new ArrayList<>(List.of(view.frontFans()));
+                for (Category category : Category.values()) {
+                    if (category != Category.CASE) {
+                        parts.add(view.partNode(category));
+                    }
+                }
+                for (Node part : parts) {
+                    Bounds b = part.getBoundsInLocal();
+                    String name = part + " in " + build.pcCase().id();
+                    assertTrue(b.getMinX() >= wall - EPSILON && b.getMaxX() <= layout.width() - wall + EPSILON, name);
+                    assertTrue(b.getMinY() >= wall - EPSILON && b.getMaxY() <= layout.height() - wall + EPSILON, name);
+                    assertTrue(b.getMinZ() >= wall - EPSILON && b.getMaxZ() <= CaseView3D.BACK_Z + EPSILON, name);
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void theViewStartsAboveAndInFrontOfThePc() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            // A positive tilt brings the top of the case towards the camera.
+            assertTrue(view.pitch() > 0 && view.pitch() < 40);
+            double top = view.partNode(Category.CASE).localToScene(0, 0, 110).getZ();
+            double bottom = view.partNode(Category.CASE).localToScene(0, 460, 110).getZ();
+            assertTrue(top < bottom, "the top is nearer to the camera than the bottom");
+            return null;
+        });
+    }
+
+    @Test
+    void thePcFillsAboutEightyPercentOfTheAreaAndIsCentred() throws Exception {
+        FxTest.onFx(() -> {
+            double[][] sizes = {{912, 720}, {832, 540}};
+            for (String caseId : new String[] {"case-o11", "case-h5"}) {
+                for (double[] size : sizes) {
+                    CaseView3D view = new CaseView3D(Builds.with("gpu-rtx-4090", "psu-1000", caseId));
+                    StackPane root = new StackPane(view);
+                    Scene scene = new Scene(root, size[0], size[1]);
+                    Theme.apply(scene);
+                    root.applyCss();
+                    root.layout();
+                    WritableImage image = scene.snapshot(null);
+                    int minX = Integer.MAX_VALUE;
+                    int maxX = -1;
+                    int minY = Integer.MAX_VALUE;
+                    int maxY = -1;
+                    for (int x = 8; x < image.getWidth() - 8; x++) {
+                        for (int y = 8; y < image.getHeight() - 8; y++) {
+                            if (image.getPixelReader().getColor(x, y).getBrightness() > 0.4) {
+                                minX = Math.min(minX, x);
+                                maxX = Math.max(maxX, x);
+                                minY = Math.min(minY, y);
+                                maxY = Math.max(maxY, y);
+                            }
+                        }
+                    }
+                    double widthShare = (maxX - minX) / size[0];
+                    double heightShare = (maxY - minY) / size[1];
+                    String name = caseId + " " + size[0] + "x" + size[1] + ": " + widthShare + ", " + heightShare;
+                    double larger = Math.max(widthShare, heightShare);
+                    assertTrue(larger > 0.72 && larger < 0.88, name);
+                    assertEquals(0.5, (minX + maxX) / 2.0 / size[0], 0.04, name);
+                    assertEquals(0.5, (minY + maxY) / 2.0 / size[1], 0.04, name);
+                }
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void moreKeysZoomAndReset() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = view(Builds.with());
+            press(view, KeyCode.EQUALS);
+            assertTrue(view.zoom() > 1);
+            view.resetView();
+            press(view, KeyCode.ADD);
+            assertTrue(view.zoom() > 1);
+            press(view, KeyCode.SUBTRACT);
+            press(view, KeyCode.SUBTRACT);
+            assertTrue(view.zoom() < 1);
+            view.rotateBy(50, 20);
+            press(view, KeyCode.NUMPAD0);
+            assertEquals(CaseView3D.START_YAW, view.yaw());
+            assertEquals(CaseView3D.START_PITCH, view.pitch());
+            assertEquals(1, view.zoom());
+            return null;
+        });
+    }
+
+    @Test
+    void tabLeavesTheView() throws Exception {
+        FxTest.onFx(() -> {
+            CaseView3D view = new CaseView3D(Builds.with());
+            javafx.scene.control.Button next = new javafx.scene.control.Button("Next");
+            javafx.scene.layout.HBox root = new javafx.scene.layout.HBox(view, next);
+            Scene scene = new Scene(root, 800, 600);
+            // Hiding the last window would otherwise shut the toolkit down for the other tests.
+            javafx.application.Platform.setImplicitExit(false);
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setScene(scene);
+            stage.show();
+            view.requestFocus();
+            assertSame(view, scene.getFocusOwner());
+            KeyEvent tab = new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false);
+            view.fireEvent(tab);
+            assertFalse(tab.isConsumed());
+            assertSame(next, scene.getFocusOwner());
+            stage.hide();
+            return null;
+        });
     }
 }

@@ -9,6 +9,7 @@ import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.scene.AmbientLight;
 import javafx.scene.Group;
+import javafx.scene.LightBase;
 import javafx.scene.Node;
 import javafx.scene.PerspectiveCamera;
 import javafx.scene.PointLight;
@@ -21,7 +22,6 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
-import javafx.scene.shape.Cylinder;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 
@@ -32,6 +32,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static com.rigsemble.ui.PcShapes.ACCENT;
+import static com.rigsemble.ui.PcShapes.ACCENT_300;
+import static com.rigsemble.ui.PcShapes.ACCENT_400;
+import static com.rigsemble.ui.PcShapes.ACCENT_500;
+import static com.rigsemble.ui.PcShapes.ACCENT_600;
+import static com.rigsemble.ui.PcShapes.ACCENT_700;
+import static com.rigsemble.ui.PcShapes.ACCENT_800;
+import static com.rigsemble.ui.PcShapes.NEUTRAL_100;
+import static com.rigsemble.ui.PcShapes.NEUTRAL_300;
+import static com.rigsemble.ui.PcShapes.block;
+import static com.rigsemble.ui.PcShapes.cylinder;
 
 /**
  * The PC in 3D, made of simple shapes. Every position and size comes from {@link CaseLayout}, the same layout the
@@ -52,15 +64,17 @@ public final class CaseView3D extends Region {
     private static final double PSU_DEPTH = 140;
     private static final double FRONT_FAN_DEPTH = 25;
     private static final double BACK_PANEL = 3;
-    private static final double WALL = 2;
+    /** The thickness of the case's frame and walls. */
+    static final double WALL = 2;
 
     /** The front of the back panel, where the motherboard and the power supply stand. */
-    private static final double BACK_Z = CASE_DEPTH - BACK_PANEL;
+    static final double BACK_Z = CASE_DEPTH - BACK_PANEL;
     /** The front of the motherboard, where the other parts stand. */
     private static final double BOARD_Z = BACK_Z - BOARD_DEPTH;
 
+    // From above and from the front-right, so that the parts can be seen.
     static final double START_YAW = -34;
-    static final double START_PITCH = -16;
+    static final double START_PITCH = 18;
     static final double MAX_PITCH = 60;
     static final double MIN_ZOOM = 0.6;
     static final double MAX_ZOOM = 2;
@@ -71,38 +85,28 @@ public final class CaseView3D extends Region {
 
     private static final double CAMERA_DISTANCE = 2600;
     private static final double FIELD_OF_VIEW = 22;
-    /** How much of the area the case's bounding sphere fills at zoom 1. */
-    private static final double FILL = 0.9;
+    /** How much of the area the case fills at the starting angle and zoom 1. */
+    private static final double FILL = 0.8;
 
-    // Colours of the theme, which CSS can't reach in a 3D scene.
-    private static final Color CONFLICT = Color.web("#f98b6f");
-    private static final Color NEUTRAL_100 = Color.web("#f3f5fe");
-    private static final Color NEUTRAL_300 = Color.web("#cfd3e5");
-    private static final Color NEUTRAL_500 = Color.web("#9397ab");
-    private static final Color NEUTRAL_700 = Color.web("#595d6c");
-    private static final Color NEUTRAL_800 = Color.web("#3f424d");
-    private static final Color NEUTRAL_900 = Color.web("#292b31");
-    private static final Color ACCENT = Color.web("#9184d9");
-    private static final Color ACCENT_300 = Color.web("#d2cefd");
-    private static final Color ACCENT_400 = Color.web("#b5abfc");
-    private static final Color ACCENT_500 = Color.web("#968ae0");
-    private static final Color ACCENT_700 = Color.web("#5d5294");
-    private static final Color ACCENT_800 = Color.web("#423a6a");
-    private static final Color BACK_PLATE = Color.web("#1d2030");
+    static final int COOLER_BLADES = 7;
+    static final int MEMORY_SLOTS = 4;
+    static final int MEMORY_STICKS = 2;
+    static final int FRONT_FANS = 3;
 
-    private static final int MEMORY_SLOTS = 4;
-    private static final int MEMORY_STICKS = 2;
-    private static final int INTAKE_FANS = 3;
+    private static final Color BACK_PLATE = Color.web("#0b0c14");
+    private static final Color BOARD = Color.web("#231e44");
+    private static final Color CARD = Color.web("#101119");
+    private static final Color EDGE = ACCENT_400;
 
     private final Build build;
     private final CaseLayout layout;
     private final Set<Category> conflicts = new HashSet<>();
+    private final PcShapes shapes;
     private final Map<Category, Group> nodes = new EnumMap<>(Category.class);
     private Group frontFans;
     private final List<Node> solids = new ArrayList<>();
     private final List<Node> walls = new ArrayList<>();
     private Group caseNode;
-    private javafx.scene.shape.Box backPlate;
 
     private final SubScene subScene;
     private final Group world = new Group();
@@ -128,6 +132,7 @@ public final class CaseView3D extends Region {
         for (CheckResult issue : new Compatibility().issues(build)) {
             conflicts.addAll(issue.parts());
         }
+        shapes = new PcShapes(conflicts);
         getStyleClass().add("case-view-3d");
         setFocusTraversable(true);
         setAccessibleText("3D view of the PC. Arrow keys rotate, plus and minus zoom, 0 resets.");
@@ -149,23 +154,8 @@ public final class CaseView3D extends Region {
         // The first transform of a list is the outermost: the tilt, then the scale.
         world.getTransforms().setAll(scale, pitchRotation);
 
-        AmbientLight ambient = new AmbientLight(Color.gray(0.30));
-        PointLight key = new PointLight(Color.gray(0.62));
-        key.setTranslateX(-700);
-        key.setTranslateY(-1100);
-        key.setTranslateZ(-1500);
-        PointLight rim = new PointLight(Color.gray(0.28));
-        rim.setTranslateX(900);
-        rim.setTranslateY(300);
-        rim.setTranslateZ(-900);
-        // The lights only touch the solid parts. Lit, the see-through walls would turn white.
-        for (javafx.scene.LightBase light : List.of(ambient, key, rim)) {
-            light.getScope().addAll(solids);
-            light.getScope().add(backPlate);
-        }
-        AmbientLight flat = new AmbientLight(Color.WHITE);
-        flat.getScope().addAll(walls);
-        Group root = new Group(world, ambient, key, rim, flat);
+        Group root = new Group(world);
+        addLights(root);
 
         camera.setFieldOfView(FIELD_OF_VIEW);
         camera.setNearClip(10);
@@ -185,6 +175,28 @@ public final class CaseView3D extends Region {
         applyView();
     }
 
+    /** A soft key light and an accent light from the other side. They don't touch the see-through walls. */
+    private void addLights(Group root) {
+        AmbientLight ambient = new AmbientLight(Color.web("#7d78b0").deriveColor(0, 1, 0.5, 1));
+        PointLight key = new PointLight(Color.gray(0.62));
+        key.setTranslateX(-900);
+        key.setTranslateY(-1300);
+        key.setTranslateZ(-1700);
+        PointLight accent = new PointLight(ACCENT.deriveColor(0, 1, 1.05, 1));
+        accent.setTranslateX(1200);
+        accent.setTranslateY(-200);
+        accent.setTranslateZ(-1100);
+        // Lit, the see-through walls would turn white, so they get a flat light of their own.
+        AmbientLight flat = new AmbientLight(Color.WHITE);
+        flat.getScope().addAll(walls);
+        for (LightBase light : List.of(ambient, key, accent)) {
+            light.getScope().addAll(solids);
+            light.getScope().add(caseNode.getChildren().getFirst());
+            root.getChildren().add(light);
+        }
+        root.getChildren().add(flat);
+    }
+
     /** The node of a part. For {@link Category#CASE} it is the whole case, with its see-through walls. */
     public Node partNode(Category category) {
         return nodes.get(category);
@@ -200,6 +212,18 @@ public final class CaseView3D extends Region {
         yaw = START_YAW;
         pitch = START_PITCH;
         zoom = 1;
+        applyView();
+    }
+
+    Build build() {
+        return build;
+    }
+
+    /** Puts the view at the given angle and zoom, clamped to the limits. */
+    void restoreView(double yawDegrees, double pitchDegrees, double zoomFactor) {
+        yaw = yawDegrees;
+        pitch = Math.clamp(pitchDegrees, -MAX_PITCH, MAX_PITCH);
+        zoom = Math.clamp(zoomFactor, MIN_ZOOM, MAX_ZOOM);
         applyView();
     }
 
@@ -240,7 +264,8 @@ public final class CaseView3D extends Region {
     }
 
     private void dragged(MouseEvent event) {
-        rotateBy((event.getX() - dragX) * DRAG_DEGREES_PER_PIXEL, (dragY - event.getY()) * DRAG_DEGREES_PER_PIXEL);
+        // Dragging down tips the top of the PC towards the customer.
+        rotateBy((event.getX() - dragX) * DRAG_DEGREES_PER_PIXEL, (event.getY() - dragY) * DRAG_DEGREES_PER_PIXEL);
         dragX = event.getX();
         dragY = event.getY();
     }
@@ -260,6 +285,7 @@ public final class CaseView3D extends Region {
             case PLUS, ADD, EQUALS -> zoomBy(KEY_ZOOM);
             case MINUS, SUBTRACT -> zoomBy(1 / KEY_ZOOM);
             case DIGIT0, NUMPAD0 -> resetView();
+            // Everything else, Tab included, is left to the scene.
             default -> {
                 return;
             }
@@ -289,20 +315,68 @@ public final class CaseView3D extends Region {
     private void applyView() {
         yawRotation.setAngle(yaw);
         pitchRotation.setAngle(pitch);
-        double half = 2 * CAMERA_DISTANCE * Math.tan(Math.toRadians(FIELD_OF_VIEW / 2));
-        double visibleHeight = half;
-        double visibleWidth = half * Math.max(1, subScene.getWidth()) / Math.max(1, subScene.getHeight());
-        double radius = Math.sqrt(sq(layout.width()) + sq(layout.height()) + sq(CASE_DEPTH)) / 2;
-        double fit = FILL * Math.min(visibleHeight, visibleWidth) / (2 * radius);
-        double s = fit * zoom;
-        scale.setX(s);
-        scale.setY(s);
-        scale.setZ(s);
+        fit();
         sortWalls();
     }
 
-    private static double sq(double v) {
-        return v * v;
+    /**
+     * Sizes and centres the picture so that the case fills {@link #FILL} of the area at the starting angle. The
+     * size is fixed from that angle, so it doesn't change while the customer turns the PC.
+     */
+    private void fit() {
+        double tan = Math.tan(Math.toRadians(FIELD_OF_VIEW / 2));
+        double aspect = Math.max(1, subScene.getWidth()) / Math.max(1, subScene.getHeight());
+        // The covered share grows with the scale, so the scale that covers FILL is found by halving.
+        double low = 0.01;
+        double high = 10;
+        for (int i = 0; i < 40; i++) {
+            double middle = (low + high) / 2;
+            double[] covered = projected(middle, tan, aspect);
+            if (Math.max(covered[0], covered[1]) < FILL) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        double fitScale = low;
+        double[] covered = projected(fitScale, tan, aspect);
+        double s = fitScale * zoom;
+        scale.setX(s);
+        scale.setY(s);
+        scale.setZ(s);
+        // Move the camera so that the middle of what is covered is the middle of the area.
+        camera.setTranslateX(covered[2] * tan * aspect * CAMERA_DISTANCE);
+        camera.setTranslateY(covered[3] * tan * CAMERA_DISTANCE);
+    }
+
+    /**
+     * Where the case's corners land on the screen at the starting angle: the share of the width and of the height
+     * they cover, then the middle of them, in the area's -1 to 1 coordinates.
+     */
+    private double[] projected(double s, double tan, double aspect) {
+        double yawRadians = Math.toRadians(START_YAW);
+        double pitchRadians = Math.toRadians(START_PITCH);
+        double minX = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        for (int i = 0; i < 8; i++) {
+            double x = (i & 1) == 0 ? -layout.width() / 2 : layout.width() / 2;
+            double y = (i & 2) == 0 ? -layout.height() / 2 : layout.height() / 2;
+            double z = (i & 4) == 0 ? -CASE_DEPTH / 2 : CASE_DEPTH / 2;
+            double turnedX = x * Math.cos(yawRadians) + z * Math.sin(yawRadians);
+            double turnedZ = -x * Math.sin(yawRadians) + z * Math.cos(yawRadians);
+            double tiltedY = y * Math.cos(pitchRadians) - turnedZ * Math.sin(pitchRadians);
+            double tiltedZ = y * Math.sin(pitchRadians) + turnedZ * Math.cos(pitchRadians);
+            double distance = CAMERA_DISTANCE + s * tiltedZ;
+            double screenX = s * turnedX / (distance * tan * aspect);
+            double screenY = s * tiltedY / (distance * tan);
+            minX = Math.min(minX, screenX);
+            maxX = Math.max(maxX, screenX);
+            minY = Math.min(minY, screenY);
+            maxY = Math.max(maxY, screenY);
+        }
+        return new double[] {(maxX - minX) / 2, (maxY - minY) / 2, (maxX + minX) / 2, (maxY + minY) / 2};
     }
 
     /** Draws the walls from the farthest to the nearest, or one drawn first would hide the one behind it. */
@@ -310,7 +384,6 @@ public final class CaseView3D extends Region {
         List<Node> sorted = new ArrayList<>(walls);
         sorted.sort(Comparator.comparingDouble((Node wall) -> wall.getLocalToSceneTransform().transform(0, 0, 0).getZ())
                 .reversed());
-        // Rotation and scale are only in the transforms of the groups above, so their depth is already current.
         List<Node> children = new ArrayList<>(caseNode.getChildren());
         List<Node> wanted = new ArrayList<>(children.stream().filter(n -> !walls.contains(n)).toList());
         wanted.addAll(sorted);
@@ -335,10 +408,26 @@ public final class CaseView3D extends Region {
         nodes.put(Category.CASE, caseNode);
     }
 
+    /** A dark indigo board with a heatsink, a chipset block and slot lines raised a little from it. */
     private Group createBoard() {
         Box box = layout.box(Category.MOTHERBOARD);
-        return new Group(block(box.x(), box.y(), BOARD_Z, box.w(), box.h(), BOARD_DEPTH,
-                material(Category.MOTHERBOARD, NEUTRAL_700)));
+        Category c = Category.MOTHERBOARD;
+        double base = 3;
+        double raised = BOARD_DEPTH - base;
+        double z = BOARD_Z + base - raised;
+        Group board = new Group(block(box.x(), box.y(), BOARD_Z + base, box.w(), box.h(), base, shapes.dark(c, BOARD)));
+        // Power heatsink along the top edge, above the cooler.
+        board.getChildren().add(block(box.x() + box.w() * 0.06, box.y() + box.h() * 0.03, z, box.w() * 0.46,
+                box.h() * 0.05, raised, shapes.dark(c, ACCENT_800)));
+        // Chipset block to the right of the memory.
+        board.getChildren().add(block(box.x() + box.w() * 0.86, box.y() + box.h() * 0.30, z, box.w() * 0.11,
+                box.h() * 0.20, raised, shapes.dark(c, ACCENT_700)));
+        // Card slot lines under the graphics card.
+        for (int i = 0; i < 2; i++) {
+            board.getChildren().add(block(box.x() + box.w() * 0.06, box.y() + box.h() * (0.975 - 0.02 * i), z,
+                    box.w() * 0.7, box.h() * 0.01, raised, shapes.glow(c, ACCENT_700)));
+        }
+        return board;
     }
 
     /** A round cooler: a cylinder with a fan of blades on its front. */
@@ -347,76 +436,91 @@ public final class CaseView3D extends Region {
         double radius = box.w() / 2;
         double cx = box.x() + radius;
         double cy = box.y() + box.h() / 2;
-        double bodyDepth = COOLER_DEPTH - 8;
+        double fanDepth = 8;
+        double bodyDepth = COOLER_DEPTH - fanDepth;
         Group cooler = new Group();
         cooler.getChildren().add(cylinder(cx, cy, BOARD_Z - bodyDepth, radius, bodyDepth,
-                material(Category.CPU, ACCENT_700)));
-        cooler.getChildren().add(fan(cx, cy, BOARD_Z - COOLER_DEPTH, radius * 0.94, 8, 0.55,
-                material(Category.CPU, ACCENT_800), material(Category.CPU, ACCENT_300),
-                material(Category.CPU, ACCENT_500), 7));
+                shapes.dark(Category.CPU, ACCENT_800)));
+        cooler.getChildren().add(shapes.fan(Category.CPU, cx, cy, BOARD_Z - COOLER_DEPTH, radius * 0.94, fanDepth,
+                COOLER_BLADES, ACCENT_500, ACCENT_400));
         return cooler;
     }
 
     /** Four slots, two filled with sticks and two empty. */
     private Group createMemory() {
         Box box = layout.box(Category.MEMORY);
+        Category c = Category.MEMORY;
         double plate = 3;
         Group memory = new Group();
         memory.getChildren().add(block(box.x(), box.y(), BOARD_Z - plate, box.w(), box.h(), plate,
-                material(Category.MEMORY, NEUTRAL_800)));
+                shapes.dark(c, Color.web("#1a1730"))));
         double slotWidth = 8;
         double step = (box.w() - 12 - slotWidth) / (MEMORY_SLOTS - 1);
         for (int i = 0; i < MEMORY_SLOTS; i++) {
             double x = box.x() + 6 + i * step;
+            Node slot;
             if (i < MEMORY_STICKS) {
                 double depth = MEMORY_DEPTH - plate;
-                memory.getChildren().add(block(x, box.y() + 6, BOARD_Z - plate - depth, slotWidth, box.h() - 12, depth,
-                        material(Category.MEMORY, ACCENT)));
+                slot = block(x, box.y() + 6, BOARD_Z - plate - depth, slotWidth, box.h() - 12, depth, shapes.glow(c, ACCENT));
+                slot.setId("stick");
             } else {
-                memory.getChildren().add(block(x, box.y() + 6, BOARD_Z - plate - 3, slotWidth, box.h() - 12, 3,
-                        material(Category.MEMORY, NEUTRAL_900)));
+                slot = block(x, box.y() + 6, BOARD_Z - plate - 3, slotWidth, box.h() - 12, 3,
+                        shapes.dark(c, Color.web("#2c2850")));
+                slot.setId("empty-slot");
             }
+            memory.getChildren().add(slot);
         }
         return memory;
     }
 
     private Group createStorage() {
         Box box = layout.box(Category.STORAGE);
-        return new Group(block(box.x(), box.y(), BOARD_Z - SSD_DEPTH, box.w(), box.h(), SSD_DEPTH,
-                material(Category.STORAGE, NEUTRAL_300)));
+        Category c = Category.STORAGE;
+        double line = 1;
+        Group storage = new Group(block(box.x(), box.y(), BOARD_Z - SSD_DEPTH + line, box.w(), box.h(), SSD_DEPTH - line,
+                shapes.dark(c, Color.web("#2a2b3f"))));
+        storage.getChildren().add(block(box.x(), box.y(), BOARD_Z - SSD_DEPTH, box.w(), box.h() * 0.22, line,
+                shapes.glow(c, NEUTRAL_300)));
+        return storage;
     }
 
-    /** A long card with its 2 or 3 fans on the side that faces the glass. */
+    /** A dark card with an accent edge line and its 2 or 3 large fans on the side that faces the glass. */
     private Group createGpu() {
         Box box = layout.box(Category.GPU);
+        Category c = Category.GPU;
         double fanDepth = 6;
         double bodyDepth = GPU_DEPTH - fanDepth;
-        Group gpu = new Group();
-        gpu.getChildren().add(block(box.x(), box.y(), BOARD_Z - bodyDepth, box.w(), box.h(), bodyDepth,
-                material(Category.GPU, NEUTRAL_800)));
+        double frontZ = BOARD_Z - GPU_DEPTH;
+        Group gpu = new Group(block(box.x(), box.y(), BOARD_Z - bodyDepth, box.w(), box.h(), bodyDepth,
+                shapes.dark(c, CARD)));
+        // Accent lines along the top and bottom of the card's front.
+        PhongMaterial line = shapes.glow(c, ACCENT_500);
+        double thickness = 1.6;
+        gpu.getChildren().add(block(box.x(), box.y(), frontZ, box.w(), thickness, fanDepth, line));
+        gpu.getChildren().add(block(box.x(), box.y() + box.h() - thickness, frontZ, box.w(), thickness, fanDepth, line));
         int count = layout.gpuFans();
         double slot = box.w() / count;
-        double radius = Math.min(box.h() * 0.4, slot * 0.46);
+        double radius = Math.min(box.h() * 0.44, slot * 0.47);
         for (int i = 0; i < count; i++) {
-            gpu.getChildren().add(fan(box.x() + slot * (i + 0.5), box.y() + box.h() / 2, BOARD_Z - GPU_DEPTH,
-                    radius, fanDepth, 0.5, material(Category.GPU, NEUTRAL_900), material(Category.GPU, ACCENT_400),
-                    material(Category.GPU, NEUTRAL_100), 9));
+            gpu.getChildren().add(shapes.fan(c, box.x() + slot * (i + 0.5), box.y() + box.h() / 2, frontZ, radius,
+                    fanDepth, 9, ACCENT_600, ACCENT_400));
         }
         return gpu;
     }
 
-    /** The power supply lies along the bottom, against the back panel, with slats on its face. */
+    /** The power supply lies along the bottom, against the back panel, with slats and an accent line on its face. */
     private Group createPsu() {
         Box box = layout.box(Category.PSU);
+        Category c = Category.PSU;
         double slats = 2;
-        Group psu = new Group();
-        psu.getChildren().add(block(box.x(), box.y(), BACK_Z - PSU_DEPTH + slats, box.w(), box.h(), PSU_DEPTH - slats,
-                material(Category.PSU, NEUTRAL_800)));
+        double frontZ = BACK_Z - PSU_DEPTH;
+        Group psu = new Group(block(box.x(), box.y(), frontZ + slats, box.w(), box.h(), PSU_DEPTH - slats,
+                shapes.dark(c, CARD)));
+        psu.getChildren().add(block(box.x(), box.y(), frontZ, box.w(), 1.6, slats, shapes.glow(c, ACCENT_500)));
         for (int i = 0; i < 4; i++) {
-            double h = box.h() * 0.1;
-            double y = box.y() + box.h() * (0.14 + 0.22 * i);
-            psu.getChildren().add(block(box.x() + box.w() * 0.08, y, BACK_Z - PSU_DEPTH, box.w() * 0.84, h, slats,
-                    material(Category.PSU, NEUTRAL_500)));
+            double y = box.y() + box.h() * (0.16 + 0.2 * i);
+            psu.getChildren().add(block(box.x() + box.w() * 0.08, y, frontZ, box.w() * 0.84, box.h() * 0.08, slats,
+                    shapes.dark(c, Color.web("#3a3d52"))));
         }
         return psu;
     }
@@ -425,109 +529,50 @@ public final class CaseView3D extends Region {
         Box front = layout.intake();
         double radius = 0.29 * front.w();
         Group fans = new Group();
-        for (int i = 0; i < INTAKE_FANS; i++) {
-            double cy = front.y() + front.h() * (2 * i + 1) / (2.0 * INTAKE_FANS);
-            fans.getChildren().add(fan(front.x() + front.w() / 2, cy, BACK_Z - FRONT_FAN_DEPTH, radius, FRONT_FAN_DEPTH,
-                    0.4, solid(ACCENT_800), solid(ACCENT_500), solid(ACCENT_300), 7));
+        for (int i = 0; i < FRONT_FANS; i++) {
+            double cy = front.y() + front.h() * (2 * i + 1) / (2.0 * FRONT_FANS);
+            fans.getChildren().add(shapes.fan(Category.CASE, front.x() + front.w() / 2, cy, BACK_Z - FRONT_FAN_DEPTH,
+                    radius, FRONT_FAN_DEPTH, 7, ACCENT_600, ACCENT_400));
         }
         return fans;
     }
 
-    /** The back panel, then the see-through top, bottom, left side and glass. The front is open. */
+    /**
+     * The back panel and the thin bright frame, then the walls, which are see-through and drawn last. The front is
+     * open. A case with glass is clear; one without has darker top, bottom and side panels.
+     */
     private Group createCase() {
         double w = layout.width();
         double h = layout.height();
         boolean glass = build.pcCase().glass();
         boolean problem = conflicts.contains(Category.CASE);
-        Color tint = problem ? CONFLICT : NEUTRAL_300;
-        Color metal = problem ? CONFLICT : ACCENT_400;
         Group group = new Group();
-        backPlate = block(0, 0, BACK_Z, w, h, BACK_PANEL, solid(problem ? mix(BACK_PLATE, CONFLICT, 0.4) : BACK_PLATE));
-        group.getChildren().add(backPlate);
-        // The glass shows the parts clearly. A case without glass has a darker, smoky side.
-        PhongMaterial side = new PhongMaterial(withOpacity(tint, glass ? 0.10 : 0.30));
-        side.setSpecularColor(null);
-        PhongMaterial edges = new PhongMaterial(withOpacity(metal, 0.22));
-        walls.add(block(0, 0, 0, w, h, WALL, side));
-        walls.add(block(0, 0, WALL, WALL, h, BACK_Z - WALL, edges));
-        walls.add(block(WALL, 0, WALL, w - WALL, WALL, BACK_Z - WALL, edges));
-        walls.add(block(WALL, h - WALL, WALL, w - WALL, WALL, BACK_Z - WALL, edges));
+        group.getChildren().add(block(0, 0, BACK_Z, w, h, BACK_PANEL,
+                shapes.dark(Category.CASE, glass ? BACK_PLATE : Color.web("#14152a"))));
+
+        PhongMaterial edge = shapes.glow(Category.CASE, EDGE);
+        double t = WALL;
+        for (double z : new double[] {0, CASE_DEPTH - t}) {
+            group.getChildren().add(block(0, 0, z, w, t, t, edge));
+            group.getChildren().add(block(0, h - t, z, w, t, t, edge));
+            group.getChildren().add(block(0, t, z, t, h - 2 * t, t, edge));
+            group.getChildren().add(block(w - t, t, z, t, h - 2 * t, t, edge));
+        }
+        for (double x : new double[] {0, w - t}) {
+            for (double y : new double[] {0, h - t}) {
+                group.getChildren().add(block(x, y, t, t, t, CASE_DEPTH - 2 * t, edge));
+            }
+        }
+
+        // The glass is nearly invisible. A case without glass has dark, partly solid top, bottom and left panels.
+        PhongMaterial glassMaterial = PcShapes.seeThrough(problem ? PcShapes.CONFLICT : NEUTRAL_100, problem ? 0.10 : 0.035);
+        PhongMaterial panel = glass ? glassMaterial
+                : PcShapes.seeThrough(problem ? Color.web("#5a2a1e") : Color.web("#0b0c14"), 0.42);
+        walls.add(block(t, t, 0, w - 2 * t, h - 2 * t, t, glassMaterial));
+        walls.add(block(0, t, t, t, h - 2 * t, BACK_Z - t, panel));
+        walls.add(block(t, 0, t, w - 2 * t, t, BACK_Z - t, panel));
+        walls.add(block(t, h - t, t, w - 2 * t, t, BACK_Z - t, panel));
         group.getChildren().addAll(walls);
         return group;
     }
-
-    // Shapes
-
-    private static javafx.scene.shape.Box block(double x, double y, double z, double w, double h, double d,
-                                                PhongMaterial material) {
-        javafx.scene.shape.Box box = new javafx.scene.shape.Box(w, h, d);
-        box.setMaterial(material);
-        box.setTranslateX(x + w / 2);
-        box.setTranslateY(y + h / 2);
-        box.setTranslateZ(z + d / 2);
-        return box;
-    }
-
-    /** A cylinder whose axis runs from the glass to the back panel. */
-    private static Cylinder cylinder(double cx, double cy, double z, double radius, double depth, PhongMaterial material) {
-        Cylinder cylinder = new Cylinder(radius, depth, 40);
-        cylinder.setMaterial(material);
-        cylinder.setRotationAxis(Rotate.X_AXIS);
-        cylinder.setRotate(90);
-        cylinder.setTranslateX(cx);
-        cylinder.setTranslateY(cy);
-        cylinder.setTranslateZ(z + depth / 2);
-        return cylinder;
-    }
-
-    /**
-     * A fan facing the glass: a round housing with a hub and blades on its front. {@code frontZ} is the face
-     * towards the glass, and the whole fan is {@code depth} deep.
-     */
-    private static Group fan(double cx, double cy, double frontZ, double radius, double depth, double housingShare,
-                             PhongMaterial housing, PhongMaterial blades, PhongMaterial hub, int bladeCount) {
-        double housingDepth = depth * housingShare;
-        double bladeDepth = depth - housingDepth;
-        Group fan = new Group();
-        fan.getChildren().add(cylinder(cx, cy, frontZ + bladeDepth, radius, housingDepth, housing));
-        double bladeLength = radius * 0.62;
-        double bladeWidth = radius * 0.34;
-        for (int i = 0; i < bladeCount; i++) {
-            javafx.scene.shape.Box blade = new javafx.scene.shape.Box(bladeLength, bladeWidth, bladeDepth);
-            blade.setMaterial(blades);
-            blade.setTranslateX(radius * 0.22 + bladeLength / 2);
-            Group arm = new Group(blade);
-            arm.getTransforms().add(new Rotate(360.0 * i / bladeCount, Rotate.Z_AXIS));
-            arm.setTranslateX(cx);
-            arm.setTranslateY(cy);
-            arm.setTranslateZ(frontZ + bladeDepth / 2);
-            fan.getChildren().add(arm);
-        }
-        fan.getChildren().add(cylinder(cx, cy, frontZ, radius * 0.24, bladeDepth, hub));
-        return fan;
-    }
-
-    // Materials
-
-    /** The part's colour, or the conflict colour mixed in when the part is in a conflict. */
-    private PhongMaterial material(Category category, Color color) {
-        return solid(conflicts.contains(category) ? mix(color, CONFLICT, 0.7) : color);
-    }
-
-    private static PhongMaterial solid(Color color) {
-        PhongMaterial material = new PhongMaterial(color);
-        material.setSpecularColor(Color.gray(0.35));
-        material.setSpecularPower(24);
-        return material;
-    }
-
-    private static Color mix(Color a, Color b, double toB) {
-        return a.interpolate(b, toB);
-    }
-
-    /** JavaFX adds the colour of a see-through surface without scaling it by its opacity, so it is scaled here. */
-    private static Color withOpacity(Color color, double opacity) {
-        return new Color(color.getRed() * opacity, color.getGreen() * opacity, color.getBlue() * opacity, opacity);
-    }
-
 }

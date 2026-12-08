@@ -200,4 +200,158 @@ class FinalBuildScreenTest {
             return null;
         });
     }
+    // Changes while the screen is open
+
+    private static <T extends Node> T find(Node node, Class<T> type) {
+        if (type.isInstance(node)) {
+            return type.cast(node);
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                T found = find(child, type);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean conflictShownIn2D(FinalBuildScreen screen) {
+        CaseView2D view = find(screen, CaseView2D.class);
+        for (Category category : Category.values()) {
+            if (view.partButton(category).getStyleClass().contains("conflict")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    void aChangeOfBuildWhileOpenUpdatesEverythingAndTheCartGetsExactlyWhatIsShown() throws Exception {
+        FxTest.onFx(() -> {
+            FinalBuildScreen screen = show(true);
+            ((ToggleButton) screen.lookup("#view-3d")).fire();
+            layOut(screen);
+            screen.view3D().rotateBy(40, 10);
+            screen.view3D().zoomBy(1.5);
+            double yaw = screen.view3D().yaw();
+            double pitch = screen.view3D().pitch();
+            double zoom = screen.view3D().zoom();
+
+            Build conflicting = Builds.with("cpu-14700k", "gpu-rtx-4090", "psu-750");
+            state.setBuild(conflicting);
+            layOut(screen);
+            assertTrue(button(screen, "add-to-cart").isDisabled());
+            List<String> texts = texts(screen);
+            assertTrue(texts.contains(com.rigsemble.Money.format(conflicting.totalPkr())));
+            new com.rigsemble.build.Compatibility().issues(conflicting)
+                    .forEach(issue -> assertTrue(texts.contains(issue.message()), issue.message()));
+            assertTrue(texts.contains(conflicting.cpu().shortName()));
+            assertTrue(texts.stream().anyMatch(t -> t.contains(new PerformanceEstimator().fps(conflicting) + " fps")));
+            assertTrue(conflictShownIn2D(screen));
+            assertEquals(conflicting, screen.view3D().build());
+            // The 3D view stays where the customer left it.
+            assertFalse(screen.isShowing2D());
+            assertEquals(yaw, screen.view3D().yaw());
+            assertEquals(pitch, screen.view3D().pitch());
+            assertEquals(zoom, screen.view3D().zoom());
+
+            Build valid = Builds.with("gpu-rx-7800xt", "psu-1000", "case-h5");
+            state.setBuild(valid);
+            layOut(screen);
+            Button add = button(screen, "add-to-cart");
+            assertFalse(add.isDisabled());
+            List<String> validTexts = texts(screen);
+            assertTrue(validTexts.contains(com.rigsemble.Money.format(valid.totalPkr())));
+            assertFalse(validTexts.stream().anyMatch(t -> t.contains("Socket mismatch") || t.contains("PSU under-spec")));
+            assertFalse(conflictShownIn2D(screen));
+            assertEquals(valid, screen.view3D().build());
+            assertEquals(yaw, screen.view3D().yaw());
+            add.fire();
+            assertEquals(1, state.cart().lines().size());
+            assertEquals(valid, state.cart().lines().getFirst().build());
+            return null;
+        });
+    }
+
+    @Test
+    void aChangeDuringTheAddedPauseEndsThePause() throws Exception {
+        FxTest.onFx(() -> {
+            FinalBuildScreen screen = show(true);
+            button(screen, "add-to-cart").fire();
+            assertTrue(button(screen, "add-to-cart").isDisabled());
+            state.setBuild(Builds.with("psu-1000"));
+            layOut(screen);
+            Button add = button(screen, "add-to-cart");
+            assertFalse(add.isDisabled());
+            assertEquals("Add to cart", add.getText());
+            add.fire();
+            assertEquals(2, state.cart().lines().size());
+            assertEquals(state.getBuild(), state.cart().lines().getLast().build());
+            return null;
+        });
+    }
+
+    @Test
+    void aChangeOfPurposeChangesTheName() throws Exception {
+        FxTest.onFx(() -> {
+            FinalBuildScreen screen = show(true);
+            assertTrue(texts(screen).contains("Vanguard Pro"));
+            state.setPurpose(com.rigsemble.build.Purpose.EDITING);
+            layOut(screen);
+            String name = new PerformanceEstimator().buildName(state.getBuild(), state.getPurpose());
+            assertTrue(texts(screen).contains(name));
+            assertFalse(texts(screen).contains("Vanguard Pro"));
+            button(screen, "add-to-cart").fire();
+            assertEquals(name, state.cart().lines().getFirst().name());
+            assertTrue(texts(screen.getScene().getRoot()).contains(name + " added to cart"));
+            return null;
+        });
+    }
+
+    private java.lang.ref.WeakReference<FinalBuildScreen> showInWindowAndReplace(javafx.stage.Stage stage) {
+        Navigator nav = new Navigator();
+        nav.register(Screen.BUILDER, StackPane::new);
+        nav.register(Screen.FINAL_BUILD, () -> new FinalBuildScreen(state, nav, true));
+        StackPane root = new StackPane(nav.view());
+        Theme.apply(new Scene(root, 1360, 840));
+        stage.setScene(root.getScene());
+        stage.show();
+        nav.show(Screen.FINAL_BUILD);
+        FinalBuildScreen screen = (FinalBuildScreen) nav.view().getChildren().getFirst();
+        ((ToggleButton) screen.lookup("#view-3d")).fire();
+        root.applyCss();
+        root.layout();
+        java.lang.ref.WeakReference<FinalBuildScreen> reference = new java.lang.ref.WeakReference<>(screen);
+        nav.show(Screen.BUILDER);
+        return reference;
+    }
+
+    @Test
+    void aReplacedScreenIsNotKeptInMemoryByTheState() throws Exception {
+        // Hiding the last window would otherwise shut the toolkit down for the other tests.
+        FxTest.onFx(() -> {
+            javafx.application.Platform.setImplicitExit(false);
+            return null;
+        });
+        javafx.stage.Stage stage = FxTest.onFx(javafx.stage.Stage::new);
+        java.lang.ref.WeakReference<FinalBuildScreen> reference = FxTest.onFx(() -> {
+            java.lang.ref.WeakReference<FinalBuildScreen> weak = showInWindowAndReplace(stage);
+            state.setBuild(Builds.with("psu-1000"));
+            state.setPurpose(com.rigsemble.build.Purpose.AI_ML);
+            return weak;
+        });
+        // The toolkit lets go of a replaced node on a later pulse, so the JavaFX thread must be free between tries.
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        while (reference.get() != null && System.nanoTime() < deadline) {
+            System.gc();
+            FxTest.onFx(() -> null);
+        }
+        FxTest.onFx(() -> {
+            stage.hide();
+            return null;
+        });
+        assertEquals(null, reference.get(), "the old screen is still referenced");
+    }
 }
