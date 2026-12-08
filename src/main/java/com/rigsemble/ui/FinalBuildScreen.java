@@ -5,7 +5,7 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
 import com.rigsemble.build.PerformanceEstimator;
-import com.rigsemble.build.Purpose;
+import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 import javafx.animation.PauseTransition;
@@ -84,7 +84,7 @@ public final class FinalBuildScreen extends BorderPane {
     }
 
     private final ChangeListener<Build> buildListener = (o, old, now) -> refresh();
-    private final ChangeListener<Purpose> purposeListener = (o, old, now) -> refresh();
+    private final ChangeListener<PurposeProfile> purposeListener = (o, old, now) -> refresh();
 
     /** The 3D view, or null until the customer first chooses 3D. */
     CaseView3D view3D() {

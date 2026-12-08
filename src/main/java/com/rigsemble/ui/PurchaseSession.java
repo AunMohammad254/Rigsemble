@@ -4,7 +4,7 @@ import com.rigsemble.checkout.OrderService;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CartLine;
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
@@ -52,7 +52,7 @@ final class PurchaseSession {
     private final StringProperty phone = new SimpleStringProperty(this, "phone", "");
     private final StringProperty address = new SimpleStringProperty(this, "address", "");
     private final StringProperty city = new SimpleStringProperty(this, "city", "");
-    private final ObjectProperty<Delivery> delivery = new SimpleObjectProperty<>(this, "delivery", Delivery.STANDARD);
+    private final ObjectProperty<DeliveryMethod> delivery = new SimpleObjectProperty<>(this, "delivery", DeliveryMethod.STANDARD);
 
     private final ReadOnlyBooleanWrapper saving = new ReadOnlyBooleanWrapper(this, "saving");
     private final ReadOnlyObjectWrapper<CheckoutProblem> checkoutProblem =
@@ -106,7 +106,7 @@ final class PurchaseSession {
         return city;
     }
 
-    ObjectProperty<Delivery> deliveryProperty() {
+    ObjectProperty<DeliveryMethod> deliveryProperty() {
         return delivery;
     }
 
@@ -119,7 +119,7 @@ final class PurchaseSession {
         for (StringProperty detail : List.of(fullName, email, phone, address, city)) {
             detail.set("");
         }
-        delivery.set(Delivery.STANDARD);
+        delivery.set(DeliveryMethod.STANDARD);
     }
 
     // The order

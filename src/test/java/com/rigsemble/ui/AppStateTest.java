@@ -1,7 +1,7 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.build.Build;
-import com.rigsemble.build.Purpose;
+import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Category;
 import javafx.application.Platform;
 import org.junit.jupiter.api.AfterEach;
@@ -31,7 +31,7 @@ class AppStateTest {
     void startsWithTheStarterBuild() {
         assertSame(Builds.CATALOG, state.catalog());
         assertEquals(Build.starter(Builds.CATALOG), state.getBuild());
-        assertEquals(Purpose.GAMING, state.getPurpose());
+        assertEquals(PurposeProfile.GAMING, state.getPurpose());
         assertEquals(650_000, state.getBudgetPkr());
         assertEquals(Category.GPU, state.getActiveCategory());
         assertEquals(OptionalLong.empty(), state.currentOrderId());

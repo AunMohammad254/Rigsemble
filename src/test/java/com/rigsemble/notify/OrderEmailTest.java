@@ -1,7 +1,7 @@
 package com.rigsemble.notify;
 
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
@@ -27,7 +27,7 @@ class OrderEmailTest {
     static final String FROM = "Rigsemble <no-reply@rigsemble.invalid>";
     private final Session session = Session.getInstance(new Properties());
 
-    static Order order(Delivery delivery, String name) {
+    static Order order(DeliveryMethod delivery, String name) {
         CheckoutDetails d = new CheckoutDetails(name, "ali@example.com", "03001234567", delivery,
                 "House 5 <Street> & \"Co\"", "Lahore");
         List<OrderLine> lines = List.of(
@@ -62,7 +62,7 @@ class OrderEmailTest {
 
     @Test
     void subjectHasOnlyTheOrderNumber() throws Exception {
-        MimeMessage m = create(order(Delivery.EXPRESS, NAME));
+        MimeMessage m = create(order(DeliveryMethod.EXPRESS, NAME));
         assertEquals("Rigsemble order RS-000001 confirmed", m.getSubject());
         assertEquals(1, m.getAllRecipients().length);
         assertEquals("ali@example.com", m.getAllRecipients()[0].toString());
@@ -71,7 +71,7 @@ class OrderEmailTest {
 
     @Test
     void bothVersionsHaveTheOrderDetails() throws Exception {
-        MimeMessage m = create(order(Delivery.EXPRESS, NAME));
+        MimeMessage m = create(order(DeliveryMethod.EXPRESS, NAME));
         for (String type : List.of("text/plain", "text/html")) {
             String b = body(m, type);
             assertFalse(b.isEmpty(), type);
@@ -86,7 +86,7 @@ class OrderEmailTest {
 
     @Test
     void nameIsExactInPlainTextAndEscapedInHtml() throws Exception {
-        MimeMessage m = create(order(Delivery.EXPRESS, NAME));
+        MimeMessage m = create(order(DeliveryMethod.EXPRESS, NAME));
         assertTrue(body(m, "text/plain").contains("Hi " + NAME + ","));
         String html = body(m, "text/html");
         assertTrue(html.contains("&lt;b&gt;Ali &amp; عائشہ"));
@@ -102,7 +102,7 @@ class OrderEmailTest {
 
     @Test
     void htmlIsSelfContainedAndThemeNeutral() throws Exception {
-        String html = body(create(order(Delivery.STANDARD, "Ali")), "text/html").toLowerCase();
+        String html = body(create(order(DeliveryMethod.STANDARD, "Ali")), "text/html").toLowerCase();
         for (String bad : List.of("<script", "<img", "<link", "<style", "http://", "https://", "url(", "@import",
                 "background:", "background-color", "color:#", "color:white", "color:black")) {
             assertFalse(html.contains(bad), "html must not contain " + bad);
@@ -111,17 +111,17 @@ class OrderEmailTest {
 
     @Test
     void pickupHasNoAddressAndDeliveryHasOne() throws Exception {
-        MimeMessage pickup = create(order(Delivery.PICKUP, "Ali"));
+        MimeMessage pickup = create(order(DeliveryMethod.PICKUP, "Ali"));
         String text = body(pickup, "text/plain");
         assertTrue(text.contains("Store pickup"));
         assertFalse(text.contains("House 5"));
-        MimeMessage std = create(order(Delivery.STANDARD, "Ali"));
+        MimeMessage std = create(order(DeliveryMethod.STANDARD, "Ali"));
         assertTrue(body(std, "text/plain").contains("House 5 <Street> & \"Co\""));
     }
 
     @Test
     void messageIsUtf8() throws Exception {
-        MimeMessage m = create(order(Delivery.EXPRESS, NAME));
+        MimeMessage m = create(order(DeliveryMethod.EXPRESS, NAME));
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         m.writeTo(out);
         String raw = out.toString(java.nio.charset.StandardCharsets.US_ASCII).toLowerCase();
@@ -131,7 +131,7 @@ class OrderEmailTest {
     @Test
     void badRecipientIsRefusedNotSplit() {
         CheckoutDetails d = new CheckoutDetails("Ali", "a@example.com, b@example.com", "03001234567",
-                Delivery.PICKUP, "", "");
+                DeliveryMethod.PICKUP, "", "");
         Order o = new Order(1, d, List.of(new OrderLine("X", List.of("p"), 1, 1)), 0, OrderStatus.PAID,
                 EmailStatus.NOT_SENT, Instant.now());
         assertThrows(jakarta.mail.MessagingException.class, () -> OrderEmail.create(o, session, FROM));

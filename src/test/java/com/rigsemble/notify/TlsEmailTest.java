@@ -1,6 +1,6 @@
 package com.rigsemble.notify;
 
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,7 +40,7 @@ class TlsEmailTest {
         try (FakeSmtpServer server = new FakeSmtpServer(serverTls(security), FakeSmtpServer.Ending.NORMAL,
                 cert.serverContext())) {
             assertEquals(EmailStatus.SENT,
-                    sender(server, security, cert).send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+                    sender(server, security, cert).send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
             assertEquals(1, server.received());
         }
     }
@@ -54,7 +54,7 @@ class TlsEmailTest {
                 serverCert.serverContext())) {
             SmtpEmailSender sender = sender(server, security, otherCert);
             IOException e = assertThrows(IOException.class,
-                    () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+                    () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
             assertFalse(e.getMessage().contains("ali@example.com"));
             assertEquals(0, server.received());
         }
@@ -67,7 +67,7 @@ class TlsEmailTest {
         try (FakeSmtpServer server = new FakeSmtpServer(serverTls(security), FakeSmtpServer.Ending.NORMAL,
                 cert.serverContext())) {
             SmtpEmailSender sender = sender(server, security, cert);
-            assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+            assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
             assertEquals(0, server.received());
         }
     }

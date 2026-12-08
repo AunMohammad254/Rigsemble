@@ -4,7 +4,7 @@ import com.rigsemble.Money;
 import com.rigsemble.build.Advisor;
 import com.rigsemble.build.Build;
 import com.rigsemble.build.Compatibility;
-import com.rigsemble.build.Purpose;
+import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 import javafx.css.PseudoClass;
@@ -307,7 +307,7 @@ class BuilderScreenTest {
                     text("#auto-build-message"));
             assertFalse(find(".toast").isVisible());
 
-            state.setPurpose(Purpose.EDITING);
+            state.setPurpose(PurposeProfile.EDITING);
             assertFalse(find("#auto-build-message").isVisible(), "old message stays after a purpose change");
             fire("#auto-build");
             assertTrue(find("#auto-build-message").isVisible());
@@ -358,11 +358,11 @@ class BuilderScreenTest {
         withBuilder(() -> {
             ToggleButton editing = (ToggleButton) find("#purpose-editing");
             editing.fire();
-            assertEquals(Purpose.EDITING, state.getPurpose());
+            assertEquals(PurposeProfile.EDITING, state.getPurpose());
             assertEquals("Prism Pro", text("#build-name"));
             editing.fire();
             assertTrue(editing.isSelected());
-            state.setPurpose(Purpose.AI_ML);
+            state.setPurpose(PurposeProfile.AI_ML);
             assertTrue(((ToggleButton) find("#purpose-ai_ml")).isSelected());
             return null;
         });

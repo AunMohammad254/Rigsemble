@@ -2,7 +2,7 @@ package com.rigsemble.notify;
 
 import com.rigsemble.Money;
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
 import jakarta.mail.Message;
@@ -60,7 +60,7 @@ public final class OrderEmail {
         return sb.toString();
     }
 
-    private static String deliveryLabel(Delivery delivery) {
+    private static String deliveryLabel(DeliveryMethod delivery) {
         return delivery.label() + " (" + delivery.note() + ")";
     }
 
@@ -80,7 +80,7 @@ public final class OrderEmail {
         }
         sb.append("\nSubtotal: ").append(Money.format(order.subtotalPkr())).append("\n");
         sb.append("Delivery: ").append(deliveryLabel(d.delivery())).append("\n");
-        if (d.delivery() != Delivery.PICKUP) {
+        if (d.delivery().needsAddress()) {
             sb.append("Deliver to: ").append(d.address()).append(", ").append(d.city()).append("\n");
         }
         sb.append("Delivery fee: ").append(Money.format(order.deliveryFeePkr())).append("\n");
@@ -127,7 +127,7 @@ public final class OrderEmail {
         sb.append("</table>");
         sb.append("<p style=\"margin:16px 0 0 0;\"><strong>Delivery:</strong> ")
                 .append(escape(deliveryLabel(d.delivery()))).append("</p>");
-        if (d.delivery() != Delivery.PICKUP) {
+        if (d.delivery().needsAddress()) {
             sb.append("<p style=\"margin:4px 0 0 0;\"><strong>Deliver to:</strong> ")
                     .append(dir(d.address())).append(", ").append(dir(d.city())).append("</p>");
         }

@@ -1,9 +1,7 @@
 package com.rigsemble.order;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Checks checkout details. Returns a short, fixable message per bad field, in {@link Field} order. */
@@ -20,7 +18,6 @@ public final class CheckoutValidator {
     private static final Pattern LABEL = Pattern.compile("[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?");
     private static final Pattern TLD = Pattern.compile("[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59}");
     private static final Pattern PHONE = Pattern.compile("(\\+92|0)3\\d{9}");
-    private static final Set<String> EXPRESS_CITIES = Set.of("lahore", "karachi", "islamabad");
 
     private CheckoutValidator() {
     }
@@ -50,7 +47,7 @@ public final class CheckoutValidator {
             errors.put(Field.PHONE, "Enter a mobile number like 0300 1234567");
         }
 
-        if (d.delivery() != Delivery.PICKUP) {
+        if (d.delivery().needsAddress()) {
             String address = d.address();
             if (address.isEmpty()) {
                 errors.put(Field.ADDRESS, "Enter your delivery address");
@@ -67,9 +64,8 @@ public final class CheckoutValidator {
                 errors.put(Field.CITY, "Remove line breaks from the city");
             } else if (city.length() > CITY_MAX) {
                 errors.put(Field.CITY, "Shorten the city to " + CITY_MAX + " characters or fewer");
-            } else if (d.delivery() == Delivery.EXPRESS
-                    && !EXPRESS_CITIES.contains(city.toLowerCase(Locale.ROOT))) {
-                errors.put(Field.CITY, "Express is only available in Lahore, Karachi and Islamabad");
+            } else {
+                d.delivery().cityProblem(city).ifPresent(problem -> errors.put(Field.CITY, problem));
             }
         }
         return errors;

@@ -1,7 +1,7 @@
 package com.rigsemble.storage;
 
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
@@ -48,7 +48,7 @@ public final class OrderRepository {
                 ps.setString(1, details.fullName());
                 ps.setString(2, details.email());
                 ps.setString(3, details.phone());
-                ps.setString(4, details.delivery().name());
+                ps.setString(4, details.delivery().code());
                 ps.setString(5, details.address());
                 ps.setString(6, details.city());
                 ps.setLong(7, fee);
@@ -85,7 +85,7 @@ public final class OrderRepository {
                 ps.setString(1, d.fullName());
                 ps.setString(2, d.email());
                 ps.setString(3, d.phone());
-                ps.setString(4, d.delivery().name());
+                ps.setString(4, d.delivery().code());
                 ps.setString(5, d.address());
                 ps.setString(6, d.city());
                 ps.setLong(7, order.deliveryFeePkr());
@@ -185,7 +185,7 @@ public final class OrderRepository {
                     return Optional.empty();
                 }
                 details = new CheckoutDetails(rs.getString("full_name"), rs.getString("email"), rs.getString("phone"),
-                        Delivery.valueOf(rs.getString("delivery")), rs.getString("address"), rs.getString("city"));
+                        DeliveryMethod.fromCode(rs.getString("delivery")), rs.getString("address"), rs.getString("city"));
                 fee = rs.getLong("delivery_fee_pkr");
                 status = OrderStatus.valueOf(rs.getString("status"));
                 emailStatus = EmailStatus.valueOf(rs.getString("email_status"));

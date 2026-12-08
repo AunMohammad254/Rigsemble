@@ -41,6 +41,11 @@ public abstract class Part {
 
     public abstract Category category();
 
+    /** Watts this part adds to the power supply's load. Small parts are covered by the build's fixed allowance. */
+    public int powerDrawW() {
+        return 0;
+    }
+
     @Override
     public final boolean equals(Object o) {
         return this == o || (o != null && getClass() == o.getClass() && id.equals(((Part) o).id));

@@ -1,7 +1,7 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.build.Build;
-import com.rigsemble.build.Purpose;
+import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.order.Cart;
@@ -31,7 +31,7 @@ public final class AppState implements AutoCloseable {
     private final Catalog catalog;
     private final Cart cart = new Cart();
     private final ObjectProperty<Build> build;
-    private final ObjectProperty<Purpose> purpose = new SimpleObjectProperty<>(this, "purpose", Purpose.GAMING);
+    private final ObjectProperty<PurposeProfile> purpose = new SimpleObjectProperty<>(this, "purpose", PurposeProfile.GAMING);
     private final LongProperty budgetPkr = new SimpleLongProperty(this, "budgetPkr", STARTING_BUDGET_PKR);
     private final ObjectProperty<Category> activeCategory =
             new SimpleObjectProperty<>(this, "activeCategory", Category.GPU);
@@ -63,15 +63,15 @@ public final class AppState implements AutoCloseable {
         build.set(value);
     }
 
-    public ObjectProperty<Purpose> purposeProperty() {
+    public ObjectProperty<PurposeProfile> purposeProperty() {
         return purpose;
     }
 
-    public Purpose getPurpose() {
+    public PurposeProfile getPurpose() {
         return purpose.get();
     }
 
-    public void setPurpose(Purpose value) {
+    public void setPurpose(PurposeProfile value) {
         purpose.set(value);
     }
 

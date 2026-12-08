@@ -96,9 +96,9 @@ public final class Build {
         return total;
     }
 
-    /** Estimated power draw in watts: CPU + GPU + a fixed allowance for the rest. */
+    /** Estimated power draw in watts: what each part draws, plus a fixed allowance for the rest. */
     public int drawW() {
-        return cpu().tdpW() + gpu().tdpW() + BASE_DRAW_W;
+        return parts().stream().mapToInt(Part::powerDrawW).sum() + BASE_DRAW_W;
     }
 
     @Override

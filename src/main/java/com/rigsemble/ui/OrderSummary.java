@@ -1,7 +1,7 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.Money;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
 import javafx.scene.control.Label;
@@ -15,7 +15,7 @@ import java.util.List;
 /** The builds in an order, with the delivery fee and total. */
 final class OrderSummary extends VBox {
 
-    OrderSummary(List<OrderLine> lines, Delivery delivery, long deliveryFeePkr, long totalPkr, boolean showParts) {
+    OrderSummary(List<OrderLine> lines, DeliveryMethod delivery, long deliveryFeePkr, long totalPkr, boolean showParts) {
         super(12);
         getChildren().add(BuilderUi.wrappingLabel("ORDER SUMMARY · SAMPLE PRICES", "kicker"));
         for (OrderLine line : lines) {

@@ -5,7 +5,7 @@ import com.rigsemble.catalog.SampleCatalog;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderStatus;
@@ -146,7 +146,7 @@ class OrderServiceTest {
     }
 
     static CheckoutDetails details(String name) {
-        return new CheckoutDetails(name, "a@example.com", "0300 1234567", Delivery.STANDARD, "12 Gulberg", "Lahore");
+        return new CheckoutDetails(name, "a@example.com", "0300 1234567", DeliveryMethod.STANDARD, "12 Gulberg", "Lahore");
     }
 
     Order submitted() {
@@ -245,7 +245,7 @@ class OrderServiceTest {
     @Test
     void resubmitUpdatesSameOrder() {
         Order o = submitted();
-        CheckoutDetails changed = new CheckoutDetails("Sara", "s@example.com", "0301 7654321", Delivery.PICKUP, "", "");
+        CheckoutDetails changed = new CheckoutDetails("Sara", "s@example.com", "0301 7654321", DeliveryMethod.PICKUP, "", "");
         Order again = service.submit(OptionalLong.of(o.id()), cart, changed);
         assertEquals(o.id(), again.id());
         assertEquals(changed, stored(o.id()).details());
@@ -281,7 +281,7 @@ class OrderServiceTest {
     @Test
     void submitRefusesEmptyCartAndBadDetailsWithoutTouchingStorage() {
         assertThrows(IllegalArgumentException.class, () -> service.submit(OptionalLong.empty(), new Cart(), details("Ali")));
-        CheckoutDetails bad = new CheckoutDetails("", "nope", "1", Delivery.STANDARD, "", "");
+        CheckoutDetails bad = new CheckoutDetails("", "nope", "1", DeliveryMethod.STANDARD, "", "");
         assertThrows(IllegalArgumentException.class, () -> service.submit(OptionalLong.empty(), cart, bad));
         Order o = submitted();
         assertThrows(IllegalArgumentException.class, () -> service.submit(OptionalLong.of(o.id()), cart, bad));

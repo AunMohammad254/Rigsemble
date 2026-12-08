@@ -2,7 +2,7 @@ package com.rigsemble.notify;
 
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.AfterEach;
@@ -48,7 +48,7 @@ class EmailSenderTest {
     void sendsOneMessageOverSmtp() throws Exception {
         EmailSender sender = EmailSender.from(
                 Optional.of(settings(mail.getSmtp().getPort(), EmailSettings.Security.NONE)), dir);
-        assertEquals(EmailStatus.SENT, sender.send(OrderEmailTest.order(Delivery.EXPRESS, OrderEmailTest.NAME)));
+        assertEquals(EmailStatus.SENT, sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, OrderEmailTest.NAME)));
         MimeMessage[] got = mail.getReceivedMessages();
         assertEquals(1, got.length);
         assertEquals("Rigsemble order RS-000001 confirmed", got[0].getSubject());
@@ -63,7 +63,7 @@ class EmailSenderTest {
             closed = s.getLocalPort();
         }
         EmailSender sender = EmailSender.from(Optional.of(settings(closed, EmailSettings.Security.NONE)), dir);
-        assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+        assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
     }
 
     @Test
@@ -71,7 +71,7 @@ class EmailSenderTest {
         EmailSender sender = EmailSender.from(
                 Optional.of(settings(mail.getSmtp().getPort(), EmailSettings.Security.STARTTLS)), dir);
         IOException e = assertThrows(IOException.class,
-                () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+                () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
         assertFalse(e.getMessage().contains("ali@example.com"));
         assertEquals(0, mail.getReceivedMessages().length, "nothing may be sent unencrypted");
     }
@@ -80,7 +80,7 @@ class EmailSenderTest {
     void implicitTlsRefusesAServerThatIsNotTls() {
         EmailSender sender = EmailSender.from(
                 Optional.of(settings(mail.getSmtp().getPort(), EmailSettings.Security.SSL)), dir);
-        assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+        assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
         assertEquals(0, mail.getReceivedMessages().length);
     }
 
@@ -88,14 +88,14 @@ class EmailSenderTest {
     void outboxWritesAnEmlFileAndReplacesAnOldOne() throws Exception {
         Path outbox = dir.resolve("deep/outbox");
         EmailSender sender = EmailSender.from(Optional.empty(), outbox);
-        assertEquals(EmailStatus.SAVED_TO_OUTBOX, sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+        assertEquals(EmailStatus.SAVED_TO_OUTBOX, sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
         Path file = outbox.resolve("RS-000001.eml");
         assertTrue(Files.isRegularFile(file));
         String first = Files.readString(file, StandardCharsets.ISO_8859_1);
         assertTrue(first.contains("Subject: Rigsemble order RS-000001 confirmed"));
         assertTrue(first.contains("From: Rigsemble <no-reply@rigsemble.invalid>"));
 
-        sender.send(OrderEmailTest.order(Delivery.PICKUP, "Sara"));
+        sender.send(OrderEmailTest.order(DeliveryMethod.PICKUP, "Sara"));
         try (var files = Files.list(outbox)) {
             assertEquals(1, files.count(), "no temp files left behind");
         }
@@ -106,7 +106,7 @@ class EmailSenderTest {
     void outboxFailureIsAnIoException() throws Exception {
         Path blocker = Files.writeString(dir.resolve("file"), "x");
         EmailSender sender = EmailSender.from(Optional.empty(), blocker.resolve("outbox"));
-        assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+        assertThrows(IOException.class, () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
     }
 
     @Test
@@ -114,7 +114,7 @@ class EmailSenderTest {
         Path blocker = Files.writeString(dir.resolve("file"), "x");
         EmailSender sender = EmailSender.from(Optional.empty(), blocker.resolve("outbox"));
         IOException e = assertThrows(EmailSendException.class,
-                () -> sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+                () -> sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
         assertFalse(e.getMessage().contains(dir.toString()) || e.getMessage().contains("file")
                 || e.getMessage().contains("Ali") || e.getMessage().contains("RS-"), e.getMessage());
     }
@@ -123,7 +123,7 @@ class EmailSenderTest {
         try (FakeSmtpServer server = new FakeSmtpServer(FakeSmtpServer.Tls.NONE, ending, null)) {
             EmailSender sender = EmailSender.from(
                     Optional.of(settings(server.port(), EmailSettings.Security.NONE)), dir);
-            assertEquals(EmailStatus.SENT, sender.send(OrderEmailTest.order(Delivery.EXPRESS, "Ali")));
+            assertEquals(EmailStatus.SENT, sender.send(OrderEmailTest.order(DeliveryMethod.EXPRESS, "Ali")));
             assertEquals(1, server.received());
         }
     }

@@ -2,7 +2,6 @@ package com.rigsemble.ui;
 
 import com.rigsemble.build.Build;
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
 import com.rigsemble.order.Order;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -22,7 +21,7 @@ final class ConfirmationScreen extends PurchaseScreen {
         this.session = session;
         Order order = session.order();
         CheckoutDetails details = order.details();
-        boolean pickup = details.delivery() == Delivery.PICKUP;
+        boolean pickup = !details.delivery().needsAddress();
 
         Label title = BuilderUi.wrappingLabel("Order " + order.number() + " placed", "title");
         HBox heading = new HBox(10, Icons.CHECK_CIRCLE.node(26), title);

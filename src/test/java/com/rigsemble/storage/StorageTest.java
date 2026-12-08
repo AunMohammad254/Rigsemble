@@ -10,7 +10,7 @@ import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.SampleCatalog;
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
@@ -46,7 +46,7 @@ class StorageTest {
         return dir.resolve("data").resolve("rigsemble.db");
     }
 
-    private static CheckoutDetails details(String name, Delivery delivery) {
+    private static CheckoutDetails details(String name, DeliveryMethod delivery) {
         return new CheckoutDetails(name, "a@example.com", "0300 1234567", delivery, "12 Gulberg", "Lahore");
     }
 
@@ -144,7 +144,7 @@ class StorageTest {
     void aReadSeesOneConsistentOrderEvenWhenAWriterTriesToChangeItMidway() throws Exception {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order o = repo.create(details("Ali", Delivery.STANDARD), List.of(line("Old", 10, 1, "a")));
+        Order o = repo.create(details("Ali", DeliveryMethod.STANDARD), List.of(line("Old", 10, 1, "a")));
         CountDownLatch paused = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -163,7 +163,7 @@ class StorageTest {
 
             // With the default journal mode the open read holds a shared lock, so the writer's commit
             // cannot finish: it waits out the busy timeout and fails, and nothing is written.
-            Order changed = o.updated(details("Ali", Delivery.EXPRESS), List.of(line("New", 99, 2, "b")));
+            Order changed = o.updated(details("Ali", DeliveryMethod.EXPRESS), List.of(line("New", 99, 2, "b")));
             assertThrows(StorageException.class, () -> repo.save(changed));
 
             release.countDown();
@@ -186,7 +186,7 @@ class StorageTest {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
         CatalogRepository catalog = new CatalogRepository(db);
-        Order o = repo.create(details("Secretive Customer", Delivery.STANDARD), List.of(line("B", 1, 1)));
+        Order o = repo.create(details("Secretive Customer", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
         repo.save(o.withStatus(OrderStatus.PAID));
 
         sql(file(), "UPDATE orders SET created_at = 'not a date'");
@@ -235,7 +235,7 @@ class StorageTest {
     @Test
     void noConnectionStaysOpenSoTheFileCanBeMoved() throws Exception {
         Database db = Database.open(file());
-        new OrderRepository(db).create(details("Ali", Delivery.STANDARD), List.of(line("Build", 1000, 1, "CPU")));
+        new OrderRepository(db).create(details("Ali", DeliveryMethod.STANDARD), List.of(line("Build", 1000, 1, "CPU")));
         new CatalogRepository(db).load();
         Path moved = dir.resolve("moved.db");
         Files.move(file(), moved);
@@ -252,7 +252,7 @@ class StorageTest {
     void orderSurvivesReopeningWithUrduTextAndApostrophe() {
         Database db = Database.open(file());
         CheckoutDetails d = new CheckoutDetails("Aun O'Brien عون اباس", "a@example.com",
-                "0300 1234567", Delivery.EXPRESS, "مکان 12, Gulberg", "Lahore");
+                "0300 1234567", DeliveryMethod.EXPRESS, "مکان 12, Gulberg", "Lahore");
         Order created = new OrderRepository(db).create(d,
                 List.of(line("میرا PC's", 519_500, 2, "AMD Ryzen 7", "Part, with; delimiters | and ' quote")));
 
@@ -269,10 +269,10 @@ class StorageTest {
     void createSetsStatusFeeAndTime() {
         Database db = Database.open(file());
         Instant before = Instant.now();
-        Order o = new OrderRepository(db).create(details("Ali", Delivery.EXPRESS), List.of(line("B", 10, 1)));
+        Order o = new OrderRepository(db).create(details("Ali", DeliveryMethod.EXPRESS), List.of(line("B", 10, 1)));
         assertEquals(OrderStatus.AWAITING_PAYMENT, o.status());
         assertEquals(EmailStatus.NOT_SENT, o.emailStatus());
-        assertEquals(Delivery.EXPRESS.feePkr(), o.deliveryFeePkr());
+        assertEquals(DeliveryMethod.EXPRESS.feePkr(), o.deliveryFeePkr());
         assertFalse(o.createdAt().isBefore(before));
         assertEquals(o.createdAt(), new OrderRepository(db).find(o.id()).orElseThrow().createdAt());
     }
@@ -281,10 +281,10 @@ class StorageTest {
     void orderNumbersAreNeverReused() throws Exception {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order a = repo.create(details("A", Delivery.STANDARD), List.of(line("B", 10, 1)));
-        Order b = repo.create(details("B", Delivery.STANDARD), List.of(line("B", 10, 1)));
+        Order a = repo.create(details("A", DeliveryMethod.STANDARD), List.of(line("B", 10, 1)));
+        Order b = repo.create(details("B", DeliveryMethod.STANDARD), List.of(line("B", 10, 1)));
         sql(file(), "DELETE FROM orders WHERE id = " + b.id());
-        Order c = repo.create(details("C", Delivery.STANDARD), List.of(line("B", 10, 1)));
+        Order c = repo.create(details("C", DeliveryMethod.STANDARD), List.of(line("B", 10, 1)));
         assertEquals(a.id() + 1, b.id());
         assertEquals(b.id() + 1, c.id());
     }
@@ -297,7 +297,7 @@ class StorageTest {
     @Test
     void changingACatalogPriceDoesNotChangeASavedOrder() throws Exception {
         Database db = Database.open(file());
-        Order o = new OrderRepository(db).create(details("Ali", Delivery.STANDARD),
+        Order o = new OrderRepository(db).create(details("Ali", DeliveryMethod.STANDARD),
                 List.of(line("Build", 519_500, 1, "AMD Ryzen 7 7800X3D")));
         sql(file(), "UPDATE parts SET price_pkr = 1");
         Order loaded = new OrderRepository(db).find(o.id()).orElseThrow();
@@ -309,10 +309,10 @@ class StorageTest {
     void savingAMultiLineOrderKeepsLineOrderAndReplacesOldLines() {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order o = repo.create(details("Ali", Delivery.STANDARD),
+        Order o = repo.create(details("Ali", DeliveryMethod.STANDARD),
                 List.of(line("Old1", 10, 1, "x", "y"), line("Old2", 20, 2, "z"), line("Old3", 30, 3)));
         List<OrderLine> fresh = List.of(line("Zed", 5, 1, "p3", "p1", "p2"), line("Alpha", 6, 4), line("Mid", 7, 2, "q"));
-        repo.save(o.updated(details("Ali", Delivery.EXPRESS), fresh));
+        repo.save(o.updated(details("Ali", DeliveryMethod.EXPRESS), fresh));
 
         Order loaded = repo.find(o.id()).orElseThrow();
         assertEquals(fresh, loaded.lines());
@@ -323,7 +323,7 @@ class StorageTest {
     @Test
     void savingAMissingOrderThrowsStorageException() {
         Database db = Database.open(file());
-        Order ghost = new Order(77, details("Ali", Delivery.STANDARD), List.of(line("B", 1, 1)), 0,
+        Order ghost = new Order(77, details("Ali", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)), 0,
                 OrderStatus.AWAITING_PAYMENT, EmailStatus.NOT_SENT, Instant.now());
         assertThrows(StorageException.class, () -> new OrderRepository(db).save(ghost));
     }
@@ -332,7 +332,7 @@ class StorageTest {
     void paidOrderAcceptsOnlyAnEmailStatusChange() {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order paid = repo.create(details("Ali", Delivery.STANDARD), List.of(line("B", 10, 1, "a"))).withStatus(OrderStatus.PAID);
+        Order paid = repo.create(details("Ali", DeliveryMethod.STANDARD), List.of(line("B", 10, 1, "a"))).withStatus(OrderStatus.PAID);
         repo.save(paid);
 
         repo.save(paid.withEmailStatus(EmailStatus.SENT));
@@ -345,7 +345,7 @@ class StorageTest {
         Order otherStatus = new Order(stored.id(), stored.details(), stored.lines(), stored.deliveryFeePkr(),
                 OrderStatus.PAYMENT_FAILED, stored.emailStatus(), stored.createdAt());
         assertThrows(IllegalStateException.class, () -> repo.save(otherStatus));
-        Order otherDetails = new Order(stored.id(), details("Someone Else", Delivery.STANDARD), stored.lines(),
+        Order otherDetails = new Order(stored.id(), details("Someone Else", DeliveryMethod.STANDARD), stored.lines(),
                 stored.deliveryFeePkr(), OrderStatus.PAID, stored.emailStatus(), stored.createdAt());
         assertThrows(IllegalStateException.class, () -> repo.save(otherDetails));
 
@@ -360,11 +360,11 @@ class StorageTest {
     void aFailureMidwayThroughASaveRollsEverythingBack() throws Exception {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order o = repo.create(details("Ali", Delivery.STANDARD), List.of(line("Keep", 10, 1, "a", "b"), line("Keep2", 20, 2)));
+        Order o = repo.create(details("Ali", DeliveryMethod.STANDARD), List.of(line("Keep", 10, 1, "a", "b"), line("Keep2", 20, 2)));
         sql(file(), "CREATE TRIGGER boom BEFORE INSERT ON order_line_parts WHEN NEW.name = 'BOOM'"
                 + " BEGIN SELECT RAISE(ABORT, 'boom'); END");
 
-        Order bad = o.updated(details("Changed Name", Delivery.EXPRESS), List.of(line("New", 1, 1, "fine", "BOOM")));
+        Order bad = o.updated(details("Changed Name", DeliveryMethod.EXPRESS), List.of(line("New", 1, 1, "fine", "BOOM")));
         StorageException e = assertThrows(StorageException.class, () -> repo.save(bad));
         assertNotNull(e.getCause());
 
@@ -378,12 +378,12 @@ class StorageTest {
     void awaitingEmailReturnsPaidNotSentAndFailedInIdOrder() {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order a = repo.create(details("A", Delivery.STANDARD), List.of(line("B", 1, 1)));
-        Order b = repo.create(details("B", Delivery.STANDARD), List.of(line("B", 1, 1)));
-        Order c = repo.create(details("C", Delivery.STANDARD), List.of(line("B", 1, 1)));
-        Order d = repo.create(details("D", Delivery.STANDARD), List.of(line("B", 1, 1)));
-        Order e = repo.create(details("E", Delivery.STANDARD), List.of(line("B", 1, 1)));
-        Order f = repo.create(details("F", Delivery.STANDARD), List.of(line("B", 1, 1)));
+        Order a = repo.create(details("A", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
+        Order b = repo.create(details("B", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
+        Order c = repo.create(details("C", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
+        Order d = repo.create(details("D", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
+        Order e = repo.create(details("E", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
+        Order f = repo.create(details("F", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
         repo.save(e.withStatus(OrderStatus.PAID));
         repo.save(b.withStatus(OrderStatus.PAID));
         repo.save(c.withStatus(OrderStatus.PAID).withEmailStatus(EmailStatus.SENT));
@@ -419,7 +419,7 @@ class StorageTest {
     void errorMessagesNameTheFileButNotCustomerDetails() throws Exception {
         Database db = Database.open(file());
         OrderRepository repo = new OrderRepository(db);
-        Order o = repo.create(details("Secretive Customer", Delivery.STANDARD), List.of(line("B", 1, 1)));
+        Order o = repo.create(details("Secretive Customer", DeliveryMethod.STANDARD), List.of(line("B", 1, 1)));
         sql(file(), "CREATE TRIGGER boom BEFORE UPDATE ON orders BEGIN SELECT RAISE(ABORT, 'boom'); END");
         StorageException e = assertThrows(StorageException.class, () -> repo.save(o.withEmailStatus(EmailStatus.SENT)));
         assertTrue(e.getMessage().contains("rigsemble.db"));
@@ -434,7 +434,7 @@ class StorageTest {
         try (Connection locker = DriverManager.getConnection("jdbc:sqlite:" + file()); Statement s = locker.createStatement()) {
             s.execute("BEGIN EXCLUSIVE");
             long start = System.nanoTime();
-            assertThrows(StorageException.class, () -> repo.create(details("Ali", Delivery.STANDARD), List.of(line("B", 1, 1))));
+            assertThrows(StorageException.class, () -> repo.create(details("Ali", DeliveryMethod.STANDARD), List.of(line("B", 1, 1))));
             long ms = (System.nanoTime() - start) / 1_000_000;
             assertTrue(ms >= 2_000, "waited " + ms + " ms");
             assertTrue(ms < 15_000, "waited " + ms + " ms");

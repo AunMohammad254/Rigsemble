@@ -3,7 +3,7 @@ package com.rigsemble.ui;
 import com.rigsemble.build.Build;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CheckoutDetails;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderLine;
@@ -157,7 +157,7 @@ class AppStartupTest {
         Cart cart = new Cart();
         cart.add("Vanguard Pro", Build.starter(Builds.CATALOG));
         Order order = orders.create(new CheckoutDetails("Test Customer", "name@example.com", "0300 1234567",
-                Delivery.PICKUP, "", ""), cart.lines().stream().map(OrderLine::from).toList());
+                DeliveryMethod.PICKUP, "", ""), cart.lines().stream().map(OrderLine::from).toList());
         orders.save(order.withStatus(OrderStatus.PAID));
 
         launch(temp);

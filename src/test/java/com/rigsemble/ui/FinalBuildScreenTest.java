@@ -341,7 +341,7 @@ class FinalBuildScreenTest {
         FxTest.onFx(() -> {
             FinalBuildScreen screen = show(true);
             assertTrue(texts(screen).contains("Vanguard Pro"));
-            state.setPurpose(com.rigsemble.build.Purpose.EDITING);
+            state.setPurpose(com.rigsemble.build.PurposeProfile.EDITING);
             layOut(screen);
             String name = new PerformanceEstimator().buildName(state.getBuild(), state.getPurpose());
             assertTrue(texts(screen).contains(name));
@@ -382,7 +382,7 @@ class FinalBuildScreenTest {
         java.lang.ref.WeakReference<FinalBuildScreen> reference = FxTest.onFx(() -> {
             java.lang.ref.WeakReference<FinalBuildScreen> weak = showInWindowAndReplace(stage);
             state.setBuild(Builds.with("psu-1000"));
-            state.setPurpose(com.rigsemble.build.Purpose.AI_ML);
+            state.setPurpose(com.rigsemble.build.PurposeProfile.AI_ML);
             return weak;
         });
         // The toolkit lets go of a replaced node on a later pulse, so the JavaFX thread must be free between tries.

@@ -7,7 +7,7 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
 import com.rigsemble.build.PerformanceEstimator;
-import com.rigsemble.build.Purpose;
+import com.rigsemble.build.PurposeProfile;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Insets;
@@ -23,7 +23,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +41,7 @@ final class SummaryPanel extends VBox {
     private final Label compatibilityTitle = BuilderUi.label("", "compatibility-title");
     private final VBox checks = new VBox(6);
     private final VBox compatibilityBox = new VBox(9, compatibilityTitle, checks);
-    private final Map<Purpose, Score> scores = new EnumMap<>(Purpose.class);
+    private final Map<PurposeProfile, Score> scores = new LinkedHashMap<>();
     private final VBox adviceBox = new VBox();
     private final List<AdviceItem> advice = new ArrayList<>();
 
@@ -61,7 +61,7 @@ final class SummaryPanel extends VBox {
                 total, budgetBar, budgetNote);
 
         VBox performance = new VBox(10);
-        for (Purpose purpose : Purpose.values()) {
+        for (PurposeProfile purpose : PurposeProfile.all()) {
             Score score = new Score(purpose);
             scores.put(purpose, score);
             performance.getChildren().add(score);
@@ -159,11 +159,11 @@ final class SummaryPanel extends VBox {
     /** The estimated score for one purpose. */
     private static final class Score extends VBox {
 
-        private final Purpose purpose;
+        private final PurposeProfile purpose;
         private final Label grade = BuilderUi.label("", "note");
         private final Meter meter = new Meter("score-meter");
 
-        Score(Purpose purpose) {
+        Score(PurposeProfile purpose) {
             super(5);
             this.purpose = purpose;
             getChildren().addAll(

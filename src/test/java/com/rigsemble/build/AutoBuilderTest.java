@@ -34,7 +34,7 @@ class AutoBuilderTest {
         return out;
     }
 
-    private Optional<Build> bruteForce(Catalog c, Purpose purpose, long budget) {
+    private Optional<Build> bruteForce(Catalog c, PurposeProfile purpose, long budget) {
         Build best = null;
         for (Build b : allBuilds(c)) {
             if (b.totalPkr() > budget || !compat.isCompatible(b)) {
@@ -60,7 +60,7 @@ class AutoBuilderTest {
 
     @Test
     void budgetBoundary() {
-        for (Purpose p : Purpose.values()) {
+        for (PurposeProfile p : PurposeProfile.all()) {
             assertEquals(403_500, auto.find(catalog, p, 410_000).orElseThrow().totalPkr());
             assertEquals(403_500, auto.find(catalog, p, 403_500).orElseThrow().totalPkr());
             assertTrue(auto.find(catalog, p, 403_499).isEmpty());
@@ -70,7 +70,7 @@ class AutoBuilderTest {
 
     @Test
     void largeBudgetGivesCompatibleBuildWithinBudget() {
-        for (Purpose p : Purpose.values()) {
+        for (PurposeProfile p : PurposeProfile.all()) {
             Build b = auto.find(catalog, p, 1_200_000).orElseThrow();
             assertTrue(compat.isCompatible(b));
             assertTrue(b.totalPkr() <= 1_200_000);
@@ -80,7 +80,7 @@ class AutoBuilderTest {
     @Test
     void matchesBruteForceForEveryPurposeAndBudget() {
         long[] budgets = {403_500, 410_000, 450_000, 500_000, 560_000, 650_000, 700_000, 800_000, 900_000, 1_000_000, 1_200_000, 5_000_000};
-        for (Purpose p : Purpose.values()) {
+        for (PurposeProfile p : PurposeProfile.all()) {
             for (long budget : budgets) {
                 assertEquals(bruteForce(catalog, p, budget), auto.find(catalog, p, budget), p + " @ " + budget);
             }
@@ -102,9 +102,9 @@ class AutoBuilderTest {
     void missingCategoryGivesEmpty() {
         List<Part> noCase = catalog.all().stream().filter(p -> p.category() != Category.CASE).toList();
         Catalog partial = new Catalog(noCase);
-        assertTrue(auto.find(partial, Purpose.GAMING, 10_000_000).isEmpty());
+        assertTrue(auto.find(partial, PurposeProfile.GAMING, 10_000_000).isEmpty());
         assertTrue(auto.cheapest(partial).isEmpty());
-        assertTrue(auto.find(new Catalog(List.of()), Purpose.GAMING, 10_000_000).isEmpty());
+        assertTrue(auto.find(new Catalog(List.of()), PurposeProfile.GAMING, 10_000_000).isEmpty());
     }
 
     @Test
@@ -115,7 +115,7 @@ class AutoBuilderTest {
         parts.add(new com.rigsemble.catalog.Case("case-a", "A", "A", "a", 30_000, 600, 460, true));
         parts.add(new com.rigsemble.catalog.Case("case-b", "B", "B", "b", 30_000, 600, 460, true));
         Catalog tied = new Catalog(parts);
-        assertEquals("case-a", auto.find(tied, Purpose.GAMING, 10_000_000).orElseThrow().pcCase().id());
+        assertEquals("case-a", auto.find(tied, PurposeProfile.GAMING, 10_000_000).orElseThrow().pcCase().id());
         assertEquals("case-a", auto.cheapest(tied).orElseThrow().pcCase().id());
     }
 
@@ -126,7 +126,7 @@ class AutoBuilderTest {
             parts.add(catalog.parts(c).getFirst());
         }
         Catalog tiny = new Catalog(parts);
-        assertEquals(Build.starter(tiny), auto.find(tiny, Purpose.EDITING, 519_500).orElseThrow());
-        assertTrue(auto.find(tiny, Purpose.EDITING, 519_499).isEmpty());
+        assertEquals(Build.starter(tiny), auto.find(tiny, PurposeProfile.EDITING, 519_500).orElseThrow());
+        assertTrue(auto.find(tiny, PurposeProfile.EDITING, 519_499).isEmpty());
     }
 }

@@ -5,7 +5,7 @@ import com.rigsemble.build.AutoBuilder;
 import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
-import com.rigsemble.build.Purpose;
+import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 import javafx.beans.value.ChangeListener;
@@ -24,6 +24,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,7 +42,7 @@ final class SetupPanel extends VBox {
     private final AutoBuilder autoBuilder = new AutoBuilder();
     private final Compatibility compatibility = new Compatibility();
 
-    private final Map<Purpose, PurposeButton> purposes = new EnumMap<>(Purpose.class);
+    private final Map<PurposeProfile, PurposeButton> purposes = new LinkedHashMap<>();
     private final Label budgetValue = BuilderUi.label("", "small");
     private final Slider budget = new Slider(MIN_BUDGET_PKR, MAX_BUDGET_PKR, MIN_BUDGET_PKR);
     private final Button autoBuild = new Button("Auto-build", Icons.SPARKLE.node(13));
@@ -50,7 +51,7 @@ final class SetupPanel extends VBox {
     private final Map<Category, RailRow> rows = new EnumMap<>(Category.class);
 
     // Kept in fields because AppState outlives this panel and only holds them weakly.
-    private final ChangeListener<Purpose> purposeListener = (o, old, purpose) -> showPurpose(purpose);
+    private final ChangeListener<PurposeProfile> purposeListener = (o, old, purpose) -> showPurpose(purpose);
     private final ChangeListener<Number> budgetListener = (o, old, pkr) -> showBudget(pkr.longValue());
     private final ChangeListener<Object> partsListener = (o, old, value) -> showParts();
 
@@ -82,11 +83,11 @@ final class SetupPanel extends VBox {
             grid.getColumnConstraints().add(half);
         }
         ToggleGroup group = new ToggleGroup();
-        for (Purpose purpose : Purpose.values()) {
+        for (PurposeProfile purpose : PurposeProfile.all()) {
             PurposeButton button = new PurposeButton(purpose);
             button.setToggleGroup(group);
+            grid.add(button, purposes.size() % 2, purposes.size() / 2);
             purposes.put(purpose, button);
-            grid.add(button, purpose.ordinal() % 2, purpose.ordinal() / 2);
         }
         BuilderUi.chooseWithArrowKeys(grid, group);
         // Arrow keys select without an action event, so this follows the selection instead.
@@ -132,7 +133,7 @@ final class SetupPanel extends VBox {
         return rail;
     }
 
-    private void showPurpose(Purpose purpose) {
+    private void showPurpose(PurposeProfile purpose) {
         purposes.get(purpose).setSelected(true);
         showAutoBuildMessage("");
     }
@@ -197,12 +198,18 @@ final class SetupPanel extends VBox {
     /** A toggle that stays on when it is clicked again, because one purpose is always chosen. */
     private static final class PurposeButton extends ToggleButton {
 
-        private final Purpose purpose;
+        private static final Map<PurposeProfile, Icons> ICONS = Map.of(
+                PurposeProfile.GAMING, Icons.GAME_CONTROLLER,
+                PurposeProfile.PROGRAMMING, Icons.CODE,
+                PurposeProfile.EDITING, Icons.FILM_STRIP,
+                PurposeProfile.AI_ML, Icons.BRAIN);
 
-        PurposeButton(Purpose purpose) {
-            super(purpose.label(), icon(purpose).node(13));
+        private final PurposeProfile purpose;
+
+        PurposeButton(PurposeProfile purpose) {
+            super(purpose.label(), ICONS.get(purpose).node(13));
             this.purpose = purpose;
-            setId("purpose-" + purpose.name().toLowerCase(Locale.ROOT));
+            setId("purpose-" + purpose.label().toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "_"));
             getStyleClass().add("purpose");
             setMaxWidth(Double.MAX_VALUE);
         }
@@ -214,14 +221,6 @@ final class SetupPanel extends VBox {
             }
         }
 
-        private static Icons icon(Purpose purpose) {
-            return switch (purpose) {
-                case GAMING -> Icons.GAME_CONTROLLER;
-                case PROGRAMMING -> Icons.CODE;
-                case EDITING -> Icons.FILM_STRIP;
-                case AI_ML -> Icons.BRAIN;
-            };
-        }
     }
 
     /** One chosen part. Clicking it shows the options of its category. */

@@ -6,7 +6,7 @@ import com.rigsemble.checkout.OrderService;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.CartLine;
 import com.rigsemble.order.CheckoutValidator.Field;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderStatus;
@@ -256,7 +256,7 @@ class PurchaseFlowTest {
             field(Field.FULL_NAME).setText("Test Customer");
             field(Field.EMAIL).setText("not an email");
             field(Field.CITY).setText("Multan");
-            select(Delivery.EXPRESS);
+            select(DeliveryMethod.EXPRESS);
             button("#continue").fire();
             layout();
 
@@ -275,7 +275,7 @@ class PurchaseFlowTest {
             assertNull(error(Field.EMAIL));
             assertNull(field(Field.EMAIL).getAccessibleHelp());
             assertEquals("Enter a mobile number like 0300 1234567", error(Field.PHONE));
-            select(Delivery.STANDARD);
+            select(DeliveryMethod.STANDARD);
             assertNull(error(Field.CITY));
             field(Field.FULL_NAME).setText("");
             assertNull(error(Field.FULL_NAME), "new errors wait for the next submit");
@@ -356,27 +356,27 @@ class PurchaseFlowTest {
         FxTest.onFx(() -> {
             checkout();
             assertScreenSays("PKR 519,500");
-            select(Delivery.EXPRESS);
+            select(DeliveryMethod.EXPRESS);
             assertScreenSays("PKR 521,000");
-            select(Delivery.PICKUP);
+            select(DeliveryMethod.PICKUP);
             assertFalse(shown(field(Field.ADDRESS)));
             assertFalse(shown(field(Field.CITY)));
-            select(Delivery.STANDARD);
+            select(DeliveryMethod.STANDARD);
             assertTrue(shown(field(Field.ADDRESS)));
             assertEquals("12 Test Street", field(Field.ADDRESS).getText());
             assertEquals("Lahore", field(Field.CITY).getText());
-            select(Delivery.PICKUP);
+            select(DeliveryMethod.PICKUP);
             button("#continue").fire();
             return null;
         });
         FxWait.until(navigator.currentProperty(), Screen.PAYMENT);
-        assertEquals(Delivery.PICKUP, order().details().delivery());
+        assertEquals(DeliveryMethod.PICKUP, order().details().delivery());
         assertEquals("", order().details().address());
         FxTest.onFx(() -> {
             button("#back-to-checkout").fire();
             assertEquals("Test Customer", field(Field.FULL_NAME).getText());
             assertTrue(((RadioButton) scene.lookup("#delivery-PICKUP")).isSelected());
-            select(Delivery.STANDARD);
+            select(DeliveryMethod.STANDARD);
             assertEquals("12 Test Street", field(Field.ADDRESS).getText());
             return null;
         });
@@ -771,7 +771,7 @@ class PurchaseFlowTest {
     @Test
     void paidOrderClearsTheCustomersDetails() throws Exception {
         FxTest.onFx(() -> {
-            session.deliveryProperty().set(Delivery.EXPRESS);
+            session.deliveryProperty().set(DeliveryMethod.EXPRESS);
             return null;
         });
         toConfirmation();
@@ -932,7 +932,7 @@ class PurchaseFlowTest {
                 .filter(card -> card.getAccessibleText().startsWith(title)).findFirst().orElseThrow().fire();
     }
 
-    private void select(Delivery delivery) {
+    private void select(DeliveryMethod delivery) {
         ((RadioButton) scene.lookup("#delivery-" + delivery)).fire();
     }
 

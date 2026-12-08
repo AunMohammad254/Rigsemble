@@ -3,7 +3,7 @@ package com.rigsemble.ui;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CheckoutValidator;
 import com.rigsemble.order.CheckoutValidator.Field;
-import com.rigsemble.order.Delivery;
+import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.OrderLine;
 import com.rigsemble.ui.PurchaseSession.CheckoutProblem;
 import javafx.beans.property.StringProperty;
@@ -127,7 +127,7 @@ final class CheckoutScreen extends PurchaseScreen {
     private GridPane deliveryCards() {
         ToggleGroup group = new ToggleGroup();
         List<ChoiceCard> cards = new ArrayList<>();
-        for (Delivery delivery : Delivery.values()) {
+        for (DeliveryMethod delivery : DeliveryMethod.all()) {
             ChoiceCard card = new ChoiceCard(group, delivery.label(), delivery.note(),
                     OrderSummary.fee(delivery.feePkr()));
             card.setId("delivery-" + delivery);
@@ -170,13 +170,13 @@ final class CheckoutScreen extends PurchaseScreen {
     }
 
     private void showDelivery() {
-        BuilderUi.show(addressRow, session.deliveryProperty().get() != Delivery.PICKUP);
+        BuilderUi.show(addressRow, session.deliveryProperty().get().needsAddress());
         showSummary();
     }
 
     private void showSummary() {
         Cart cart = state.cart();
-        Delivery delivery = session.deliveryProperty().get();
+        DeliveryMethod delivery = session.deliveryProperty().get();
         summary.getChildren().setAll(new OrderSummary(cart.lines().stream().map(OrderLine::from).toList(), delivery,
                 delivery.feePkr(), cart.subtotalPkr() + delivery.feePkr(), false));
     }

@@ -3,21 +3,9 @@ package com.rigsemble.build;
 /** Estimated scores, frame rate, grade and name for a build. All arithmetic is on integers. */
 public final class PerformanceEstimator {
 
-    private static final String[] PREFIXES = {"Vanguard", "Forge", "Prism", "Synapse"};
-
     /** The 0-100 score for the purpose, rounded to the nearest whole number (halves round up). */
-    public int score(Build build, Purpose purpose) {
-        int g = build.gpu().score();
-        int c = build.cpu().score();
-        int r = build.memory().score();
-        // Weights in hundredths, so the sum is in hundredths of a point.
-        int hundredths = switch (purpose) {
-            case GAMING -> 72 * g + 28 * c;
-            case PROGRAMMING -> 60 * c + 40 * r;
-            case EDITING -> 40 * g + 40 * c + 20 * r;
-            case AI_ML -> 78 * g + 22 * r;
-        };
-        return roundHundredths(hundredths);
+    public int score(Build build, PurposeProfile purpose) {
+        return purpose.score(build);
     }
 
     /** Estimated 1440p ultra frames per second: 1.55 x GPU + 0.25 x CPU, rounded. */
@@ -39,9 +27,9 @@ public final class PerformanceEstimator {
     }
 
     /** A name such as "Vanguard Pro": purpose prefix, then Ultra / Pro / Core by GPU and CPU score. */
-    public String buildName(Build build, Purpose purpose) {
+    public String buildName(Build build, PurposeProfile purpose) {
         String suffix = build.gpu().score() >= 100 ? "Ultra" : build.cpu().score() >= 90 ? "Pro" : "Core";
-        return PREFIXES[purpose.ordinal()] + " " + suffix;
+        return purpose.namePrefix() + " " + suffix;
     }
 
     private static int roundHundredths(int hundredths) {

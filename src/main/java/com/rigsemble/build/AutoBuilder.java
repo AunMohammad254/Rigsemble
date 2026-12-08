@@ -17,7 +17,7 @@ public final class AutoBuilder {
      * The compatible build within budget (total at most the budget) with the highest score for the purpose,
      * then the lowest price, then the earliest in catalog order. Empty if none exists.
      */
-    public Optional<Build> find(Catalog catalog, Purpose purpose, long budgetPkr) {
+    public Optional<Build> find(Catalog catalog, PurposeProfile purpose, long budgetPkr) {
         return search(catalog, budgetPkr, (candidate, best) -> {
             int cs = estimator.score(candidate, purpose);
             int bs = estimator.score(best, purpose);

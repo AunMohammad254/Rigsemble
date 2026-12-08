@@ -1,24 +1,18 @@
 package com.rigsemble.catalog;
 
-public final class Gpu extends Part {
+public final class Gpu extends PoweredPart {
 
-    private final int tdpW;
     private final int score;
     private final int lengthPx;
     private final int heightPx;
     private final int fans;
 
     public Gpu(String id, String name, String shortName, String spec, long pricePkr, int tdpW, int score, int lengthPx, int heightPx, int fans) {
-        super(id, name, shortName, spec, pricePkr);
-        this.tdpW = tdpW;
+        super(id, name, shortName, spec, pricePkr, tdpW);
         this.score = score;
         this.lengthPx = lengthPx;
         this.heightPx = heightPx;
         this.fans = fans;
-    }
-
-    public int tdpW() {
-        return tdpW;
     }
 
     public int score() {
