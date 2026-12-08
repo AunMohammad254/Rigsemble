@@ -400,6 +400,14 @@ class OrderServiceTest {
         }
         assertEquals(EmailStatus.NOT_SENT, stored(a.id()).emailStatus());
         assertEquals(EmailStatus.SENT, stored(b.id()).emailStatus());
+        // The failure is logged with the order number and the exception class only.
+        assertEquals(1, logged.size());
+        java.util.logging.LogRecord record = logged.getFirst();
+        String text = new java.util.logging.SimpleFormatter().formatMessage(record);
+        assertEquals(java.util.logging.Level.WARNING, record.getLevel());
+        assertTrue(text.contains(a.number()) && text.contains("StorageException"), text);
+        assertTrue(!text.contains("example.com") && !text.contains("0300") && !text.contains("Ali"), text);
+        assertEquals(null, record.getThrown());
     }
 
     @Test

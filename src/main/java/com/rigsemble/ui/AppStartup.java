@@ -58,6 +58,7 @@ final class AppStartup implements AutoCloseable {
     private final StackPane host;
     private final Function<Path, Database> openDatabase;
     private final BiConsumer<AppState, PurchaseServices> showApp;
+    private final Function<Catalog, AppState> newState;
     private final ReadOnlyObjectWrapper<Phase> phase = new ReadOnlyObjectWrapper<>(this, "phase");
 
     private AppState state;
@@ -72,12 +73,19 @@ final class AppStartup implements AutoCloseable {
      */
     AppStartup(Path folder, MockPaymentGateway gateway, StackPane host, Function<Path, Database> openDatabase,
                BiConsumer<AppState, PurchaseServices> showApp) {
+        this(folder, gateway, host, openDatabase, showApp, AppState::new);
+    }
+
+    /** @param newState creates the state of the app. Tests use it to make that step fail. */
+    AppStartup(Path folder, MockPaymentGateway gateway, StackPane host, Function<Path, Database> openDatabase,
+               BiConsumer<AppState, PurchaseServices> showApp, Function<Catalog, AppState> newState) {
         this.folder = folder.toAbsolutePath();
         this.dataFile = this.folder.resolve("rigsemble.db");
         this.gateway = gateway;
         this.host = host;
         this.openDatabase = openDatabase;
         this.showApp = showApp;
+        this.newState = newState;
     }
 
     ReadOnlyObjectProperty<Phase> phaseProperty() {
@@ -166,16 +174,19 @@ final class AppStartup implements AutoCloseable {
             lock.close();
             return;
         }
-        AppState newState = new AppState(opened.catalog());
+        AppState created = null;
         try {
-            showApp.accept(newState, opened.services());
+            created = newState.apply(opened.catalog());
+            showApp.accept(created, opened.services());
         } catch (RuntimeException | Error e) {
-            newState.close();
+            if (created != null) {
+                created.close();
+            }
             lock.close();
             failed(e);
             return;
         }
-        state = newState;
+        state = created;
         services = opened.services();
         phase.set(Phase.READY);
         state.runAsync(() -> lock.run(() -> {

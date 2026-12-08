@@ -16,6 +16,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
@@ -124,7 +125,9 @@ class AppFlowTest {
 
             chooseInSearch("1000x");
             assertEquals("psu-1000", state.getBuild().psu().id());
-            addToCart();
+            addToCart(true);
+            assertEquals(1, state.cart().itemCount());
+            assertEquals("psu-1000", state.cart().lines().getFirst().build().psu().id());
             button("#open-cart").fire();
             button("#cart-checkout").fire();
             typeDetails();
@@ -269,15 +272,43 @@ class AppFlowTest {
         });
     }
 
-    /** Until the final build screen exists. */
     @Test
-    void reviewBuildIsHarmless() throws Exception {
+    void reviewBuildOpensTheFinalBuildScreenAndEditBuildComesBackWithTheSameBuild() throws Exception {
         launchWithSlowGateway();
         FxTest.onFx(() -> {
             Build before = state.getBuild();
             button("#review-build").fire();
-            assertNotNull(find("#review-build"));
+            assertNotNull(find("#add-to-cart"), "the final build screen is showing");
+            assertNull(find("#review-build"));
             assertSame(before, state.getBuild());
+
+            button("#edit-build").fire();
+            assertNotNull(find("#review-build"), "the builder is showing");
+            assertNull(find("#add-to-cart"));
+            assertSame(before, state.getBuild());
+            return null;
+        });
+    }
+
+    @Test
+    void changingAPartThroughSearchOnTheFinalBuildScreenReturnsToTheBuilderWithTheNewPart() throws Exception {
+        launchWithSlowGateway();
+        FxTest.onFx(() -> {
+            assertEquals("psu-750", state.getBuild().psu().id());
+            button("#review-build").fire();
+            assertNotNull(find("#add-to-cart"));
+
+            chooseInSearch("1000x");
+            assertNotNull(find("#review-build"), "search returns to the builder");
+            assertNull(find("#add-to-cart"));
+            assertEquals("psu-1000", state.getBuild().psu().id());
+
+            button("#review-build").fire();
+            assertTrue(text().contains("Corsair RM1000x") || text().contains("RM1000x"), "the new part is shown");
+            ((Button) find("#add-to-cart")).fire();
+            assertEquals(1, state.cart().itemCount());
+            assertEquals("psu-1000", state.cart().lines().getFirst().build().psu().id());
+            assertSame(state.getBuild(), state.cart().lines().getFirst().build());
             return null;
         });
     }
@@ -296,10 +327,20 @@ class AppFlowTest {
         FxWait.untilTrue(() -> find("#pay") != null);
     }
 
-    /** The final build screen will do this. */
     private void addToCart() {
-        state.cart().add("Vanguard Pro", state.getBuild());
-        state.cartChanged();
+        addToCart(false);
+    }
+
+    /** Reviews the build and adds it to the cart with the buttons, from the builder. */
+    private void addToCart(boolean tryThreeD) {
+        button("#review-build").fire();
+        if (tryThreeD && CaseView3D.isSupported()) {
+            ((ToggleButton) find("#view-3d")).fire();
+            assertNotNull(scene.getRoot().lookup(".case-view-3d"));
+        }
+        button("#add-to-cart").fire();
+        assertEquals("Added", button("#add-to-cart").getText());
+        button("#edit-build").fire();
     }
 
     private void typeDetails() {

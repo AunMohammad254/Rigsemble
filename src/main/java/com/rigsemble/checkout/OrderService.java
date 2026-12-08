@@ -82,7 +82,7 @@ public final class OrderService {
      * Charges the stored order. A paid order is returned as is, without calling the gateway. A decline saves
      * PAYMENT_FAILED. No answer (UNAVAILABLE, null or an exception from the gateway) leaves the order awaiting
      * payment. If the gateway approves but saving fails, the StorageException reaches the caller; a retry is
-     * safe because the gateway treats the order number as an idempotency key.
+     * safe because the gateway treats the order number together with the amount as an idempotency key.
      *
      * @throws NoSuchElementException if the id is unknown
      */
@@ -157,6 +157,8 @@ public final class OrderService {
                 sendEmail(waiting.id());
             } catch (RuntimeException e) {
                 // This order stays as it is; the rest still go out.
+                LOG.log(System.Logger.Level.WARNING, "Sending the waiting email failed for order {0}: {1}",
+                        waiting.number(), e.getClass().getName());
             }
         }
     }

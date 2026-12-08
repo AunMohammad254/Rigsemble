@@ -256,6 +256,32 @@ class AppStartupTest {
         }
     }
 
+    /** The state is made inside the guarded step, so a failure there also frees the folder and offers Try again. */
+    @Test
+    void failureWhileCreatingTheStateCanBeRetried() throws Exception {
+        AtomicInteger tries = new AtomicInteger();
+        Window w = FxTest.onFx(() -> {
+            Window created = new Window();
+            created.scene = RigsembleApp.emptyScene();
+            created.startup = new AppStartup(temp, new MockPaymentGateway(Duration.ZERO),
+                    (StackPane) created.scene.getRoot(), Database::open,
+                    (state, services) -> {
+                        created.state = state;
+                        RigsembleApp.fill(created.scene, state, services);
+                    }, catalog -> {
+                        if (tries.getAndIncrement() == 0) {
+                            throw new IllegalStateException("no state");
+                        }
+                        return new AppState(catalog);
+                    });
+            windows.add(created);
+            created.startup.open();
+            return created;
+        });
+        assertCouldNotStartThenRetry(w);
+        assertTrue(log.text().contains("java.lang.IllegalStateException"), log.text());
+    }
+
     private void assertCouldNotStartThenRetry(Window w) throws Exception {
         FxWait.until(w.startup.phaseProperty(), Phase.COULDNT_START);
         assertTrue(lockIsFree(temp));
