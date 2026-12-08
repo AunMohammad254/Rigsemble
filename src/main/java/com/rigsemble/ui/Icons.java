@@ -19,17 +19,29 @@ import java.util.regex.Pattern;
  * named after the file. Icons are coloured by the CSS colour {@code -icon-color}.
  */
 public enum Icons {
+    ARROW_RIGHT,
+    BRAIN,
+    CARET_DOWN,
+    CARET_UP,
+    CHECK,
     CHECK_CIRCLE,
     CIRCUITRY,
+    CODE,
+    COMPASS,
     CPU,
     CUBE,
     DESKTOP_TOWER,
+    FILM_STRIP,
+    GAME_CONTROLLER,
     GRAPHICS_CARD,
     HARD_DRIVES,
     LIGHTNING,
     MAGNIFYING_GLASS,
     MEMORY,
-    SHOPPING_CART_SIMPLE;
+    SHIELD_CHECK,
+    SHOPPING_CART_SIMPLE,
+    SPARKLE,
+    WARNING;
 
     private static final double VIEW_BOX = 256;
     private static final Pattern PATH_DATA = Pattern.compile("<path[^>]*\\sd=\"([^\"]+)\"");
