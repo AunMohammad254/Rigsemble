@@ -69,8 +69,8 @@ public class RigsembleApp extends Application {
     static void fill(Scene scene, AppState state, PurchaseServices services) {
         Navigator navigator = new Navigator();
         navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
-        // Replace this line with the final build screen. Until then "Review build" stays on the builder.
-        navigator.register(Screen.FINAL_BUILD, () -> new BuilderScreen(state, navigator));
+        navigator.register(Screen.FINAL_BUILD,
+            () -> new FinalBuildScreen(state, navigator, CaseView3D.isSupported()));
 
         CartPanel cart = new CartPanel(state, () -> navigator.show(Screen.CHECKOUT));
         SearchPalette search = new SearchPalette(state, navigator);
