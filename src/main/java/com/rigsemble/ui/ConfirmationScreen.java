@@ -24,11 +24,12 @@ final class ConfirmationScreen extends PurchaseScreen {
         CheckoutDetails details = order.details();
         boolean pickup = details.delivery() == Delivery.PICKUP;
 
-        Label title = label("Order " + order.number() + " placed", "title");
+        Label title = BuilderUi.wrappingLabel("Order " + order.number() + " placed", "title");
         HBox heading = new HBox(10, Icons.CHECK_CIRCLE.node(26), title);
         heading.getStyleClass().add("confirmation-heading");
         heading.setAlignment(Pos.CENTER_LEFT);
-        VBox header = new VBox(6, heading, label("This was a test payment: no money was taken.", "muted"));
+        VBox header = new VBox(6, heading,
+                BuilderUi.wrappingLabel("This was a test payment: no money was taken.", "muted"));
 
         resend.setId("resend");
         resend.getStyleClass().add("secondary");
@@ -37,15 +38,16 @@ final class ConfirmationScreen extends PurchaseScreen {
             emailNotice.requestFocus();
             session.sendEmail();
         });
-        VBox email = new VBox(10, label("Confirmation email", "section-title"), settingsNotice, emailNotice, resend);
+        VBox email = new VBox(10, BuilderUi.wrappingLabel("Confirmation email", "section-title"),
+                settingsNotice, emailNotice, resend);
         email.getStyleClass().add("panel");
 
-        VBox delivery = new VBox(6, label(pickup ? "Pickup" : "Delivery", "section-title"),
-                label(details.delivery().label() + " · " + details.delivery().note()));
+        VBox delivery = new VBox(6, BuilderUi.wrappingLabel(pickup ? "Pickup" : "Delivery", "section-title"),
+                BuilderUi.wrappingLabel(details.delivery().label() + " · " + details.delivery().note()));
         if (!pickup) {
-            delivery.getChildren().add(label(details.address() + ", " + details.city()));
+            delivery.getChildren().add(BuilderUi.wrappingLabel(details.address() + ", " + details.city()));
         }
-        delivery.getChildren().add(label(details.fullName() + " · " + details.phone(), "muted"));
+        delivery.getChildren().add(BuilderUi.wrappingLabel(details.fullName() + " · " + details.phone(), "muted"));
         delivery.getStyleClass().add("panel");
 
         Button another = new Button("Build another PC");
@@ -67,7 +69,7 @@ final class ConfirmationScreen extends PurchaseScreen {
 
     private void refresh() {
         settingsNotice.clear();
-        show(resend, false);
+        BuilderUi.show(resend, false);
         switch (session.emailProperty().get()) {
             case null -> emailNotice.clear();
             case NOT_SENT -> emailNotice.show(Notice.Kind.PLAIN, "Sending confirmation…");
@@ -82,7 +84,7 @@ final class ConfirmationScreen extends PurchaseScreen {
             case FAILED -> {
                 showSettingsProblem();
                 emailNotice.show(Notice.Kind.PROBLEM, "The email couldn't be sent. Your order is safe.");
-                show(resend, true);
+                BuilderUi.show(resend, true);
             }
         }
     }

@@ -45,7 +45,8 @@ public final class Navigator {
     }
 
     /**
-     * True while the customer must stay on the current screen: a payment is processing, or its result is unknown.
+     * True while the customer must stay on the current screen: an order is being saved, a payment is processing, or
+     * its result is unknown.
      * Anything that leads to another screen should be off meanwhile.
      */
     public ReadOnlyBooleanProperty lockedProperty() {

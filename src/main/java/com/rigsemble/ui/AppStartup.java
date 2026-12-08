@@ -239,11 +239,11 @@ final class AppStartup implements AutoCloseable {
         box.getStyleClass().addAll("panel", "startup-problem");
         box.setAlignment(Pos.TOP_LEFT);
         box.setMaxSize(560, Region.USE_PREF_SIZE);
-        box.getChildren().add(PurchaseScreen.label(title, "title"));
+        box.getChildren().add(BuilderUi.wrappingLabel(title, "title"));
         if (path != null) {
-            box.getChildren().add(PurchaseScreen.label(path, "file-path"));
+            box.getChildren().add(BuilderUi.wrappingLabel(path, "file-path"));
         }
-        box.getChildren().add(PurchaseScreen.label(help, "muted"));
+        box.getChildren().add(BuilderUi.wrappingLabel(help, "muted"));
         Button tryAgain = new Button("Try again");
         tryAgain.setId("try-again");
         tryAgain.getStyleClass().add("primary");

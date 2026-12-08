@@ -6,6 +6,9 @@ import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.storage.Database;
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -65,19 +68,34 @@ public class RigsembleApp extends Application {
     /** Puts the app in the scene. Without services there are no purchase screens. */
     static void fill(Scene scene, AppState state, PurchaseServices services) {
         Navigator navigator = new Navigator();
-        // Temporary: the builder screen replaces this.
-        navigator.register(Screen.BUILDER, () -> new StackPane(new CaseView2D(state, true)));
+        navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
+        // Replace this line with the final build screen. Until then "Review build" stays on the builder.
+        navigator.register(Screen.FINAL_BUILD, () -> new BuilderScreen(state, navigator));
 
         CartPanel cart = new CartPanel(state, () -> navigator.show(Screen.CHECKOUT));
-        // Search doesn't exist yet, so its button does nothing.
-        TopBar topBar = new TopBar(state, () -> { }, cart::open);
+        SearchPalette search = new SearchPalette(state, navigator);
+        // Only one of the two is open at a time.
+        Runnable openSearch = () -> {
+            if (!navigator.lockedProperty().get()) {
+                cart.close();
+                search.open();
+            }
+        };
+        Runnable openCart = () -> {
+            search.close();
+            cart.open();
+        };
+        TopBar topBar = new TopBar(state, openSearch, openCart);
+        topBar.disableProperty().bind(navigator.lockedProperty());
         if (services != null) {
-            PurchaseSession.install(state, navigator, services, topBar);
+            PurchaseSession.install(state, navigator, services);
         }
+
         StackPane root = (StackPane) scene.getRoot();
         root.getChildren().setAll(new BorderPane(navigator.view(), topBar, null, null, null));
         Toast.install(root);
-        root.getChildren().add(cart);
+        root.getChildren().addAll(cart, search);
         navigator.show(Screen.BUILDER);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.K, KeyCombination.CONTROL_DOWN), openSearch);
     }
 }

@@ -13,11 +13,11 @@ final class TestPaymentChoices extends VBox {
         ToggleGroup group = new ToggleGroup();
         ChoiceCard approve = card(gateway, group, PaymentResult.APPROVED, "Approve", "The payment goes through");
         getChildren().addAll(
-                PurchaseScreen.label("Choose a test result", "section-title"),
+                BuilderUi.wrappingLabel("Choose a test result", "section-title"),
                 PurchaseScreen.columns(10, approve,
                         card(gateway, group, PaymentResult.DECLINED, "Decline", "The payment is refused"),
                         card(gateway, group, PaymentResult.UNAVAILABLE, "Connection problem", "There is no answer")));
-        PurchaseScreen.chooseWithArrowKeys(this, group);
+        BuilderUi.chooseWithArrowKeys(this, group);
         approve.setSelected(true);
     }
 

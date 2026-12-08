@@ -17,15 +17,16 @@ final class OrderSummary extends VBox {
 
     OrderSummary(List<OrderLine> lines, Delivery delivery, long deliveryFeePkr, long totalPkr, boolean showParts) {
         super(12);
-        getChildren().add(PurchaseScreen.label("ORDER SUMMARY · SAMPLE PRICES", "kicker"));
+        getChildren().add(BuilderUi.wrappingLabel("ORDER SUMMARY · SAMPLE PRICES", "kicker"));
         for (OrderLine line : lines) {
             VBox item = new VBox(3, row(line.name(), Money.format(line.totalPkr())));
             if (line.quantity() > 1) {
-                item.getChildren().add(PurchaseScreen.label(
+                item.getChildren().add(BuilderUi.wrappingLabel(
                         line.quantity() + " × " + Money.format(line.unitPricePkr()), "small", "muted"));
             }
             if (showParts) {
-                item.getChildren().add(PurchaseScreen.label(String.join(" · ", line.partNames()), "small", "muted"));
+                item.getChildren().add(BuilderUi.wrappingLabel(
+                        String.join(" · ", line.partNames()), "small", "muted"));
             }
             getChildren().add(item);
         }
@@ -46,7 +47,7 @@ final class OrderSummary extends VBox {
     }
 
     private static HBox row(String name, String price) {
-        Label left = PurchaseScreen.label(name);
+        Label left = BuilderUi.wrappingLabel(name);
         left.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(left, Priority.ALWAYS);
         Label right = new Label(price);

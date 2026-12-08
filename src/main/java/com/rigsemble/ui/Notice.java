@@ -10,7 +10,7 @@ final class Notice extends HBox {
 
     enum Kind { PLAIN, SUCCESS, PROBLEM }
 
-    private final Label text = PurchaseScreen.label("");
+    private final Label text = BuilderUi.wrappingLabel("");
 
     Notice() {
         getStyleClass().add("notice");
@@ -36,12 +36,12 @@ final class Notice extends HBox {
         getChildren().add(text);
         text.setText(message);
         setAccessibleText(message);
-        PurchaseScreen.show(this, true);
+        BuilderUi.show(this, true);
     }
 
     void clear() {
         text.setText("");
         setAccessibleText(null);
-        PurchaseScreen.show(this, false);
+        BuilderUi.show(this, false);
     }
 }

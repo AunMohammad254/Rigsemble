@@ -41,7 +41,7 @@ final class CartPanel extends StackPane {
     private final VBox panel = new VBox(14);
     private final Button close = new Button("", Icons.X.node(16));
     private final VBox rows = new VBox(8);
-    private final Label empty = PurchaseScreen.label("Your cart is empty.", "cart-empty", "muted");
+    private final Label empty = BuilderUi.wrappingLabel("Your cart is empty.", "cart-empty", "muted");
     private final Label subtotal = new Label();
     private final HBox subtotalRow;
     private final Button checkout = new Button("Checkout");
@@ -59,9 +59,9 @@ final class CartPanel extends StackPane {
         close.setId("cart-close");
         close.getStyleClass().add("icon-button");
         close.setAccessibleText("Close cart");
-        close.setOnAction(e -> close(PurchaseScreen.showsRing(close)));
-        VBox titles = new VBox(3, PurchaseScreen.label("Cart", "cart-title"),
-                PurchaseScreen.label("Your builds · sample prices", "small", "muted"));
+        close.setOnAction(e -> close());
+        VBox titles = new VBox(3, BuilderUi.wrappingLabel("Cart", "cart-title"),
+                BuilderUi.wrappingLabel("Your builds · sample prices", "small", "muted"));
         HBox.setHgrow(titles, Priority.ALWAYS);
 
         StackPane content = new StackPane(rows, empty);
@@ -93,8 +93,6 @@ final class CartPanel extends StackPane {
         getChildren().addAll(scrim, panel);
 
         addEventFilter(KeyEvent.KEY_PRESSED, this::keepKeysInside);
-        // Shortcuts of the screens behind the cart don't work while it is open.
-        addEventHandler(KeyEvent.KEY_PRESSED, KeyEvent::consume);
         refresh();
     }
 
@@ -126,16 +124,21 @@ final class CartPanel extends StackPane {
         setVisible(true);
         setMouseTransparent(false);
         slideTo(0, 1);
-        PurchaseScreen.focus(close, PurchaseScreen.showsRing(getScene().getFocusOwner()));
+        BuilderUi.focus(close, BuilderUi.showsRing(getScene().getFocusOwner()));
     }
 
-    /** Closes the cart and puts focus back on the cart button. */
+    /** Closes the cart, if it is open, and puts focus back on the cart button. */
+    void close() {
+        close(BuilderUi.showsRing(getScene().getFocusOwner()));
+    }
+
+
     private void close(boolean ring) {
         if (open) {
             hide();
             Node button = getScene().lookup("#open-cart");
             if (button != null) {
-                PurchaseScreen.focus(button, ring);
+                BuilderUi.focus(button, ring);
             }
         }
     }
@@ -171,7 +174,7 @@ final class CartPanel extends StackPane {
             case TAB -> {
                 Node last = checkout.isDisabled() ? close : checkout;
                 if (getScene().getFocusOwner() == (e.isShiftDown() ? close : last)) {
-                    PurchaseScreen.focus(e.isShiftDown() ? last : close, true);
+                    BuilderUi.focus(e.isShiftDown() ? last : close, true);
                     e.consume();
                 }
             }
@@ -183,8 +186,8 @@ final class CartPanel extends StackPane {
 
     private void refresh() {
         boolean isEmpty = state.cart().lines().isEmpty();
-        PurchaseScreen.show(empty, isEmpty);
-        PurchaseScreen.show(subtotalRow, !isEmpty);
+        BuilderUi.show(empty, isEmpty);
+        BuilderUi.show(subtotalRow, !isEmpty);
         subtotal.setText(Money.format(state.cart().subtotalPkr()));
         checkout.setDisable(isEmpty);
     }
@@ -209,7 +212,7 @@ final class CartPanel extends StackPane {
             StackPane picture = new StackPane(Icons.DESKTOP_TOWER.node(24));
             picture.getStyleClass().add("cart-picture");
 
-            Label title = PurchaseScreen.label(name, "cart-line-name");
+            Label title = BuilderUi.wrappingLabel(name, "cart-line-name");
             title.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(title, Priority.ALWAYS);
             price.setMinWidth(USE_PREF_SIZE);
@@ -228,7 +231,8 @@ final class CartPanel extends StackPane {
             HBox controls = new HBox(6, fewer, quantity, more, space, remove);
             controls.setAlignment(Pos.CENTER_LEFT);
 
-            VBox text = new VBox(6, new HBox(10, title, price), PurchaseScreen.label(parts, "small", "muted"), controls);
+            VBox text = new VBox(6, new HBox(10, title, price),
+                    BuilderUi.wrappingLabel(parts, "small", "muted"), controls);
             HBox.setHgrow(text, Priority.ALWAYS);
             getChildren().addAll(picture, text);
             show(line);
@@ -248,7 +252,7 @@ final class CartPanel extends StackPane {
         private void turnOff(Button button, boolean off, Button other) {
             if (off && getScene() != null && getScene().getFocusOwner() == button) {
                 other.setDisable(false);
-                PurchaseScreen.focus(other, PurchaseScreen.showsRing(button));
+                BuilderUi.focus(other, BuilderUi.showsRing(button));
             }
             button.setDisable(off);
         }
@@ -267,11 +271,11 @@ final class CartPanel extends StackPane {
         private void remove() {
             List<Node> all = rows.getChildren();
             int index = all.indexOf(this);
-            boolean ring = PurchaseScreen.showsRing(remove);
+            boolean ring = BuilderUi.showsRing(remove);
             all.remove(this);
             state.cart().remove(id);
             refresh();
-            PurchaseScreen.focus(
+            BuilderUi.focus(
                     all.isEmpty() ? close : ((Row) all.get(Math.min(index, all.size() - 1))).remove, ring);
             state.cartChanged();
         }

@@ -116,7 +116,8 @@ class PurchaseFlowTest {
             navigator.register(Screen.BUILDER, Region::new);
             cart = new CartPanel(state, () -> navigator.show(Screen.CHECKOUT));
             TopBar topBar = new TopBar(state, () -> { }, cart::open);
-            session = PurchaseSession.install(state, navigator, services, topBar);
+            topBar.disableProperty().bind(navigator.lockedProperty());
+            session = PurchaseSession.install(state, navigator, services);
             scene = new Scene(new StackPane(new BorderPane(navigator.view(), topBar, null, null, null), cart), 1280, 720);
             Theme.apply(scene);
             navigator.show(Screen.BUILDER);
@@ -213,7 +214,7 @@ class PurchaseFlowTest {
             assertSame(button("#cart-close"), scene.getFocusOwner());
             press(KeyCode.TAB, true);
             assertSame(button("#cart-checkout"), scene.getFocusOwner());
-            assertTrue(PurchaseScreen.showsRing(button("#cart-checkout")));
+            assertTrue(BuilderUi.showsRing(button("#cart-checkout")));
             press(KeyCode.TAB, false);
             assertSame(button("#cart-close"), scene.getFocusOwner());
             for (KeyCode key : List.of(KeyCode.TAB, KeyCode.LEFT, KeyCode.UP, KeyCode.DOWN, KeyCode.RIGHT)) {
@@ -341,10 +342,10 @@ class PurchaseFlowTest {
             RadioButton pickup = (RadioButton) scene.lookup("#delivery-PICKUP");
             assertTrue(pickup.isSelected());
             assertSame(pickup, scene.getFocusOwner());
-            assertTrue(PurchaseScreen.showsRing(pickup));
+            assertTrue(BuilderUi.showsRing(pickup));
             assertFalse(shown(field(Field.ADDRESS)));
             press(KeyCode.RIGHT, false);
-            assertFalse(PurchaseScreen.showsRing(pickup));
+            assertFalse(BuilderUi.showsRing(pickup));
             assertTrue(shown(field(Field.ADDRESS)));
             return null;
         });

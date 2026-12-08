@@ -16,7 +16,6 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.scene.Node;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -73,8 +72,8 @@ final class PurchaseSession {
         this.services = services;
     }
 
-    /** Adds the purchase screens to the app. The top bar is off while an order is being saved or paid. */
-    static PurchaseSession install(AppState state, Navigator navigator, PurchaseServices services, Node topBar) {
+    /** Adds the purchase screens to the app. Navigation is locked while an order is being saved or paid. */
+    static PurchaseSession install(AppState state, Navigator navigator, PurchaseServices services) {
         PurchaseSession session = new PurchaseSession(state, navigator, services);
         navigator.register(Screen.CHECKOUT, () -> new CheckoutScreen(state, navigator, session));
         navigator.register(Screen.PAYMENT, () ->
@@ -82,7 +81,6 @@ final class PurchaseSession {
         navigator.register(Screen.CONFIRMATION, () -> new ConfirmationScreen(state, navigator, session));
         navigator.currentProperty().addListener((o, was, now) -> session.screenLeft(was));
         state.cartItemCountProperty().addListener((o, was, now) -> session.cartChanged());
-        topBar.disableProperty().bind(session.saving.or(navigator.lockedProperty()));
         return session;
     }
 
@@ -141,11 +139,11 @@ final class PurchaseSession {
 
     /** Saves the cart and the typed details, which must be valid, as the current unpaid order. Then shows payment. */
     void submit() {
-        if (saving.get() || navigator.lockedProperty().get()) {
+        if (navigator.lockedProperty().get()) {
             return;
         }
         checkoutProblem.set(null);
-        saving.set(true);
+        showSaving(true);
         OptionalLong existing = state.currentOrderId();
         Cart cart = copy(state.cart());
         CheckoutDetails details = details();
@@ -153,13 +151,13 @@ final class PurchaseSession {
             order = saved;
             state.setCurrentOrderId(saved.id());
             showPayment(Payment.READY);
-            saving.set(false);
+            showSaving(false);
             if (navigator.currentProperty().get() == Screen.CHECKOUT && orderMatchesCart()) {
                 navigator.show(Screen.PAYMENT);
             }
         }, error -> {
             Failures.log(LOG, "Saving the order", error);
-            saving.set(false);
+            showSaving(false);
             if (error instanceof NoSuchElementException) {
                 state.clearCurrentOrderId();
                 checkoutProblem.set(CheckoutProblem.ORDER_MISSING);
@@ -228,7 +226,13 @@ final class PurchaseSession {
         }
     }
 
-    /** The only place that changes the payment, so the lock always follows it. */
+    // These two are the only places that change the saving and payment state, so the lock always follows them.
+
+    private void showSaving(boolean now) {
+        navigator.setLocked(now);
+        saving.set(now);
+    }
+
     private void showPayment(Payment now) {
         navigator.setLocked(switch (now) {
             case PROCESSING, UNSAVED, UNCONFIRMED -> true;

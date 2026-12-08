@@ -20,11 +20,20 @@ import java.util.regex.Pattern;
  */
 public enum Icons {
     ARROW_LEFT,
+    ARROW_RIGHT,
+    BRAIN,
+    CARET_DOWN,
+    CARET_UP,
+    CHECK,
     CHECK_CIRCLE,
     CIRCUITRY,
+    CODE,
+    COMPASS,
     CPU,
     CUBE,
     DESKTOP_TOWER,
+    FILM_STRIP,
+    GAME_CONTROLLER,
     GRAPHICS_CARD,
     HARD_DRIVES,
     LIGHTNING,
@@ -32,7 +41,9 @@ public enum Icons {
     MEMORY,
     MINUS,
     PLUS,
+    SHIELD_CHECK,
     SHOPPING_CART_SIMPLE,
+    SPARKLE,
     WARNING,
     X;
 

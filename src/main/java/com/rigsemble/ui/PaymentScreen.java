@@ -33,14 +33,14 @@ final class PaymentScreen extends PurchaseScreen {
         pay.getStyleClass().addAll("primary", "main-action");
         pay.setOnAction(e -> session.pay());
 
-        Label title = label("Payment", "title");
+        Label title = BuilderUi.wrappingLabel("Payment", "title");
         Label test = new Label("Test payment: no money is taken");
         test.getStyleClass().addAll("badge", "accent");
         HBox heading = new HBox(12, title, test);
         heading.setAlignment(Pos.CENTER_LEFT);
 
         VBox main = new VBox(16,
-                label("Order " + session.order().number() + " is saved.", "muted"),
+                BuilderUi.wrappingLabel("Order " + session.order().number() + " is saved.", "muted"),
                 paymentOptions, notice, pay);
         main.getStyleClass().add("panel");
         VBox summary = new VBox(OrderSummary.of(session.order(), false));
@@ -55,11 +55,11 @@ final class PaymentScreen extends PurchaseScreen {
     private void paymentChanged() {
         boolean processing = session.paymentProperty().get() == Payment.PROCESSING;
         if (processing) {
-            ring = showsRing(getScene().getFocusOwner());
+            ring = BuilderUi.showsRing(getScene().getFocusOwner());
         }
         refresh();
         // The focused control was just turned off, or there is an answer to read out.
-        focus(processing ? notice : pay, ring);
+        BuilderUi.focus(processing ? notice : pay, ring);
     }
 
     private void refresh() {
@@ -83,6 +83,6 @@ final class PaymentScreen extends PurchaseScreen {
                 ? "Pay " + Money.format(session.order().totalPkr()) : "Try again");
         pay.setAccessibleHelp(notice.getAccessibleText());
         back.setDisable(processing);
-        show(back, !session.mayBeCharged());
+        BuilderUi.show(back, !session.mayBeCharged());
     }
 }

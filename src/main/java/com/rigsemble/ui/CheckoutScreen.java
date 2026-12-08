@@ -28,7 +28,7 @@ final class CheckoutScreen extends PurchaseScreen {
     private static final class Input extends VBox {
 
         private final TextField text = new TextField();
-        private final Label error = label("", "small", "conflict");
+        private final Label error = BuilderUi.wrappingLabel("", "small", "conflict");
 
         Input(Field field, String name, String example, StringProperty value) {
             super(5);
@@ -51,7 +51,7 @@ final class CheckoutScreen extends PurchaseScreen {
         /** @param message null for no error */
         void showError(String message) {
             error.setText(message == null ? "" : message);
-            show(error, message != null);
+            BuilderUi.show(error, message != null);
             text.getStyleClass().remove("conflict");
             if (message != null) {
                 text.getStyleClass().add("conflict");
@@ -81,14 +81,14 @@ final class CheckoutScreen extends PurchaseScreen {
         back.getStyleClass().add("ghost");
         back.setOnAction(e -> navigator.show(Screen.BUILDER));
 
-        VBox contact = new VBox(12, label("Contact", "section-title"),
+        VBox contact = new VBox(12, BuilderUi.wrappingLabel("Contact", "section-title"),
                 input(Field.FULL_NAME, "Full name", "", session.fullNameProperty()),
                 columns(14, input(Field.EMAIL, "Email", "name@example.com", session.emailAddressProperty()),
                         input(Field.PHONE, "Mobile number", "0300 1234567", session.phoneProperty())));
         contact.getStyleClass().add("panel");
         addressRow = columns(14, input(Field.ADDRESS, "Address", "", session.addressProperty()),
                 input(Field.CITY, "City", "", session.cityProperty()));
-        VBox delivery = new VBox(12, label("Delivery", "section-title"), deliveryCards(), addressRow);
+        VBox delivery = new VBox(12, BuilderUi.wrappingLabel("Delivery", "section-title"), deliveryCards(), addressRow);
         delivery.getStyleClass().add("panel");
         form = new VBox(16, contact, delivery);
 
@@ -97,9 +97,9 @@ final class CheckoutScreen extends PurchaseScreen {
         proceed.setMaxWidth(Double.MAX_VALUE);
         proceed.setOnAction(e -> submit());
         VBox side = new VBox(16, summary, notice, proceed,
-                label("Next is a test payment: no money is taken.", "small", "muted"));
+                BuilderUi.wrappingLabel("Next is a test payment: no money is taken.", "small", "muted"));
         side.getStyleClass().add("panel");
-        arrange(new VBox(6, back, label("Checkout", "title")), form, side);
+        arrange(new VBox(6, back, BuilderUi.wrappingLabel("Checkout", "title")), form, side);
 
         showDelivery();
         watch(session.deliveryProperty(), () -> {
@@ -110,7 +110,7 @@ final class CheckoutScreen extends PurchaseScreen {
         watch(session.savingProperty(), this::savingChanged);
         watch(session.checkoutProblemProperty(), () -> {
             if (showProblem()) {
-                focus(proceed, ring);
+                BuilderUi.focus(proceed, ring);
             }
         });
         focusWhenShown(showProblem() ? proceed : inputs.get(Field.FULL_NAME).text);
@@ -140,7 +140,7 @@ final class CheckoutScreen extends PurchaseScreen {
             cards.add(card);
         }
         GridPane row = columns(10, cards.toArray(Node[]::new));
-        chooseWithArrowKeys(row, group);
+        BuilderUi.chooseWithArrowKeys(row, group);
         return row;
     }
 
@@ -170,7 +170,7 @@ final class CheckoutScreen extends PurchaseScreen {
     }
 
     private void showDelivery() {
-        show(addressRow, session.deliveryProperty().get() != Delivery.PICKUP);
+        BuilderUi.show(addressRow, session.deliveryProperty().get() != Delivery.PICKUP);
         showSummary();
     }
 
@@ -184,7 +184,7 @@ final class CheckoutScreen extends PurchaseScreen {
     private void savingChanged() {
         boolean saving = session.savingProperty().get();
         if (saving) {
-            ring = showsRing(getScene().getFocusOwner());
+            ring = BuilderUi.showsRing(getScene().getFocusOwner());
             notice.show(Notice.Kind.PLAIN, "Saving your order…");
             // Before the focused control is turned off, so that focus doesn't jump somewhere else.
             notice.requestFocus();
