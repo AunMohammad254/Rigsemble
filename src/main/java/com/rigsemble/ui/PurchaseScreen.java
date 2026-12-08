@@ -5,6 +5,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.beans.value.WeakChangeListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -34,6 +35,8 @@ abstract class PurchaseScreen extends StackPane {
     /** Kept here because the session and app state only hold them weakly. */
     private final List<ChangeListener<?>> listeners = new ArrayList<>();
 
+    private final ScrollPane scroll = new ScrollPane();
+
     PurchaseScreen() {
         addStylesheet(this);
     }
@@ -49,7 +52,7 @@ abstract class PurchaseScreen extends StackPane {
         StackPane centred = new StackPane(page);
         centred.getStyleClass().add("purchase-page");
         centred.setAlignment(Pos.TOP_CENTER);
-        ScrollPane scroll = new ScrollPane(centred);
+        scroll.setContent(centred);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         getChildren().setAll(scroll);
@@ -76,6 +79,23 @@ abstract class PurchaseScreen extends StackPane {
                 target.requestFocus();
             }
         });
+    }
+
+    /** Scrolls just far enough to show the whole node. */
+    final void scrollTo(Node node) {
+        // Its size may just have changed.
+        applyCss();
+        layout();
+        Node page = scroll.getContent();
+        Bounds target = page.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        double viewHeight = scroll.getViewportBounds().getHeight();
+        double hidden = page.getLayoutBounds().getHeight() - viewHeight;
+        if (hidden <= 0) {
+            return;
+        }
+        double top = scroll.getVvalue() * hidden;
+        double wanted = Math.min(target.getMinY(), Math.max(top, target.getMaxY() - viewHeight));
+        scroll.setVvalue(wanted / hidden);
     }
 
     static void addStylesheet(Parent parent) {

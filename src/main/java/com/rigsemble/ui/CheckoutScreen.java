@@ -5,6 +5,7 @@ import com.rigsemble.order.CheckoutValidator;
 import com.rigsemble.order.CheckoutValidator.Field;
 import com.rigsemble.order.Delivery;
 import com.rigsemble.order.OrderLine;
+import com.rigsemble.ui.PurchaseSession.CheckoutProblem;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -75,7 +76,6 @@ final class CheckoutScreen extends PurchaseScreen {
     CheckoutScreen(AppState state, Navigator navigator, PurchaseSession session) {
         this.state = state;
         this.session = session;
-        session.forgetSaveFailure();
 
         back.setId("back-to-builder");
         back.getStyleClass().add("ghost");
@@ -108,8 +108,12 @@ final class CheckoutScreen extends PurchaseScreen {
         });
         watch(state.cartItemCountProperty(), this::showSummary);
         watch(session.savingProperty(), this::savingChanged);
-        watch(session.saveFailedProperty(), this::saveFailedChanged);
-        focusWhenShown(inputs.get(Field.FULL_NAME).text);
+        watch(session.checkoutProblemProperty(), () -> {
+            if (showProblem()) {
+                focus(proceed, ring);
+            }
+        });
+        focusWhenShown(showProblem() ? proceed : inputs.get(Field.FULL_NAME).text);
     }
 
     private Input input(Field field, String name, String example, StringProperty value) {
@@ -146,7 +150,9 @@ final class CheckoutScreen extends PurchaseScreen {
         if (errors.isEmpty()) {
             session.submit();
         } else {
-            inputs.get(errors.keySet().iterator().next()).text.requestFocus();
+            Input first = inputs.get(errors.keySet().iterator().next());
+            first.text.requestFocus();
+            scrollTo(first);
         }
     }
 
@@ -190,12 +196,17 @@ final class CheckoutScreen extends PurchaseScreen {
         back.setDisable(saving);
     }
 
-    private void saveFailedChanged() {
-        if (session.saveFailedProperty().get()) {
-            notice.show(Notice.Kind.PROBLEM,
+    /** Returns whether there is a problem. */
+    private boolean showProblem() {
+        CheckoutProblem problem = session.checkoutProblemProperty().get();
+        switch (problem) {
+            case null -> notice.clear();
+            case NOT_SAVED -> notice.show(Notice.Kind.PROBLEM,
                     "We couldn't save your order. Your details are still here, so you can try again.");
-            focus(proceed, ring);
+            case ORDER_MISSING -> notice.show(Notice.Kind.PROBLEM,
+                    "We couldn't find that order. Please submit it again.");
         }
         proceed.setAccessibleHelp(notice.getAccessibleText());
+        return problem != null;
     }
 }

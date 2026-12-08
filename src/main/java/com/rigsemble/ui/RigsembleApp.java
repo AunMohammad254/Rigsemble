@@ -3,6 +3,7 @@ package com.rigsemble.ui;
 import com.rigsemble.AppPaths;
 import com.rigsemble.catalog.SampleCatalog;
 import com.rigsemble.payment.MockPaymentGateway;
+import com.rigsemble.storage.Database;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
@@ -26,7 +27,7 @@ public class RigsembleApp extends Application {
     public void start(Stage stage) {
         Scene scene = emptyScene();
         startup = new AppStartup(AppPaths.defaultDir(), new MockPaymentGateway(TEST_PAYMENT_TIME),
-                (StackPane) scene.getRoot(), (state, services) -> fill(scene, state, services));
+                (StackPane) scene.getRoot(), Database::open, (state, services) -> fill(scene, state, services));
         stage.setTitle("Rigsemble");
         stage.setMinWidth(MIN_WIDTH);
         stage.setMinHeight(MIN_HEIGHT);

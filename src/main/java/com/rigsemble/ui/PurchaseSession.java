@@ -20,6 +20,7 @@ import javafx.scene.Node;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.Callable;
@@ -32,8 +33,16 @@ import java.util.function.Consumer;
  */
 final class PurchaseSession {
 
-    /** UNSAVED means the payment may have been approved, but its result couldn't be saved. */
-    enum Payment { READY, PROCESSING, DECLINED, UNAVAILABLE, UNSAVED }
+    /**
+     * UNSAVED means the payment may have been approved, but its result couldn't be saved. UNCONFIRMED means that
+     * checking it again after that got no answer.
+     */
+    enum Payment { READY, PROCESSING, DECLINED, UNAVAILABLE, UNSAVED, UNCONFIRMED }
+
+    /** Why the customer is still, or again, at checkout. */
+    enum CheckoutProblem { NOT_SAVED, ORDER_MISSING }
+
+    private static final System.Logger LOG = System.getLogger(PurchaseSession.class.getName());
 
     private final AppState state;
     private final Navigator navigator;
@@ -47,12 +56,13 @@ final class PurchaseSession {
     private final ObjectProperty<Delivery> delivery = new SimpleObjectProperty<>(this, "delivery", Delivery.STANDARD);
 
     private final ReadOnlyBooleanWrapper saving = new ReadOnlyBooleanWrapper(this, "saving");
-    private final ReadOnlyBooleanWrapper saveFailed = new ReadOnlyBooleanWrapper(this, "saveFailed");
+    private final ReadOnlyObjectWrapper<CheckoutProblem> checkoutProblem =
+            new ReadOnlyObjectWrapper<>(this, "checkoutProblem");
     private final ReadOnlyObjectWrapper<Payment> payment =
             new ReadOnlyObjectWrapper<>(this, "payment", Payment.READY);
     private final ReadOnlyObjectWrapper<EmailStatus> emailStatus = new ReadOnlyObjectWrapper<>(this, "emailStatus");
 
-    /** The order on the payment or confirmation screen. */
+    /** The order on the payment or confirmation screen. Null before the first one and after a completed one. */
     private Order order;
     /** True from an UNSAVED result until the gateway gives a clear answer that is saved. */
     private boolean mayBeCharged;
@@ -70,6 +80,7 @@ final class PurchaseSession {
         navigator.register(Screen.PAYMENT, () ->
                 new PaymentScreen(navigator, session, new TestPaymentChoices(services.testGateway())));
         navigator.register(Screen.CONFIRMATION, () -> new ConfirmationScreen(state, navigator, session));
+        navigator.currentProperty().addListener((o, was, now) -> session.screenLeft(was));
         state.cartItemCountProperty().addListener((o, was, now) -> session.cartChanged());
         topBar.disableProperty().bind(session.saving.or(navigator.lockedProperty()));
         return session;
@@ -105,6 +116,14 @@ final class PurchaseSession {
         return new CheckoutDetails(fullName.get(), email.get(), phone.get(), delivery.get(), address.get(), city.get());
     }
 
+    /** The next customer at this computer must not see them, or have an order sent to them. */
+    private void clearDetails() {
+        for (StringProperty detail : List.of(fullName, email, phone, address, city)) {
+            detail.set("");
+        }
+        delivery.set(Delivery.STANDARD);
+    }
+
     // The order
 
     Order order() {
@@ -115,13 +134,9 @@ final class PurchaseSession {
         return saving.getReadOnlyProperty();
     }
 
-    /** True after the last attempt to save the order failed. */
-    ReadOnlyBooleanProperty saveFailedProperty() {
-        return saveFailed.getReadOnlyProperty();
-    }
-
-    void forgetSaveFailure() {
-        saveFailed.set(false);
+    /** Null when there is none. It is forgotten when the customer leaves checkout. */
+    ReadOnlyObjectProperty<CheckoutProblem> checkoutProblemProperty() {
+        return checkoutProblem.getReadOnlyProperty();
     }
 
     /** Saves the cart and the typed details, which must be valid, as the current unpaid order. Then shows payment. */
@@ -129,7 +144,7 @@ final class PurchaseSession {
         if (saving.get() || navigator.lockedProperty().get()) {
             return;
         }
-        saveFailed.set(false);
+        checkoutProblem.set(null);
         saving.set(true);
         OptionalLong existing = state.currentOrderId();
         Cart cart = copy(state.cart());
@@ -143,8 +158,14 @@ final class PurchaseSession {
                 navigator.show(Screen.PAYMENT);
             }
         }, error -> {
+            Failures.log(LOG, "Saving the order", error);
             saving.set(false);
-            saveFailed.set(true);
+            if (error instanceof NoSuchElementException) {
+                state.clearCurrentOrderId();
+                checkoutProblem.set(CheckoutProblem.ORDER_MISSING);
+            } else {
+                checkoutProblem.set(CheckoutProblem.NOT_SAVED);
+            }
         });
     }
 
@@ -166,10 +187,21 @@ final class PurchaseSession {
             return;
         }
         showPayment(Payment.PROCESSING);
-        run(() -> orders().pay(id.getAsLong()), this::paymentAnswered, error -> {
+        run(() -> orders().pay(id.getAsLong()), this::paymentAnswered, this::paymentFailed);
+    }
+
+    private void paymentFailed(Throwable error) {
+        Failures.log(LOG, "Paying the order", error);
+        if (error instanceof NoSuchElementException && !mayBeCharged) {
+            // Thrown before the gateway is asked, so nothing was charged.
+            showPayment(Payment.READY);
+            state.clearCurrentOrderId();
+            checkoutProblem.set(CheckoutProblem.ORDER_MISSING);
+            navigator.show(Screen.CHECKOUT);
+        } else {
             mayBeCharged = true;
             showPayment(Payment.UNSAVED);
-        });
+        }
     }
 
     private void paymentAnswered(Order answered) {
@@ -185,19 +217,23 @@ final class PurchaseSession {
                 state.clearCurrentOrderId();
                 state.cart().clear();
                 state.cartChanged();
+                clearDetails();
             }
             case PAYMENT_FAILED -> {
                 mayBeCharged = false;
                 showPayment(Payment.DECLINED);
             }
             // No answer doesn't settle whether an earlier, unsaved attempt was charged.
-            case AWAITING_PAYMENT -> showPayment(mayBeCharged ? Payment.UNSAVED : Payment.UNAVAILABLE);
+            case AWAITING_PAYMENT -> showPayment(mayBeCharged ? Payment.UNCONFIRMED : Payment.UNAVAILABLE);
         }
     }
 
     /** The only place that changes the payment, so the lock always follows it. */
     private void showPayment(Payment now) {
-        navigator.setLocked(now == Payment.PROCESSING || now == Payment.UNSAVED);
+        navigator.setLocked(switch (now) {
+            case PROCESSING, UNSAVED, UNCONFIRMED -> true;
+            case READY, DECLINED, UNAVAILABLE -> false;
+        });
         payment.set(now);
     }
 
@@ -216,13 +252,28 @@ final class PurchaseSession {
         emailStatus.set(EmailStatus.NOT_SENT);
         long id = order.id();
         run(() -> orders().sendEmail(id), sent -> showEmail(id, sent.emailStatus()),
-                error -> showEmail(id, EmailStatus.FAILED));
+                error -> {
+                    Failures.log(LOG, "Sending the confirmation", error);
+                    showEmail(id, EmailStatus.FAILED);
+                });
     }
 
     /** Ignores the result for an earlier order. */
     private void showEmail(long orderId, EmailStatus status) {
-        if (order.id() == orderId) {
+        if (order != null && order.id() == orderId) {
             emailStatus.set(status);
+            if (navigator.currentProperty().get() != Screen.CONFIRMATION) {
+                order = null;
+            }
+        }
+    }
+
+    private void screenLeft(Screen left) {
+        if (left == Screen.CHECKOUT) {
+            checkoutProblem.set(null);
+        } else if (left == Screen.CONFIRMATION && emailStatus.get() != EmailStatus.NOT_SENT) {
+            // Otherwise the order is dropped when its email is finished.
+            order = null;
         }
     }
 

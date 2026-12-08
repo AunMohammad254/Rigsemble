@@ -11,6 +11,7 @@ import com.rigsemble.order.OrderStatus;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.storage.Database;
 import com.rigsemble.storage.OrderRepository;
+import com.rigsemble.storage.StorageException;
 import com.rigsemble.ui.AppStartup.Phase;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -19,14 +20,21 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
+import org.sqlite.NativeLibraryNotFoundException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -66,17 +74,27 @@ class AppStartupTest {
         }
     }
 
+    /** Collects the log of the failures these tests cause on purpose, instead of printing it. */
+    @RegisterExtension
+    final CapturedLog log = new CapturedLog(AppStartup.class);
+
     @TempDir
     Path temp;
 
     private final List<Window> windows = new ArrayList<>();
 
     private Window launch(Path dir) throws Exception {
+        return launch(dir, Database::open, () -> { });
+    }
+
+    /** @param beforeShow runs just before the app is shown */
+    private Window launch(Path dir, Function<Path, Database> openDatabase, Runnable beforeShow) throws Exception {
         return FxTest.onFx(() -> {
             Window w = new Window();
             w.scene = RigsembleApp.emptyScene();
             w.startup = new AppStartup(dir, new MockPaymentGateway(Duration.ZERO), (StackPane) w.scene.getRoot(),
-                    (state, services) -> {
+                    openDatabase, (state, services) -> {
+                        beforeShow.run();
                         w.state = state;
                         RigsembleApp.fill(w.scene, state, services);
                     });
@@ -185,6 +203,111 @@ class AppStartupTest {
             assertTrue(w.text().contains(dir.resolve("rigsemble.db").toString()), w.text());
             return null;
         });
+    }
+
+    @Test
+    void errorWhileOpeningCanBeRetried() throws Exception {
+        AtomicInteger tries = new AtomicInteger();
+        Window w = launch(temp, file -> {
+            if (tries.getAndIncrement() == 0) {
+                throw new UnsatisfiedLinkError("no sqlite");
+            }
+            return Database.open(file);
+        }, () -> { });
+        assertCouldNotStartThenRetry(w);
+        assertTrue(log.text().contains("java.lang.UnsatisfiedLinkError"), log.text());
+        assertFalse(log.text().contains("no sqlite"), "only the class is logged");
+    }
+
+    /** How the storage layer reports it: the database driver wraps the missing library. */
+    @Test
+    void wrappedLibraryProblemIsNotBlamedOnTheDataFile() throws Exception {
+        AtomicInteger tries = new AtomicInteger();
+        Window w = launch(temp, file -> {
+            if (tries.getAndIncrement() == 0) {
+                throw new StorageException("open the database", file,
+                        new SQLException("Error opening connection", new NativeLibraryNotFoundException("none")));
+            }
+            return Database.open(file);
+        }, () -> { });
+        assertCouldNotStartThenRetry(w);
+    }
+
+    @Test
+    void failureWhileShowingTheAppCanBeRetried() throws Exception {
+        for (Throwable failure : List.of(new IllegalStateException("broken screen"), new NoClassDefFoundError("x"))) {
+            AtomicInteger tries = new AtomicInteger();
+            Window w = launch(temp, Database::open, () -> {
+                if (tries.getAndIncrement() == 0) {
+                    switch (failure) {
+                        case Error e -> throw e;
+                        case RuntimeException e -> throw e;
+                        default -> throw new AssertionError(failure);
+                    }
+                }
+            });
+            assertCouldNotStartThenRetry(w);
+            assertTrue(log.text().contains(failure.getClass().getName()), log.text());
+            FxTest.onFx(() -> {
+                w.startup.close();
+                return null;
+            });
+            FxWait.untilTrue(() -> lockIsFree(temp));
+        }
+    }
+
+    private void assertCouldNotStartThenRetry(Window w) throws Exception {
+        FxWait.until(w.startup.phaseProperty(), Phase.COULDNT_START);
+        assertTrue(lockIsFree(temp));
+        FxTest.onFx(() -> {
+            assertTrue(w.text().contains("Rigsemble couldn't start"), w.text());
+            assertFalse(w.text().contains("data file"), w.text());
+            w.button("#try-again").fire();
+            return null;
+        });
+        FxWait.until(w.startup.phaseProperty(), Phase.READY);
+        FxTest.onFx(() -> {
+            assertNotNull(w.button("#open-cart"));
+            return null;
+        });
+    }
+
+    @Test
+    void dataFileWithoutPartsOfACategoryIsReported() throws Exception {
+        Database.open(data());
+        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + data()); var s = c.createStatement()) {
+            s.execute("DELETE FROM parts WHERE category = 'GPU'");
+        }
+        Window w = launch(temp);
+        FxWait.until(w.startup.phaseProperty(), Phase.CANT_OPEN);
+        assertTrue(lockIsFree(temp));
+    }
+
+    @Test
+    void closingWhileOpeningFreesTheFolder() throws Exception {
+        CountDownLatch opening = new CountDownLatch(1);
+        CountDownLatch mayOpen = new CountDownLatch(1);
+        Window w = launch(temp, file -> {
+            opening.countDown();
+            try {
+                mayOpen.await();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return Database.open(file);
+        }, () -> { });
+        assertTrue(opening.await(20, TimeUnit.SECONDS));
+        FxTest.onFx(() -> {
+            w.startup.close();
+            return null;
+        });
+        assertFalse(lockIsFree(temp), "the database is still being opened");
+        mayOpen.countDown();
+        FxWait.untilTrue(() -> lockIsFree(temp));
+        assertNull(w.state, "a closed app isn't shown");
+
+        Window next = launch(temp);
+        FxWait.until(next.startup.phaseProperty(), Phase.READY);
     }
 
     @Test

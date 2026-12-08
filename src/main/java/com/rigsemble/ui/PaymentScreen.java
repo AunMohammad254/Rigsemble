@@ -73,6 +73,8 @@ final class PaymentScreen extends PurchaseScreen {
                     "Couldn't reach the payment service. Your order is saved, so you can try again.");
             case UNSAVED -> notice.show(Notice.Kind.PROBLEM, "We couldn't save the payment result. "
                     + "Choose Try again to check it. You won't be charged twice.");
+            case UNCONFIRMED -> notice.show(Notice.Kind.PROBLEM,
+                    "We still can't confirm your payment. Try again in a moment. You won't be charged twice.");
         }
         boolean processing = payment == Payment.PROCESSING;
         paymentOptions.setDisable(processing);

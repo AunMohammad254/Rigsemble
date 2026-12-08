@@ -15,13 +15,16 @@ import com.rigsemble.payment.PaymentGateway;
 import com.rigsemble.payment.PaymentResult;
 import com.rigsemble.storage.Database;
 import com.rigsemble.storage.OrderRepository;
+import com.rigsemble.ui.PurchaseSession.CheckoutProblem;
 import com.rigsemble.ui.PurchaseSession.Payment;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -34,6 +37,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -50,7 +54,6 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,8 +65,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Timeout(90)
 class PurchaseFlowTest {
 
-    /** OrderService logs the failures these tests cause on purpose. */
-    private static final Logger ORDER_LOG = Logger.getLogger(OrderService.class.getName());
+    /** Collects the log of the failures these tests cause on purpose, instead of printing it. */
+    @RegisterExtension
+    final CapturedLog log = new CapturedLog(OrderService.class, PurchaseSession.class);
 
     @TempDir
     Path dir;
@@ -89,7 +93,6 @@ class PurchaseFlowTest {
     /** The purchase screens in a scene like the app's, with an empty builder screen. */
     @BeforeEach
     void open() throws Exception {
-        ORDER_LOG.setUseParentHandlers(false);
         lock = InstanceLock.tryAcquire(dir).orElseThrow();
         orders = new OrderRepository(Database.open(dir.resolve("rigsemble.db")));
         PaymentGateway gateway = (number, amount) -> {
@@ -129,7 +132,6 @@ class PurchaseFlowTest {
         state.close();
         lock.close();
         FxWait.untilTrue(this::lockIsFree);
-        ORDER_LOG.setUseParentHandlers(true);
     }
 
     /** True once no background work uses the folder any more. */
@@ -282,6 +284,43 @@ class PurchaseFlowTest {
     }
 
     @Test
+    void firstInvalidFieldIsScrolledIntoView() throws Exception {
+        FxTest.onFx(() -> {
+            add("Vanguard Pro");
+            navigator.show(Screen.CHECKOUT);
+            Node checkout = navigator.view().getChildren().getFirst();
+            navigator.view().getChildren().clear();
+            StackPane root = new StackPane(checkout);
+            scene = new Scene(root, 1280, 320);
+            Theme.apply(scene);
+            layout();
+            ScrollPane scroll = (ScrollPane) scene.lookup(".scroll-pane");
+
+            scroll.setVvalue(1);
+            button("#continue").fire();
+            assertInside(scroll, scene.lookup("#error-FULL_NAME"));
+            assertInside(scroll, field(Field.FULL_NAME));
+
+            field(Field.FULL_NAME).setText("Test Customer");
+            field(Field.EMAIL).setText("name@example.com");
+            field(Field.PHONE).setText("0300 1234567");
+            scroll.setVvalue(0);
+            button("#continue").fire();
+            assertSame(field(Field.ADDRESS), scene.getFocusOwner());
+            assertInside(scroll, field(Field.ADDRESS));
+            assertInside(scroll, scene.lookup("#error-ADDRESS"));
+            return null;
+        });
+    }
+
+    private void assertInside(ScrollPane scroll, Node node) {
+        layout();
+        Bounds view = scroll.localToScene(scroll.getLayoutBounds());
+        Bounds bounds = node.localToScene(node.getLayoutBounds());
+        assertTrue(bounds.getMinY() >= view.getMinY() && bounds.getMaxY() <= view.getMaxY(), bounds + " in " + view);
+    }
+
+    @Test
     void everyFieldHasALabel() throws Exception {
         FxTest.onFx(() -> {
             checkout();
@@ -397,7 +436,7 @@ class PurchaseFlowTest {
             assertTrue(button("#open-cart").isDisabled());
             return null;
         });
-        FxWait.until(session.saveFailedProperty(), true);
+        FxWait.until(session.checkoutProblemProperty(), CheckoutProblem.NOT_SAVED);
         FxTest.onFx(() -> {
             layout();
             assertEquals(Screen.CHECKOUT, navigator.currentProperty().get());
@@ -512,6 +551,11 @@ class PurchaseFlowTest {
             return null;
         });
         assertEquals(OrderStatus.AWAITING_PAYMENT, order().status());
+        String logged = log.text();
+        assertTrue(logged.contains("StorageException: Could not save the order"), logged);
+        for (String detail : List.of("Test Customer", "name@example.com", "0300", "12 Test Street")) {
+            assertFalse(logged.contains(detail), logged);
+        }
 
         // The order may already be charged, so "no answer" must not unlock it either.
         gatewayDown = true;
@@ -519,10 +563,12 @@ class PurchaseFlowTest {
             button("#pay").fire();
             return null;
         });
-        FxWait.until(session.paymentProperty(), Payment.UNSAVED);
+        FxWait.until(session.paymentProperty(), Payment.UNCONFIRMED);
         FxTest.onFx(() -> {
-            assertScreenSays(message);
+            assertScreenSays("We still can't confirm your payment. Try again in a moment. You won't be charged twice.");
             assertFalse(shown(button("#back-to-checkout")));
+            assertTrue(navigator.lockedProperty().get());
+            assertTrue(button("#open-cart").isDisabled());
             return null;
         });
 
@@ -540,6 +586,65 @@ class PurchaseFlowTest {
         });
         assertEquals(OrderStatus.PAID, order().status());
         assertEquals(1, countOrders());
+    }
+
+    @Test
+    void missingOrderUnlocksAndGoesBackToCheckout() throws Exception {
+        String message = "We couldn't find that order. Please submit it again.";
+        toPayment();
+        sql("DELETE FROM orders");
+        FxTest.onFx(() -> {
+            button("#pay").fire();
+            return null;
+        });
+        FxWait.until(navigator.currentProperty(), Screen.CHECKOUT);
+        FxTest.onFx(() -> {
+            assertScreenSays(message);
+            assertFalse(navigator.lockedProperty().get());
+            assertTrue(state.currentOrderId().isEmpty());
+            assertEquals(1, state.cart().itemCount());
+            assertEquals("Test Customer", field(Field.FULL_NAME).getText());
+            assertSame(button("#continue"), scene.getFocusOwner());
+            button("#continue").fire();
+            return null;
+        });
+        FxWait.until(navigator.currentProperty(), Screen.PAYMENT);
+        assertEquals(List.of(), gatewayCalls);
+
+        // The same when the order goes missing before it is submitted again.
+        sql("DELETE FROM orders");
+        FxTest.onFx(() -> {
+            button("#back-to-checkout").fire();
+            assertFalse(FxWait.text(navigator.view()).contains(message), "the old message is gone");
+            button("#continue").fire();
+            return null;
+        });
+        FxWait.until(session.checkoutProblemProperty(), CheckoutProblem.ORDER_MISSING);
+        FxTest.onFx(() -> {
+            assertScreenSays(message);
+            button("#continue").fire();
+            return null;
+        });
+        FxWait.until(navigator.currentProperty(), Screen.PAYMENT);
+        assertEquals(1, countOrders());
+    }
+
+    @Test
+    void missingOrderThatMayBeChargedStaysLocked() throws Exception {
+        toPayment();
+        sql("CREATE TRIGGER broken BEFORE UPDATE ON orders BEGIN SELECT RAISE(ABORT, 'disk'); END");
+        FxTest.onFx(() -> {
+            button("#pay").fire();
+            return null;
+        });
+        FxWait.until(session.paymentProperty(), Payment.UNSAVED);
+        sql("DELETE FROM orders");
+        FxTest.onFx(() -> {
+            button("#pay").fire();
+            return null;
+        });
+        FxWait.until(session.paymentProperty(), Payment.UNSAVED);
+        assertTrue(navigator.lockedProperty().get());
     }
 
     @Test
@@ -660,6 +765,85 @@ class PurchaseFlowTest {
             return null;
         });
         assertEquals(List.of("RS-000001"), emails);
+    }
+
+    @Test
+    void paidOrderClearsTheCustomersDetails() throws Exception {
+        FxTest.onFx(() -> {
+            session.deliveryProperty().set(Delivery.EXPRESS);
+            return null;
+        });
+        toConfirmation();
+        FxWait.until(session.emailProperty(), EmailStatus.SENT);
+        FxTest.onFx(() -> {
+            assertScreenSays("Test Customer", "12 Test Street", "0300 1234567", "Express");
+            button("#build-another").fire();
+            assertNull(session.order());
+            assertEmptyCheckout();
+            return null;
+        });
+    }
+
+    /** Search in the top bar leaves this way too. */
+    @Test
+    void detailsAreClearedHoweverTheConfirmationIsLeft() throws Exception {
+        toConfirmation();
+        FxWait.until(session.emailProperty(), EmailStatus.SENT);
+        FxTest.onFx(() -> {
+            navigator.show(Screen.BUILDER);
+            assertNull(session.order());
+            assertEmptyCheckout();
+            return null;
+        });
+    }
+
+    @Test
+    void completedOrderIsKeptUntilItsEmailIsFinished() throws Exception {
+        emailMayFinish = new CountDownLatch(1);
+        toConfirmation();
+        FxTest.onFx(() -> {
+            button("#build-another").fire();
+            assertEquals("RS-000001", session.order().number());
+            assertEmptyCheckout();
+            return null;
+        });
+        emailMayFinish.countDown();
+        FxWait.untilTrue(() -> session.order() == null);
+        assertEquals(EmailStatus.SENT, order().emailStatus());
+    }
+
+    @Test
+    void lateEmailDoesNotDropTheNextOrder() throws Exception {
+        emailMayFinish = new CountDownLatch(1);
+        toConfirmation();
+        FxTest.onFx(() -> {
+            button("#build-another").fire();
+            return null;
+        });
+        toPayment();
+        emailMayFinish.countDown();
+        FxWait.untilTrue(() -> order().emailStatus() == EmailStatus.SENT);
+        FxTest.onFx(() -> {
+            button("#pay").fire();
+            return null;
+        });
+        FxWait.until(navigator.currentProperty(), Screen.CONFIRMATION);
+        FxWait.until(session.emailProperty(), EmailStatus.SENT);
+        FxTest.onFx(() -> {
+            assertScreenSays("RS-000002");
+            return null;
+        });
+        assertEquals(List.of("RS-000001", "RS-000002"), emails);
+    }
+
+    private void assertEmptyCheckout() {
+        add("Forge Pro");
+        navigator.show(Screen.CHECKOUT);
+        for (Field field : Field.values()) {
+            assertEquals("", field(field).getText(), field.name());
+            assertNull(error(field), field.name());
+        }
+        assertTrue(((RadioButton) scene.lookup("#delivery-STANDARD")).isSelected());
     }
 
     @Test
