@@ -76,7 +76,7 @@ Measurements come from the makers' own pages, and their sources are listed in th
 ### Stock
 
 - Options show "Out of stock" and can't be chosen when stock is 0.
-- Stock is checked when adding to the cart, continuing to payment and paying.
+- Stock is checked when adding to the cart, changing a quantity, continuing to payment and paying. All PCs in the cart are counted together, so two PCs can't share the last graphics card.
 - Stock goes down only when payment is approved, in the same database step that marks the order as paid.
 - If a part sold out before payment, the customer is told which one and nothing is charged.
 
@@ -105,6 +105,7 @@ Awaiting payment -> Paid -> Packed -> Sent -> Delivered
 ```
 
 - For store pickup, "Sent" reads "Ready to collect" and "Delivered" reads "Collected".
+- Orders with a declined payment show as "Payment failed". They and orders awaiting payment can only be viewed, because the customer may still pay. The list hides both unless the filter asks for them.
 - Only the next step and Cancel are offered. Steps can't be skipped or undone. Cancel asks first.
 - Customer details, items and prices in a paid order still can't be changed.
 
