@@ -1,7 +1,7 @@
 # Rigsemble version 2: design
 
 Date: 2026-12-08
-Status: waiting for approval
+Status: approved by the owner on 2026-12-08
 
 Items marked **(call)** were proposed by Claude, not requested by the owner. Change any of them.
 
@@ -71,7 +71,7 @@ A cooler becomes the eighth part, with at least three to choose from. It has a p
 | Cooling | The cooler's rated watts cover the CPU's |
 | Cooler space | Air cooler height, or radiator size, is within the case's limit |
 
-Measurements come from the makers' own pages, and their sources are listed in the project. Prices stay samples. The catalog gains one compact case and one DDR4 memory kit, so that every check can be shown failing. **(call)**
+Measurements come from the makers' own pages, and their sources are listed in the project. Prices stay samples. The catalog also gains a DDR4 motherboard and memory kit, and two made-up parts named "(example)": a compact case and a basic AM5 cooler. They let every check be shown failing without inventing measurements for real products. **(call)**
 
 ### Stock
 
