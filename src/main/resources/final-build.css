@@ -94,6 +94,10 @@
     -fx-spacing: 14;
 }
 
+.final-build .summary-action {
+    -fx-padding: 12 24 20 24;
+}
+
 .final-build .part-row {
     -fx-alignment: center-left;
     -fx-spacing: 12;

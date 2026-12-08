@@ -101,9 +101,12 @@ final class OwnerPartsScreen extends OwnerScreen {
             // Both are checked, so that both mistakes show.
             boolean right = price.check() & stock.check();
             if (right) {
+                // Read here, because the change runs in the background.
+                int newPrice = price.value();
+                int newStock = stock.value();
                 changeItem(part, now -> {
-                    now.item(part.id()).setPrice(price.value());
-                    now.item(part.id()).setQuantity(stock.value());
+                    now.item(part.id()).setPrice(newPrice);
+                    now.item(part.id()).setQuantity(newStock);
                 }, part.name() + " is saved.");
             } else {
                 (price.hasError() ? price : stock).focusInput();

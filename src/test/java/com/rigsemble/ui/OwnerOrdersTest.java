@@ -3,8 +3,13 @@ package com.rigsemble.ui;
 import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderStatus;
+import javafx.event.Event;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -159,9 +164,44 @@ class OwnerOrdersTest {
     }
 
     @Test
+    void aDoubleClickTakesOneStep() throws Exception {
+        shop.order(DeliveryMethod.STANDARD);
+        shop.signIn();
+        waitForIds(1L);
+        select(1);
+        FxTest.onFx(() -> {
+            Button next = shop.button("#next-step");
+            next.fire();
+            assertTrue(next.isDisabled(), "until the list is loaded again");
+            next.fire();
+            return null;
+        });
+        FxWait.untilTrue(() -> list().getItems().getFirst().status() == OrderStatus.PACKED && shop.button("#next-step") != null
+                && !shop.button("#next-step").isDisabled());
+        FxTest.onFx(() -> {
+            // The second click of a double click can land on the new button.
+            Button next = shop.button("#next-step");
+            assertEquals("Mark as sent", next.getText());
+            click(next, 2);
+            assertFalse(next.isDisabled(), "ignored");
+            click(next, 1);
+            assertTrue(next.isDisabled(), "a click of its own counts");
+            return null;
+        });
+        FxWait.untilTrue(() -> list().getItems().getFirst().status() == OrderStatus.SENT);
+    }
+
+    private static void click(Node node, int count) {
+        for (var type : List.of(MouseEvent.MOUSE_ENTERED, MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            Event.fireEvent(node, new MouseEvent(type, 5, 5, 5, 5, MouseButton.PRIMARY, count, false, false, false, false,
+                    type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null));
+        }
+    }
+
+    @Test
     void pickupStepsHaveTheirOwnWords() throws Exception {
         shop.order(DeliveryMethod.PICKUP);
-        shop.orders.advance(1);
+        shop.advance(1);
         shop.signIn();
         waitForIds(1L);
         select(1);
@@ -230,8 +270,8 @@ class OwnerOrdersTest {
     @Test
     void nothingIsCutOffAtTheSmallestSize() throws Exception {
         shop.orders.pay(shop.unpaid("A Customer With Quite A Long Name Indeed", "+92 300 1234567", DeliveryMethod.PICKUP).id());
-        shop.orders.advance(1);
-        shop.orders.advance(1);
+        shop.advance(1);
+        shop.advance(1);
         shop.signIn();
         waitForIds(1L);
         select(1);

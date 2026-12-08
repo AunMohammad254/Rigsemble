@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -64,6 +65,10 @@ class StockAndStepsTest {
 
     private void setStock(String id, int quantity) {
         service.changePart(id, now -> now.item(id).setQuantity(quantity));
+    }
+
+    private Order advance(Order order) {
+        return service.advance(order.id(), orders.find(order.id()).orElseThrow().status());
     }
 
     private Order submit() {
@@ -138,14 +143,14 @@ class StockAndStepsTest {
     @Test
     void anOrderGoesThroughItsStepsInOrder() {
         Order order = submit();
-        assertThrows(IllegalStateException.class, () -> service.advance(order.id()), "not paid");
+        assertThrows(IllegalStateException.class, () -> advance(order), "not paid");
         assertThrows(IllegalStateException.class, () -> service.cancel(order.id()), "not paid");
         service.pay(order.id());
-        assertEquals(OrderStatus.PACKED, service.advance(order.id()).status());
-        assertEquals(OrderStatus.SENT, service.advance(order.id()).status());
+        assertEquals(OrderStatus.PACKED, advance(order).status());
+        assertEquals(OrderStatus.SENT, advance(order).status());
         assertThrows(IllegalStateException.class, () -> service.cancel(order.id()), "already sent");
-        assertEquals(OrderStatus.DELIVERED, service.advance(order.id()).status());
-        assertThrows(IllegalStateException.class, () -> service.advance(order.id()), "finished");
+        assertEquals(OrderStatus.DELIVERED, advance(order).status());
+        assertThrows(IllegalStateException.class, () -> advance(order), "finished");
         Order saved = orders.find(order.id()).orElseThrow();
         assertEquals(OrderStatus.DELIVERED, saved.status());
         assertEquals(order.lines(), saved.lines());
@@ -153,11 +158,48 @@ class StockAndStepsTest {
     }
 
     @Test
+    void askingForTheSameStepTwiceTakesItOnce() {
+        Order order = submit();
+        service.pay(order.id());
+        service.advance(order.id(), OrderStatus.PAID);
+        assertThrows(IllegalStateException.class, () -> service.advance(order.id(), OrderStatus.PAID));
+        assertEquals(OrderStatus.PACKED, orders.find(order.id()).orElseThrow().status());
+    }
+
+    @Test
+    void anOrderThatMovesOnWhileItsEmailIsSentGetsOneEmail() {
+        List<String> sent = new ArrayList<>();
+        OrderService[] shop = new OrderService[1];
+        shop[0] = new OrderService(orders, gateway, order -> {
+            sent.add(order.number());
+            if (order.status() == OrderStatus.PAID) {
+                shop[0].advance(order.id(), OrderStatus.PAID);
+            }
+            return EmailStatus.SENT;
+        });
+        Order order = submit();
+        service.pay(order.id());
+        Order answered = shop[0].sendEmail(order.id());
+        assertEquals(EmailStatus.SENT, answered.emailStatus());
+        assertEquals(OrderStatus.PACKED, answered.status());
+        shop[0].sendWaitingEmails();
+        assertEquals(List.of("RS-000001"), sent);
+    }
+
+    @Test
+    void aPartThatIsGoneStopsThePaymentBeforeTheGatewayIsAsked() throws Exception {
+        Order order = submit();
+        sql("DELETE FROM parts WHERE id = 'psu-750'");
+        assertThrows(OutOfStockException.class, () -> service.pay(order.id()));
+        assertEquals(List.of(), gateway.calls);
+    }
+
+    @Test
     void cancellingPutsTheStockBackOnce() {
         setStock("gpu-rtx-4070s", 1);
         Order order = submit();
         service.pay(order.id());
-        service.advance(order.id());
+        advance(order);
         assertEquals(CancelResult.RESTOCKED, service.cancel(order.id()));
         assertEquals(1, stock("gpu-rtx-4070s"));
         assertThrows(IllegalStateException.class, () -> service.cancel(order.id()));
@@ -186,7 +228,7 @@ class StockAndStepsTest {
     void aPackedOrderStillGetsItsWaitingEmail() {
         Order order = submit();
         service.pay(order.id());
-        service.advance(order.id());
+        advance(order);
         service.sendWaitingEmails();
         assertEquals(EmailStatus.SENT, orders.find(order.id()).orElseThrow().emailStatus());
     }

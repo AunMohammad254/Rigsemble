@@ -73,6 +73,7 @@ final class SetupPanel extends VBox {
         state.budgetPkrProperty().addListener(new WeakChangeListener<>(budgetListener));
         WeakChangeListener<Object> weakPartsListener = new WeakChangeListener<>(partsListener);
         state.buildProperty().addListener(weakPartsListener);
+        state.inventoryProperty().addListener(weakPartsListener);
         state.activeCategoryProperty().addListener(weakPartsListener);
     }
 

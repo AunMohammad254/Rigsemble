@@ -33,7 +33,8 @@ class OwnerSessionTest {
 
     private Instant now = Instant.parse("2026-12-08T10:00:00Z");
     private final MemoryStore store = new MemoryStore();
-    private final OwnerSession session = new OwnerSession(store, () -> now);
+    private long nanos;
+    private final OwnerSession session = new OwnerSession(store, () -> now, () -> nanos);
 
     private void pass(Duration time) {
         now = now.plus(time);
@@ -58,6 +59,21 @@ class OwnerSessionTest {
         assertFalse(session.isSignedIn());
         assertEquals(Outcome.OK, session.signIn(PASSWORD).outcome());
         assertTrue(session.isSignedIn());
+    }
+
+    @Test
+    void theWaitNeverTakesLongerThanThirtySecondsOfRealTime() {
+        session.create(PASSWORD);
+        session.signOut();
+        for (int i = 0; i < 5; i++) {
+            session.signIn("wrong one".toCharArray());
+        }
+        // 29 seconds pass, but the computer's clock is set back by 28.
+        nanos += Duration.ofSeconds(29).toNanos();
+        pass(Duration.ofSeconds(1));
+        assertEquals(new SignInResult(Outcome.WAIT, 1), session.signIn(PASSWORD));
+        nanos += Duration.ofSeconds(1).toNanos();
+        assertEquals(Outcome.OK, session.signIn(PASSWORD).outcome());
     }
 
     @Test

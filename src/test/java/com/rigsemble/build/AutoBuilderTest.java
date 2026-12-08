@@ -6,11 +6,13 @@ import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.SampleCatalog;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AutoBuilderTest {
@@ -129,5 +131,27 @@ class AutoBuilderTest {
         Catalog tiny = new Catalog(parts);
         assertEquals(Build.starter(tiny), auto.find(tiny, PurposeProfile.EDITING, 529_000).orElseThrow());
         assertTrue(auto.find(tiny, PurposeProfile.EDITING, 528_999).isEmpty());
+    }
+
+    /** Many parts, of which no case has room for any cooler: the slowest search there is. */
+    @Test
+    void anImpossibleSearchIsFastToo() {
+        Catalog sample = SampleCatalog.create();
+        List<Part> parts = new ArrayList<>();
+        for (Category category : Category.values()) {
+            for (int i = 0; i < 10; i++) {
+                List<Part> options = sample.parts(category);
+                Part part = category == Category.CASE ? sample.byId("case-compact")
+                        : category == Category.COOLER ? sample.byId(i % 2 == 0 ? "cool-ak620" : "cool-le720")
+                        : options.get(i % options.size());
+                parts.add(Parts.copy(part, part.id() + "-" + i, part.pricePkr() + i));
+            }
+        }
+        Catalog catalog = new Catalog(parts);
+        AutoBuilder builder = new AutoBuilder();
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+            assertTrue(builder.find(catalog, PurposeProfile.GAMING, 1_200_000).isEmpty());
+            assertTrue(builder.cheapest(catalog).isEmpty());
+        });
     }
 }

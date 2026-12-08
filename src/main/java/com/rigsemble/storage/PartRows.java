@@ -58,7 +58,13 @@ final class PartRows {
 
     /** Writes the part's details into the row with its id, and leaves its price and stock alone. */
     static void updateDetails(Connection c, Part part) throws SQLException {
+        updateDetails(c, part, DETAIL_COLUMNS);
+    }
+
+    /** Writes only the details in these columns. */
+    static void updateDetails(Connection c, Part part, Set<String> columns) throws SQLException {
         Map<String, Object> values = new LinkedHashMap<>(details(part));
+        values.keySet().retainAll(columns);
         if (values.isEmpty()) {
             return;
         }

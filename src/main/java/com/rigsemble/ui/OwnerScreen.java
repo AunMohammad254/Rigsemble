@@ -69,6 +69,7 @@ abstract class OwnerScreen extends PurchaseScreen {
     }
 
     protected final void showDetails(Node... nodes) {
+        details.setDisable(false);
         details.getChildren().setAll(nodes);
     }
 
@@ -87,17 +88,20 @@ abstract class OwnerScreen extends PurchaseScreen {
         });
     }
 
-    /** Runs one change at a time in the background. */
+    /** Runs one change at a time in the background. The details are off until they are shown again. */
     protected final <T> void change(Callable<T> work, Consumer<T> onSuccess) {
         if (busy) {
             return;
         }
         busy = true;
+        details.setDisable(true);
         services.run(state, work, result -> {
             busy = false;
             onSuccess.accept(result);
         }, error -> {
             busy = false;
+            // So that they can be used again even if loading fails too.
+            details.setDisable(false);
             Failures.log(LOG, "Changing the shop", error);
             showProblem(problemText(error));
             load();

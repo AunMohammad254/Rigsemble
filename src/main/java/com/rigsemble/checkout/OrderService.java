@@ -44,10 +44,10 @@ public final class OrderService {
 
     private static final System.Logger LOG = System.getLogger(OrderService.class.getName());
 
-    /** Guards stock, submit, pay and the owner's steps. Held while the gateway answers, never while an email is sent. */
     /** RS-000001, rs-1 or just 1. At most 18 digits, which always fit in a long. */
     private static final Pattern ORDER_NUMBER = Pattern.compile("(?:RS-?)?([0-9]{1,18})", Pattern.CASE_INSENSITIVE);
 
+    /** Guards stock, submit, pay and the owner's steps. Held while the gateway answers, never while an email is sent. */
     private final Object payLock = new Object();
     /** Guards sendEmail. Separate, so a slow mail server can't block a payment. */
     private final Object emailLock = new Object();
@@ -162,10 +162,20 @@ public final class OrderService {
         return orders.all();
     }
 
-    /** Moves a paid order to its next step. */
-    public Order advance(long orderId) {
+    /**
+     * Moves a paid order to its next step.
+     *
+     * @param from the status the owner saw. If the order has moved on since, nothing happens, so a step can't be taken twice.
+     * @throws IllegalStateException if the order has another status or no next step
+     */
+    public Order advance(long orderId, OrderStatus from) {
         synchronized (payLock) {
-            return orders.update(orderId, (order, stock) -> order.advanced());
+            return orders.update(orderId, (order, stock) -> {
+                if (order.status() != from) {
+                    throw new IllegalStateException("The order has moved on to " + order.status().label());
+                }
+                return order.advanced();
+            });
         }
     }
 
@@ -224,9 +234,14 @@ public final class OrderService {
     }
 
     private void requireStock(Map<String, Integer> wanted) {
-        List<Part> missing = inventory.load().shortages(wanted);
+        Inventory now = inventory.load();
+        List<Part> missing = now.shortages(wanted);
         if (!missing.isEmpty()) {
             throw new OutOfStockException(missing);
+        }
+        // Only possible if someone deleted a part from the database by hand.
+        if (!now.items().stream().map(item -> item.part().id()).collect(Collectors.toSet()).containsAll(wanted.keySet())) {
+            throw OutOfStockException.forUnknownPart();
         }
     }
 
@@ -262,9 +277,9 @@ public final class OrderService {
             if (result != EmailStatus.SENT && result != EmailStatus.SAVED_TO_OUTBOX) {
                 result = EmailStatus.FAILED;
             }
-            Order saved = order.withEmailStatus(result);
-            orders.save(saved);
-            return saved;
+            // The owner may have moved the order on meanwhile, so only the email status is changed.
+            EmailStatus answer = result;
+            return orders.update(orderId, (stored, stock) -> stored.withEmailStatus(answer));
         }
     }
 

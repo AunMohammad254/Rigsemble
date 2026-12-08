@@ -96,6 +96,7 @@ final class SummaryPanel extends VBox {
         refresh();
         WeakChangeListener<Object> weakListener = new WeakChangeListener<>(listener);
         state.buildProperty().addListener(weakListener);
+        state.inventoryProperty().addListener(weakListener);
         state.budgetPkrProperty().addListener(weakListener);
     }
 

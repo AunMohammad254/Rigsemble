@@ -293,6 +293,20 @@ class StartEmptyTest {
         return node == null || node.isVisible() && isShown(node.getParent());
     }
 
+    /** Parts with the same id are equal, so a new price doesn't count as another build. */
+    @Test
+    void aNewPriceShowsAtOnce() throws Exception {
+        withBuilder(() -> {
+            state.setBuild(Build.starter(Builds.CATALOG));
+            Inventory now = Inventory.of(Builds.CATALOG, 5);
+            now.item("gpu-rtx-4070s").setPrice(200_000);
+            state.refresh(now);
+            assertEquals("PKR 540,000", text("#build-total"));
+            assertTrue(FxWait.text(find("#rail-gpu")).contains("PKR 200,000"));
+            return null;
+        });
+    }
+
     @Test
     void nothingIsCutOffWhileThePcIsUnfinished() throws Exception {
         withBuilder(() -> {

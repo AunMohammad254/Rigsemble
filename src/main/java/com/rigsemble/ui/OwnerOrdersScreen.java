@@ -89,7 +89,7 @@ final class OwnerOrdersScreen extends OwnerScreen {
             return;
         }
         showDetails(new OwnerOrderDetails(order,
-                () -> changeOrder(order, () -> orders().advance(order.id()), changed -> "Order " + order.number()
+                () -> changeOrder(order, () -> orders().advance(order.id(), order.status()), changed -> "Order " + order.number()
                         + " is now " + changed.statusLabel().toLowerCase(Locale.ROOT) + "."),
                 () -> changeOrder(order, () -> orders().cancel(order.id()),
                         result -> "Order " + order.number() + " is cancelled. " + (result == CancelResult.RESTOCKED

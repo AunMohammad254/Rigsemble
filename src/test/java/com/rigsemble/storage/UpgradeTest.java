@@ -2,9 +2,11 @@ package com.rigsemble.storage;
 
 import com.rigsemble.build.Parts;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Cpu;
 import com.rigsemble.catalog.Gpu;
 import com.rigsemble.catalog.Inventory;
 import com.rigsemble.catalog.Part;
+import com.rigsemble.catalog.PowerSupply;
 import com.rigsemble.catalog.SampleCatalog;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
@@ -91,6 +93,40 @@ class UpgradeTest {
         assertEquals(5, inventory.visibleCatalog().parts(Category.COOLER).size());
         assertEquals(SampleCatalog.create().all().stream().map(Part::id).sorted().toList(),
                 inventory.visibleCatalog().all().stream().map(Part::id).sorted().toList());
+    }
+
+    private void change(String... statements) throws Exception {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + file); Statement s = c.createStatement()) {
+            for (String statement : statements) {
+                s.execute(statement);
+            }
+        }
+    }
+
+    @Test
+    void partsChangedByHandKeepTheirValues() throws Exception {
+        change("UPDATE parts SET name = 'Corsair RM850e', watts = 850, price_pkr = 35000 WHERE id = 'psu-750'",
+                "UPDATE parts SET score = 70, tdp_w = 130 WHERE id = 'cpu-7600'",
+                "UPDATE parts SET name = 'Another card' WHERE id = 'gpu-rtx-4090'");
+        Inventory inventory = new InventoryRepository(Database.open(file)).load();
+        assertEquals(850, ((PowerSupply) inventory.item("psu-750").part()).watts());
+        assertEquals(70, ((Cpu) inventory.item("cpu-7600").part()).score());
+        assertEquals(130, ((Cpu) inventory.item("cpu-7600").part()).tdpW());
+        // Its length is not that of the card it replaced.
+        assertTrue(inventory.incomplete().stream().anyMatch(part -> part.name().equals("Another card")));
+    }
+
+    @Test
+    void aLineLeftFromADeletedOrderDoesNotStopTheUpdate() throws Exception {
+        change("DELETE FROM orders WHERE id = 3");
+        OrderRepository orders = new OrderRepository(Database.open(file));
+        assertEquals(List.of(2L, 1L), orders.all().stream().map(Order::id).toList());
+    }
+
+    @Test
+    void anEmptiedPartsTableGetsTheWholeSampleCatalog() throws Exception {
+        change("DELETE FROM parts");
+        assertEquals(SampleCatalog.create().all(), new InventoryRepository(Database.open(file)).load().visibleCatalog().all());
     }
 
     @Test

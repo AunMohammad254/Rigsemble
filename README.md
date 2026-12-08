@@ -135,7 +135,7 @@ It can't be recovered, because only its hash is stored. It can be reset by someo
 
 Start version 2 and it updates the database by itself. It first saves a copy as `rigsemble-v1-backup.db` in the same folder. Orders, and prices you changed, are kept. Each part starts with 10 in stock, so correct that under Parts.
 
-A part you added to version 1's database by hand has no measurements. It is hidden, and is at the top of the parts list as "Needs measurements". Fill them in, then show it to customers.
+Other values you changed in the database are kept too. A graphics card, motherboard, memory kit or case that you added by hand, or turned into another one by changing its name, has no measurements. It is hidden, and is at the top of the parts list as "Needs measurements". Fill them in, then show it to customers.
 
 Version 1 can't open the updated database. To go back, close Rigsemble and put the copy back as `rigsemble.db`. Orders made after the update are then missing.
 

@@ -72,6 +72,10 @@ final class ShopWindow implements AutoCloseable {
         return orders.pay(unpaid("Test Customer", "+92 300 1234567", delivery).id());
     }
 
+    void advance(long id) {
+        orders.advance(id, orders.allOrders().stream().filter(order -> order.id() == id).findFirst().orElseThrow().status());
+    }
+
     Order unpaid(String name, String phone, DeliveryMethod delivery) {
         Cart cart = new Cart();
         cart.add("Vanguard Pro", Builds.with());

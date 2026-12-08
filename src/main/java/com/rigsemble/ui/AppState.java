@@ -77,14 +77,15 @@ public final class AppState implements AutoCloseable {
      */
     public void refresh(Inventory now) {
         catalog = now.visibleCatalog();
-        // Null first, so that listeners also hear about changes inside the same object.
-        inventory.set(null);
-        inventory.set(now);
         Build updated = Build.empty();
         for (Part part : getBuild().parts()) {
             updated = catalog.find(part.id()).map(updated::with).orElse(updated);
         }
         setBuild(updated);
+        // After the build, because a build that only has new prices equals the old one and its listeners aren't told.
+        // Null first, so that listeners also hear about changes inside the same object.
+        inventory.set(null);
+        inventory.set(now);
     }
 
     /** Puts a part in the build. If there was none of its kind, the next kind that is missing is up. */

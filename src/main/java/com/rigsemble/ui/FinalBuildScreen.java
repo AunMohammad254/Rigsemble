@@ -7,11 +7,11 @@ import com.rigsemble.build.Compatibility;
 import com.rigsemble.build.PerformanceEstimator;
 import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.catalog.Part;
 import javafx.animation.PauseTransition;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -80,6 +80,7 @@ public final class FinalBuildScreen extends BorderPane {
         // Weak, because AppState outlives this screen. The fields keep them alive as long as the screen is.
         state.buildProperty().addListener(new WeakChangeListener<>(buildListener));
         state.purposeProperty().addListener(new WeakChangeListener<>(purposeListener));
+        state.inventoryProperty().addListener(new WeakChangeListener<>(inventoryListener));
         addedPause.setOnFinished(e -> finishAddedPause());
         sceneProperty().addListener((o, old, scene) -> {
             if (scene == null) {
@@ -89,6 +90,11 @@ public final class FinalBuildScreen extends BorderPane {
     }
 
     private final ChangeListener<Build> buildListener = (o, old, now) -> refresh();
+    private final ChangeListener<Inventory> inventoryListener = (o, old, now) -> {
+        if (now != null) {
+            refresh();
+        }
+    };
     private final ChangeListener<PurposeProfile> purposeListener = (o, old, now) -> refresh();
 
     /** The 3D view, or null until the customer first chooses 3D. */
@@ -230,16 +236,17 @@ public final class FinalBuildScreen extends BorderPane {
         total.getStyleClass().add("total");
         content.getChildren().add(new VBox(3, baselineRow(totalKicker, sample), total));
 
-        content.getChildren().add(addToCart());
-
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.getStyleClass().add("summary");
-        scroll.setMinWidth(400);
-        scroll.setPrefWidth(400);
-        scroll.setMaxWidth(400);
-        return scroll;
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        // Below the scrolling part, so that the button can always be seen.
+        VBox summary = new VBox(scroll, addToCart());
+        summary.getStyleClass().add("summary");
+        summary.setMinWidth(400);
+        summary.setPrefWidth(400);
+        summary.setMaxWidth(400);
+        return summary;
     }
 
     private Node partRow(Category category) {
@@ -301,7 +308,8 @@ public final class FinalBuildScreen extends BorderPane {
             }
             box.getChildren().add(list);
         }
-        VBox.setMargin(box, new Insets(4, 0, 0, 0));
+        box.getStyleClass().add("summary-action");
+        box.setMinHeight(Region.USE_PREF_SIZE);
         return box;
     }
 

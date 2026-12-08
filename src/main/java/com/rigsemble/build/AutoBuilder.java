@@ -7,6 +7,7 @@ import com.rigsemble.catalog.Part;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 /**
  * Finds the best build by trying parts category by category, in catalog order. It gives up on a half-finished build as
@@ -77,10 +78,36 @@ public final class AutoBuilder {
                     continue;
                 }
                 Build next = build.with(part);
-                if (canWin(next, leastTotal) && !compatibility.hasIssueWith(next, part.category())) {
+                if (!canWin(next, leastTotal) || compatibility.hasIssueWith(next, part.category())) {
+                    continue;
+                }
+                OptionalLong rest = cheapestThatFits(next, index + 1);
+                if (rest.isPresent() && next.totalPkr() + rest.getAsLong() <= budgetPkr
+                        && canWin(next, next.totalPkr() + rest.getAsLong())) {
                     choose(index + 1, next);
                 }
             }
+        }
+
+        /**
+         * What the remaining parts cost at least, counting only those that fit with the chosen ones. Empty if a category
+         * has none that fits. Looking ahead like this avoids trying thousands of builds that can't be finished.
+         */
+        private OptionalLong cheapestThatFits(Build build, int from) {
+            long total = 0;
+            for (int i = from; i < options.size(); i++) {
+                long cheapest = Long.MAX_VALUE;
+                for (Part part : options.get(i)) {
+                    if (part.pricePkr() < cheapest && !compatibility.hasIssueWith(build.with(part), part.category())) {
+                        cheapest = part.pricePkr();
+                    }
+                }
+                if (cheapest == Long.MAX_VALUE) {
+                    return OptionalLong.empty();
+                }
+                total += cheapest;
+            }
+            return OptionalLong.of(total);
         }
 
         /** Whether a build that will cost at least this much can still become the best one. */

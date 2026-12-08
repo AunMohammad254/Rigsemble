@@ -191,6 +191,36 @@ class FinalBuildScreenTest {
     }
 
     @Test
+    void addToCartNeedsNoScrollingInTheSmallestWindow() throws Exception {
+        FxTest.onFx(() -> {
+            FinalBuildScreen screen = show(true);
+            for (Build build : List.of(Builds.with(), Builds.with("cpu-14700k", "gpu-rtx-4090", "ram-32-d4", "cool-basic"))) {
+                state.setBuild(build);
+                ((StackPane) screen.getScene().getRoot()).resize(1264, 620);
+                layOut(screen);
+                layOut(screen);
+                Button add = button(screen, "add-to-cart");
+                assertTrue(add.localToScene(add.getLayoutBounds()).getMaxY() <= 620, "bottom at "
+                        + add.localToScene(add.getLayoutBounds()).getMaxY());
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void aNewPriceShowsWhileTheScreenIsOpen() throws Exception {
+        FxTest.onFx(() -> {
+            FinalBuildScreen screen = show(true);
+            Inventory now = Inventory.of(Builds.CATALOG, 5);
+            now.item("gpu-rtx-4070s").setPrice(200_000);
+            state.refresh(now);
+            layOut(screen);
+            assertTrue(texts(screen).contains("PKR 540,000"), texts(screen).toString());
+            return null;
+        });
+    }
+
+    @Test
     void editBuildGoesBackToTheBuilder() throws Exception {
         FxTest.onFx(() -> {
             FinalBuildScreen screen = show(true);

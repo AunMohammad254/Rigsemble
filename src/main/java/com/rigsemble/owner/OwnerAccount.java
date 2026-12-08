@@ -12,7 +12,7 @@ public final class OwnerAccount {
 
     public static final int MIN_PASSWORD_LENGTH = 8;
     private static final int MAX_WRONG_TRIES = 5;
-    private static final Duration WAIT = Duration.ofSeconds(30);
+    static final Duration WAIT = Duration.ofSeconds(30);
 
     private final PasswordHash password;
     private int wrongTries;
@@ -37,7 +37,7 @@ public final class OwnerAccount {
     public SignInResult signIn(char[] typed, Instant now) {
         if (waitStarted != null) {
             Duration passed = Duration.between(waitStarted, now);
-            // Below zero if the computer's clock was moved back. Whoever can do that can also move it forward.
+            // Below zero if the computer's clock was moved back and the app restarted. Whoever can do that can also move it forward.
             if (!passed.isNegative() && passed.compareTo(WAIT) < 0) {
                 return new SignInResult(SignInResult.Outcome.WAIT, Math.ceilDiv(WAIT.minus(passed).toMillis(), 1000));
             }

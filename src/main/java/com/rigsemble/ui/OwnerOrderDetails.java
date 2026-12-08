@@ -2,6 +2,7 @@ package com.rigsemble.ui;
 
 import com.rigsemble.order.Order;
 import javafx.scene.control.Button;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
@@ -26,6 +27,12 @@ final class OwnerOrderDetails extends VBox {
         VBox summary = new VBox(OrderSummary.of(order, true));
         summary.getStyleClass().add("panel");
         getChildren().addAll(new OrderProgress(order), actions, new DeliveryDetails(order), email, summary);
+        // The second click of a double click could land on the button for the step after, which can't be undone.
+        actions.addEventFilter(MouseEvent.ANY, e -> {
+            if (e.getClickCount() > 1) {
+                e.consume();
+            }
+        });
         showActions();
     }
 

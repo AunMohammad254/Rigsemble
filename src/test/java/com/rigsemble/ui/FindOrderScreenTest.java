@@ -121,7 +121,7 @@ class FindOrderScreenTest {
                 return null;
             });
             if (!status.equals("Collected")) {
-                shop.orders.advance(1);
+                shop.advance(1);
             }
         }
     }
