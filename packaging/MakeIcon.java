@@ -21,10 +21,18 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Draws Rigsemble's logo (the Phosphor "cube" icon from src/main/resources/icons/cube.svg, in the accent colour on
- * the dark logo tile that the top bar uses) at several sizes and writes them as a Windows .ico file.
+ * the dark logo tile that the top bar uses) at several sizes. It writes them as a Windows .ico file (the first
+ * argument) and also writes the 32 and 256 pixel images as icon-32.png and icon-256.png in the folder given as the
+ * second argument. Those two are the window's icons.
  *
- * <p>Run it from the project folder with the JavaFX jars on the module path (package.ps1 explains how):
- * {@code java --module-path <javafx jars> --add-modules javafx.graphics packaging/MakeIcon.java packaging/rigsemble.ico}
+ * <p>Run it from the project folder. It needs the JavaFX jars that Maven downloaded into your user folder, so run
+ * {@code mvnw -q package} once first. The file names below are for JavaFX 25.0.5.1 on Windows, so match the version
+ * in pom.xml. In PowerShell:
+ * <pre>
+ * $fx = "$env:USERPROFILE\.m2\repository\org\openjfx"
+ * java --module-path "$fx\javafx-base\25.0.5.1\javafx-base-25.0.5.1-win.jar;$fx\javafx-graphics\25.0.5.1\javafx-graphics-25.0.5.1-win.jar" `
+ *      --add-modules javafx.graphics packaging\MakeIcon.java packaging\rigsemble.ico src\main\resources
+ * </pre>
  */
 public final class MakeIcon {
 
@@ -53,7 +61,14 @@ public final class MakeIcon {
         List<byte[]> images = pngs.get();
         Platform.exit();
         Files.write(Path.of(args[0]), ico(images));
-        System.out.println("Wrote " + args[0] + " with sizes " + java.util.Arrays.toString(SIZES));
+        Path resources = Path.of(args[1]);
+        for (int i = 0; i < SIZES.length; i++) {
+            if (SIZES[i] == 32 || SIZES[i] == 256) {
+                Files.write(resources.resolve("icon-" + SIZES[i] + ".png"), images.get(i));
+            }
+        }
+        System.out.println("Wrote " + args[0] + " with sizes " + java.util.Arrays.toString(SIZES)
+                + ", and icon-32.png and icon-256.png in " + args[1]);
     }
 
     private static byte[] png(String pathData, int size) throws Exception {

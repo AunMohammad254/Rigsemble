@@ -7,6 +7,7 @@ import com.rigsemble.storage.Database;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -15,6 +16,8 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
 
 public class RigsembleApp extends Application {
 
@@ -33,6 +36,7 @@ public class RigsembleApp extends Application {
         startup = new AppStartup(AppPaths.defaultDir(), new MockPaymentGateway(TEST_PAYMENT_TIME),
                 (StackPane) scene.getRoot(), Database::open, (state, services) -> fill(scene, state, services));
         stage.setTitle("Rigsemble");
+        stage.getIcons().addAll(windowIcons());
         Rectangle2D area = javafx.stage.Screen.getPrimary().getVisualBounds();
         WindowFit fit = WindowFit.forArea(area.getMinX(), area.getMinY(), area.getWidth(), area.getHeight());
         stage.setMinWidth(fit.minWidth());
@@ -47,6 +51,15 @@ public class RigsembleApp extends Application {
         }
         stage.show();
         startup.open();
+    }
+
+    /** The logo at 32 and 256 pixels, the same pictures as in packaging/rigsemble.ico. Windows picks the one it needs. */
+    static List<Image> windowIcons() {
+        return List.of(icon("/icon-32.png"), icon("/icon-256.png"));
+    }
+
+    private static Image icon(String resource) {
+        return new Image(Objects.requireNonNull(RigsembleApp.class.getResource(resource)).toExternalForm());
     }
 
     @Override
