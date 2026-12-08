@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
  * named after the file. Icons are coloured by the CSS colour {@code -icon-color}.
  */
 public enum Icons {
+    ARROW_LEFT,
     CHECK_CIRCLE,
     CIRCUITRY,
     CPU,
@@ -29,7 +30,11 @@ public enum Icons {
     LIGHTNING,
     MAGNIFYING_GLASS,
     MEMORY,
-    SHOPPING_CART_SIMPLE;
+    MINUS,
+    PLUS,
+    SHOPPING_CART_SIMPLE,
+    WARNING,
+    X;
 
     private static final double VIEW_BOX = 256;
     private static final Pattern PATH_DATA = Pattern.compile("<path[^>]*\\sd=\"([^\"]+)\"");

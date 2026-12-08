@@ -1,0 +1,267 @@
+package com.rigsemble.ui;
+
+import com.rigsemble.build.Build;
+import com.rigsemble.order.Cart;
+import com.rigsemble.order.CheckoutDetails;
+import com.rigsemble.order.Delivery;
+import com.rigsemble.order.EmailStatus;
+import com.rigsemble.order.Order;
+import com.rigsemble.order.OrderLine;
+import com.rigsemble.order.OrderStatus;
+import com.rigsemble.payment.MockPaymentGateway;
+import com.rigsemble.storage.Database;
+import com.rigsemble.storage.OrderRepository;
+import com.rigsemble.ui.AppStartup.Phase;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Starting the app in a temporary data folder. No test has valid email settings, so nothing is really sent. */
+@Timeout(90)
+class AppStartupTest {
+
+    /** The app without a real window. */
+    private static final class Window {
+        Scene scene;
+        AppStartup startup;
+        AppState state;
+
+        /** Lays out first, because scroll panes add their content to the scene only then. */
+        String text() {
+            layout();
+            return FxWait.text(scene.getRoot());
+        }
+
+        Button button(String id) {
+            layout();
+            return (Button) scene.lookup(id);
+        }
+
+        void type(String fieldId, String text) {
+            ((TextField) scene.lookup(fieldId)).setText(text);
+        }
+
+        void layout() {
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+        }
+    }
+
+    @TempDir
+    Path temp;
+
+    private final List<Window> windows = new ArrayList<>();
+
+    private Window launch(Path dir) throws Exception {
+        return FxTest.onFx(() -> {
+            Window w = new Window();
+            w.scene = RigsembleApp.emptyScene();
+            w.startup = new AppStartup(dir, new MockPaymentGateway(Duration.ZERO), (StackPane) w.scene.getRoot(),
+                    (state, services) -> {
+                        w.state = state;
+                        RigsembleApp.fill(w.scene, state, services);
+                    });
+            windows.add(w);
+            w.startup.open();
+            w.layout();
+            return w;
+        });
+    }
+
+    @AfterEach
+    void closeWindows() throws Exception {
+        FxTest.onFx(() -> {
+            windows.forEach(w -> w.startup.close());
+            return null;
+        });
+        // Background work may still be using the folder that JUnit is about to delete.
+        FxWait.untilTrue(() -> lockIsFree(temp));
+    }
+
+    private static boolean lockIsFree(Path dir) throws Exception {
+        Optional<InstanceLock> lock = InstanceLock.tryAcquire(dir);
+        lock.ifPresent(InstanceLock::close);
+        return lock.isPresent();
+    }
+
+    private Path data() {
+        return temp.resolve("rigsemble.db");
+    }
+
+    @Test
+    void opensTheDataFileAndShowsTheBuilder() throws Exception {
+        Window w = launch(temp);
+        FxWait.until(w.startup.phaseProperty(), Phase.READY);
+        FxTest.onFx(() -> {
+            w.layout();
+            assertNotNull(w.button("#open-cart"));
+            assertNull(w.button("#try-again"));
+            assertNotNull(w.scene.lookup(".part.gpu"), "the builder is showing");
+            return null;
+        });
+        assertTrue(Files.size(data()) > 0);
+    }
+
+    @Test
+    void partsComeFromTheDataFile() throws Exception {
+        Database.open(data());
+        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + data()); var s = c.createStatement()) {
+            s.execute("UPDATE parts SET price_pkr = price_pkr + 1000 WHERE id = 'gpu-rtx-4090'");
+        }
+        Window w = launch(temp);
+        FxWait.until(w.startup.phaseProperty(), Phase.READY);
+        long sample = Builds.CATALOG.byId("gpu-rtx-4090").pricePkr();
+        assertEquals(sample + 1000, w.state.catalog().byId("gpu-rtx-4090").pricePkr());
+    }
+
+    @Test
+    void sendsWaitingEmailsAfterOpening() throws Exception {
+        OrderRepository orders = new OrderRepository(Database.open(data()));
+        Cart cart = new Cart();
+        cart.add("Vanguard Pro", Build.starter(Builds.CATALOG));
+        Order order = orders.create(new CheckoutDetails("Test Customer", "name@example.com", "0300 1234567",
+                Delivery.PICKUP, "", ""), cart.lines().stream().map(OrderLine::from).toList());
+        orders.save(order.withStatus(OrderStatus.PAID));
+
+        launch(temp);
+        FxWait.untilTrue(() -> orders.find(order.id()).orElseThrow().emailStatus() == EmailStatus.SAVED_TO_OUTBOX);
+        assertTrue(Files.exists(temp.resolve("outbox").resolve("RS-000001.eml")));
+    }
+
+    @Test
+    void damagedDataFileCanBeRetriedAfterRepair() throws Exception {
+        Files.writeString(data(), "this is not a database ".repeat(200));
+        Window w = launch(temp);
+        FxWait.until(w.startup.phaseProperty(), Phase.CANT_OPEN);
+        FxTest.onFx(() -> {
+            w.layout();
+            assertTrue(w.text().contains("Rigsemble can't open its data file"), w.text());
+            assertTrue(w.text().contains(data().toString()), w.text());
+            assertSame(w.button("#try-again"), w.scene.getFocusOwner());
+            w.button("#try-again").fire();
+            assertEquals(Phase.OPENING, w.startup.phaseProperty().get());
+            return null;
+        });
+        FxWait.until(w.startup.phaseProperty(), Phase.CANT_OPEN);
+        Files.delete(data());
+        FxTest.onFx(() -> {
+            w.button("#try-again").fire();
+            return null;
+        });
+        FxWait.until(w.startup.phaseProperty(), Phase.READY);
+        FxTest.onFx(() -> {
+            assertNotNull(w.button("#open-cart"));
+            Toast.show("Added to cart");
+            assertTrue(w.text().contains("Added to cart"), "a toast shows after Try again");
+            return null;
+        });
+    }
+
+    @Test
+    void dataFolderThatCannotBeMadeIsReported() throws Exception {
+        Path dir = Files.writeString(temp.resolve("file"), "x").resolve("inside a file");
+        Window w = launch(dir);
+        FxWait.until(w.startup.phaseProperty(), Phase.CANT_OPEN);
+        FxTest.onFx(() -> {
+            assertTrue(w.text().contains(dir.resolve("rigsemble.db").toString()), w.text());
+            return null;
+        });
+    }
+
+    @Test
+    void secondWindowIsRefusedUntilTheFirstCloses() throws Exception {
+        Window first = launch(temp);
+        FxWait.until(first.startup.phaseProperty(), Phase.READY);
+        Window second = launch(temp);
+        FxWait.until(second.startup.phaseProperty(), Phase.ALREADY_OPEN);
+        FxTest.onFx(() -> {
+            assertTrue(second.text().contains("Rigsemble is already open"), second.text());
+            first.startup.close();
+            return null;
+        });
+        FxWait.untilTrue(() -> lockIsFree(temp));
+        FxTest.onFx(() -> {
+            second.button("#try-again").fire();
+            return null;
+        });
+        FxWait.until(second.startup.phaseProperty(), Phase.READY);
+    }
+
+    @Test
+    void invalidEmailSettingsUseTheOutboxAndNameTheSetting() throws Exception {
+        Files.writeString(temp.resolve("email.properties"), """
+                host=mail.example.com
+                port=bad-port-value
+                username=secret-user
+                password=secret-pass
+                from=shop@example.com
+                security=starttls
+                """);
+        Window w = launch(temp);
+        FxWait.until(w.startup.phaseProperty(), Phase.READY);
+        FxTest.onFx(() -> {
+            w.state.cart().add("Vanguard Pro", w.state.getBuild());
+            w.state.cartChanged();
+            w.button("#open-cart").fire();
+            w.layout();
+            w.button("#cart-checkout").fire();
+            w.layout();
+            w.type("#field-FULL_NAME", "Test Customer");
+            w.type("#field-EMAIL", "name@example.com");
+            w.type("#field-PHONE", "0300 1234567");
+            w.type("#field-ADDRESS", "12 Test Street");
+            w.type("#field-CITY", "Lahore");
+            w.button("#continue").fire();
+            return null;
+        });
+        FxWait.untilTrue(() -> w.button("#pay") != null);
+        FxTest.onFx(() -> {
+            w.button("#pay").fire();
+            return null;
+        });
+        Path saved = temp.resolve("outbox").resolve("RS-000001.eml");
+        FxWait.untilTrue(() -> w.text().contains("Email settings need fixing: port"));
+        FxTest.onFx(() -> {
+            String text = w.text();
+            assertTrue(text.contains(saved.toString()), text);
+            for (String value : List.of("bad-port-value", "secret", "mail.example.com", "shop@example.com")) {
+                assertFalse(text.contains(value), text);
+            }
+            return null;
+        });
+        assertTrue(Files.exists(saved));
+    }
+
+    @Test
+    void settingsProblemNamesOnlyTheSetting() throws Exception {
+        Path file = temp.resolve("email.properties");
+        assertEquals(Optional.empty(), AppStartup.readEmail(file).problem());
+        Files.writeString(file, "host=mail.example.com\nport=25\nsecurity=none\nusername=u\npassword=p\n"
+                + "from=a@example.com");
+        assertEquals(Optional.of("security"), AppStartup.readEmail(file).problem());
+        Files.writeString(file, "host=h\npassword=\\u00zz");
+        assertEquals(Optional.of("email.properties"), AppStartup.readEmail(file).problem());
+        assertTrue(AppStartup.readEmail(file).settings().isEmpty());
+        Files.write(file, new byte[] {(byte) 0xff, (byte) 0xfe, (byte) 0xff});
+        assertEquals(Optional.of("email.properties"), AppStartup.readEmail(file).problem());
+    }
+}
