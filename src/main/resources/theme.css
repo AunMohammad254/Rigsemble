@@ -1,0 +1,563 @@
+/* Rigsemble theme, from the Nocturne tokens in docs/design-handoff. "-a16" in a colour name means 16% opaque. */
+
+.root {
+    -ground: #010102;
+    -inner-frame: #030408;
+    -side-panel: #04050b;
+    -surface: #232532;
+    -text: #e9e9ed;
+    -text-a7: rgba(233, 233, 237, 0.07);
+    -text-a14: rgba(233, 233, 237, 0.14);
+    -text-a45: rgba(233, 233, 237, 0.45);
+    -divider: rgba(233, 233, 237, 0.16);
+
+    -accent: #9184d9;
+    -accent-100: #f5f4ff;
+    -accent-200: #e7e5fe;
+    -accent-300: #d2cefd;
+    -accent-400: #b5abfc;
+    -accent-700: #5d5294;
+    -accent-800: #423a6a;
+    -accent-900: #2b2741;
+    -accent-a6: rgba(145, 132, 217, 0.06);
+    -accent-a7: rgba(145, 132, 217, 0.07);
+    -accent-a10: rgba(145, 132, 217, 0.10);
+    -accent-a12: rgba(145, 132, 217, 0.12);
+    -accent-a16: rgba(145, 132, 217, 0.16);
+    -accent-a18: rgba(145, 132, 217, 0.18);
+    -accent-a22: rgba(145, 132, 217, 0.22);
+    -accent-a25: rgba(145, 132, 217, 0.25);
+    -accent-a30: rgba(145, 132, 217, 0.30);
+    -accent-a45: rgba(145, 132, 217, 0.45);
+
+    -neutral-100: #f3f5fe;
+    -neutral-200: #e4e7f5;
+    -neutral-300: #cfd3e5;
+    -neutral-400: #b2b6ca;
+    -neutral-500: #9397ab;
+    -neutral-700: #595d6c;
+    -neutral-800: #3f424d;
+    -neutral-900: #292b31;
+
+    -conflict: #f98b6f;
+    -conflict-a14: rgba(249, 139, 111, 0.14);
+    -conflict-a45: rgba(249, 139, 111, 0.45);
+    -success: #71d6a3;
+    -icon-color: -text;
+
+    /* The names JavaFX's own controls use. */
+    -fx-base: -surface;
+    -fx-background: -ground;
+    -fx-accent: -accent;
+    -fx-focus-color: -accent;
+    -fx-text-background-color: -text;
+
+    -fx-background-color: -ground;
+    -fx-font-family: "Inter";
+    -fx-font-size: 14px;
+}
+
+.icon-shape {
+    -fx-fill: -icon-color;
+}
+
+/* Text */
+
+.title {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 24px;
+}
+
+/* Write kicker text in capitals: JavaFX CSS can't change case. */
+.kicker {
+    -fx-font-size: 11px;
+    -fx-text-fill: -accent;
+}
+
+.muted {
+    -fx-text-fill: -neutral-500;
+}
+
+.label.conflict {
+    -fx-text-fill: -conflict;
+}
+
+.label.success {
+    -fx-text-fill: -success;
+}
+
+.icon.conflict {
+    -icon-color: -conflict;
+}
+
+.icon.success {
+    -icon-color: -success;
+}
+
+/* Panels */
+
+.panel {
+    -fx-background-color: -side-panel;
+    -fx-background-radius: 14;
+    -fx-border-color: -neutral-900;
+    -fx-border-radius: 14;
+    -fx-padding: 15;
+}
+
+.side-panel {
+    -fx-background-color: -side-panel;
+}
+
+/* A fading line is three regions: start, middle (which grows) and end. */
+
+.hairline, .hairline-start, .hairline-end {
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+}
+
+.hairline {
+    -fx-background-color: -accent-a30;
+}
+
+.hairline-start, .hairline-end {
+    -fx-min-width: 48;
+}
+
+.hairline-start {
+    -fx-background-color: linear-gradient(to right, transparent, -accent-a30);
+}
+
+.hairline-end {
+    -fx-background-color: linear-gradient(to right, -accent-a30, transparent);
+}
+
+/* Badges */
+
+.badge {
+    -fx-background-color: -neutral-800;
+    -fx-background-radius: 6;
+    -fx-font-size: 11px;
+    -fx-padding: 3 10 3 10;
+    -fx-text-fill: -neutral-100;
+}
+
+.badge.accent {
+    -fx-background-color: -accent-800;
+    -fx-text-fill: -accent-100;
+}
+
+.badge.conflict {
+    -fx-background-color: -conflict-a14;
+    -fx-text-fill: -conflict;
+}
+
+/* Buttons. The second border is the focus ring: 2px wide, 2px outside the button. */
+
+.button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent, transparent;
+    -fx-border-insets: 0, -4;
+    -fx-border-radius: 8, 12;
+    -fx-border-width: 1, 2;
+    -fx-cursor: hand;
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 14px;
+    -fx-graphic-text-gap: 6;
+    -fx-padding: 6 13 6 13;
+    -fx-text-fill: -text;
+}
+
+.button:focus-visible {
+    -fx-border-color: transparent, -accent;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.button.primary {
+    -fx-border-color: -accent, transparent;
+    -fx-text-fill: -accent;
+    -icon-color: -accent;
+}
+
+.button.primary:focus-visible {
+    -fx-border-color: -accent, -accent;
+}
+
+.button.primary:hover {
+    -fx-background-color: -accent-a12;
+}
+
+.button.primary:armed {
+    -fx-background-color: -accent-a22;
+}
+
+.button.secondary {
+    -fx-border-color: -divider, transparent;
+}
+
+.button.secondary:focus-visible {
+    -fx-border-color: -divider, -accent;
+}
+
+.button.secondary:hover {
+    -fx-background-color: -text-a7;
+}
+
+.button.secondary:armed {
+    -fx-background-color: -text-a14;
+}
+
+.button.ghost {
+    -fx-padding: 6 3 6 3;
+    -fx-text-fill: -accent;
+    -icon-color: -accent;
+}
+
+.button.ghost:hover {
+    -fx-background-color: -accent-a10;
+}
+
+.button.ghost:armed {
+    -fx-background-color: -accent-a18;
+}
+
+/* Text fields */
+
+.text-field {
+    -fx-background-color: -surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -divider;
+    -fx-border-radius: 8;
+    -fx-highlight-fill: -accent-700;
+    -fx-highlight-text-fill: -text;
+    -fx-min-height: 36;
+    -fx-padding: 6 10 6 10;
+    -fx-prompt-text-fill: -neutral-500;
+    -fx-text-fill: -text;
+}
+
+.text-field:hover {
+    -fx-border-color: -text-a45;
+}
+
+.text-field.conflict {
+    -fx-border-color: -conflict;
+}
+
+.text-field:focused {
+    -fx-border-color: -accent;
+}
+
+/* Radio buttons. A radio card is a RadioButton with the extra class "radio-card". */
+
+.radio-button {
+    -fx-text-fill: -text;
+}
+
+.radio-button > .radio {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: -neutral-800, transparent;
+    -fx-border-insets: 0, -4;
+    -fx-border-radius: 8, 12;
+    -fx-border-width: 1.5, 2;
+    -fx-padding: 2.5;
+}
+
+.radio-button:hover > .radio, .radio-button:selected > .radio {
+    -fx-border-color: -accent, transparent;
+}
+
+.radio-button:focus-visible > .radio {
+    -fx-border-color: -accent, -accent;
+}
+
+.radio-button > .radio > .dot {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+    -fx-padding: 4;
+}
+
+.radio-button:selected > .radio > .dot {
+    -fx-background-color: -accent;
+}
+
+.radio-card {
+    -fx-background-color: -side-panel;
+    -fx-background-radius: 8;
+    -fx-border-color: -neutral-800, transparent;
+    -fx-border-insets: 0, -4;
+    -fx-border-radius: 8, 12;
+    -fx-border-width: 1, 2;
+    -fx-cursor: hand;
+    -fx-padding: 11;
+}
+
+.radio-card:hover {
+    -fx-background-color: -neutral-900;
+}
+
+.radio-card:selected {
+    -fx-border-color: -accent, transparent;
+    -fx-effect: dropshadow(gaussian, -accent-a22, 33, 0, 0, 0);
+}
+
+.radio-card:focus-visible {
+    -fx-border-color: -neutral-800, -accent;
+}
+
+.radio-card:selected:focus-visible {
+    -fx-border-color: -accent, -accent;
+}
+
+/* The ring goes around the whole card instead. */
+.radio-card:focus-visible > .radio {
+    -fx-border-color: -accent, transparent;
+}
+
+/* Scrolling */
+
+.scroll-pane, .scroll-pane > .viewport, .scroll-pane > .corner {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.scroll-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+.scroll-bar > .track {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar > .thumb {
+    -fx-background-color: -neutral-800;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+}
+
+.scroll-bar > .thumb:hover, .scroll-bar > .thumb:pressed {
+    -fx-background-color: -neutral-700;
+}
+
+.scroll-bar > .increment-button, .scroll-bar > .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* The invisible arrows give the bar its 6px thickness. */
+.scroll-bar > .increment-button > .increment-arrow, .scroll-bar > .decrement-button > .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-shape: null;
+}
+
+.scroll-bar:vertical > .increment-button > .increment-arrow,
+.scroll-bar:vertical > .decrement-button > .decrement-arrow {
+    -fx-padding: 0 3 0 3;
+}
+
+.scroll-bar:horizontal > .increment-button > .increment-arrow,
+.scroll-bar:horizontal > .decrement-button > .decrement-arrow {
+    -fx-padding: 3 0 3 0;
+}
+
+/* Top bar */
+
+.top-bar-row {
+    -fx-alignment: center-left;
+    -fx-padding: 14 24 13 24;
+}
+
+.logo-mark {
+    -fx-background-color: -ground;
+    -fx-background-radius: 7;
+    -fx-border-color: -accent;
+    -fx-border-radius: 7;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, -accent-a45, 24, 0, 0, 0);
+    -fx-min-height: 26;
+    -fx-min-width: 26;
+    -fx-max-height: 26;
+    -fx-max-width: 26;
+    -icon-color: -accent;
+}
+
+.wordmark {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 16px;
+}
+
+.nav-item {
+    -fx-font-size: 13px;
+    -fx-padding: 0 0 0 12;
+}
+
+.button.search-trigger {
+    -fx-background-color: -neutral-900;
+    -fx-font-family: "Inter";
+    -fx-font-size: 13px;
+    -fx-max-width: 260;
+    -fx-min-width: 260;
+    -fx-padding: 6 11 6 11;
+    -icon-color: -neutral-500;
+}
+
+.button.search-trigger .label {
+    -fx-text-fill: -neutral-500;
+}
+
+.button.search-trigger .shortcut {
+    -fx-font-size: 11px;
+}
+
+/* Toast */
+
+.toast {
+    -fx-alignment: center-left;
+    -fx-background-color: -surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -neutral-700;
+    -fx-border-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 27, 0, 0, 6);
+    -fx-padding: 12 16 12 16;
+    -fx-spacing: 10;
+    -icon-color: -accent;
+}
+
+.toast-message {
+    -fx-font-size: 13px;
+}
+
+/* 2D PC. Glow radii are 1.5 times the design's CSS blur, because JavaFX's gaussian is narrower. */
+
+.pc-case {
+    -fx-background-color: linear-gradient(from 191px -70px to 409px 530px, -accent-a7 0%, transparent 60%);
+    -fx-background-radius: 14;
+    -fx-border-color: -neutral-700, -inner-frame;
+    -fx-border-insets: 0, 1;
+    -fx-border-radius: 14, 13;
+    -fx-border-width: 1, 6;
+}
+
+.glass-streak {
+    -fx-background-color: linear-gradient(from -35px 74px to 635px 386px,
+        transparent 30%, rgba(233, 233, 237, 0.05) 42%, transparent 48%);
+    -fx-background-insets: 7;
+    -fx-background-radius: 7;
+}
+
+.case-glow > .glow-source {
+    -fx-effect: dropshadow(gaussian, -accent-a16, 105, 0, 0, 0);
+}
+
+.intake {
+    -fx-border-color: -neutral-800;
+    -fx-border-radius: 8;
+}
+
+.fan-rim {
+    -fx-fill: transparent;
+}
+
+.fan-blade {
+    -fx-fill: -accent-700;
+}
+
+.intake-fan > .fan-blade {
+    -fx-fill: -accent-800;
+}
+
+.intake-fan > .fan-rim {
+    -fx-stroke: -accent-700;
+}
+
+/* Corner radii are set in code, because the glows need them too. */
+.button.part {
+    -fx-border-color: -neutral-700;
+    -fx-border-insets: 0;
+    -fx-border-width: 1;
+    -fx-font-family: "Inter";
+    -fx-padding: 0;
+}
+
+.button.part.motherboard, .motherboard > .part-content > .conflict-highlight,
+.motherboard > .part-content > .active-highlight {
+    -fx-border-style: segments(3, 3) line-cap butt;
+}
+
+.button.part.gpu {
+    -fx-background-color: linear-gradient(to right, -accent-a18, -accent-a6);
+}
+
+.button.part.case {
+    -icon-color: -neutral-400;
+}
+
+/* PartButton fades these four layers in and out. */
+.active-highlight {
+    -fx-background-color: -accent-a16;
+    -fx-border-color: -accent;
+}
+
+.conflict-highlight {
+    -fx-border-color: -conflict;
+}
+
+.active-glow > .glow-source {
+    -fx-effect: dropshadow(gaussian, -accent-a45, 42, 0, 0, 0);
+}
+
+.conflict-glow > .glow-source {
+    -fx-effect: dropshadow(gaussian, -conflict-a45, 27, 0, 0, 0);
+}
+
+.part > .part-content > .focus-ring {
+    -fx-border-color: -accent;
+    -fx-border-width: 2;
+    visibility: hidden;
+}
+
+.part:focus-visible > .part-content > .focus-ring {
+    visibility: visible;
+}
+
+.part-label {
+    -fx-font-size: 10px;
+    -fx-text-fill: -neutral-400;
+}
+
+.motherboard .part-label {
+    -fx-text-fill: -neutral-500;
+}
+
+.cpu .part-label, .gpu .part-label {
+    -fx-text-fill: -accent-200;
+}
+
+.gpu .part-label {
+    -fx-font-size: 11px;
+}
+
+.gpu-glow > .glow-source {
+    -fx-effect: dropshadow(gaussian, -accent-a25, 39, 0, 0, 0);
+}
+
+.memory-stick {
+    -fx-background-color: -accent;
+    -fx-background-radius: 2;
+}
+
+.memory-slot {
+    -fx-border-color: -neutral-700;
+    -fx-border-radius: 2;
+    -fx-border-style: segments(3, 3) line-cap butt;
+}

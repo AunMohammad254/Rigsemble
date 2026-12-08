@@ -1,0 +1,378 @@
+/* The builder screen and the part search. Colours and shared classes come from theme.css. */
+
+.small {
+    -fx-font-size: 12px;
+}
+
+.tiny {
+    -fx-font-size: 11px;
+}
+
+.note {
+    -fx-font-size: 12px;
+    -fx-text-fill: -neutral-400;
+}
+
+.kicker.muted {
+    -fx-text-fill: -neutral-500;
+}
+
+/* Left column */
+
+.setup-panel {
+    -fx-padding: 20 14 20 14;
+}
+
+/* BuilderUi adds "scrolling" while the 10px scroll bar shows. */
+.setup-panel.scrolling {
+    -fx-padding: 20 4 20 14;
+}
+
+/* The second border is the focus ring, as on other buttons. */
+.purpose {
+    -fx-alignment: center-left;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -neutral-800, transparent;
+    -fx-border-insets: 0, -4;
+    -fx-border-radius: 8, 12;
+    -fx-border-width: 1, 2;
+    -fx-cursor: hand;
+    -fx-font-size: 12px;
+    -fx-graphic-text-gap: 7;
+    -fx-padding: 7 8 7 8;
+    -fx-text-fill: -neutral-400;
+    -icon-color: -neutral-400;
+}
+
+.purpose:hover {
+    -fx-background-color: -neutral-900;
+}
+
+/* The thicker border and text also show the choice without colour. */
+.purpose:selected {
+    -fx-border-color: -accent, transparent;
+    -fx-border-width: 2, 2;
+    -fx-font-family: "Inter Medium";
+    -fx-padding: 6 7 6 7;
+    -fx-text-fill: -accent;
+    -icon-color: -accent;
+}
+
+.purpose:focus-visible {
+    -fx-border-color: -neutral-800, -accent;
+}
+
+.purpose:selected:focus-visible {
+    -fx-border-color: -accent, -accent;
+}
+
+/* SetupPanel sets -track-fill. */
+.slider {
+    -track-fill: -neutral-800;
+    -fx-cursor: hand;
+    -fx-padding: 4 0 4 0;
+}
+
+.slider > .track {
+    -fx-background-color: -track-fill;
+    -fx-background-insets: 0;
+    -fx-background-radius: 2;
+    -fx-padding: 2;
+}
+
+.slider > .thumb {
+    -fx-background-color: -accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent;
+    -fx-border-insets: -4;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-effect: null;
+    -fx-padding: 8;
+}
+
+.slider:focus-visible > .thumb {
+    -fx-border-color: -accent;
+}
+
+.button.auto-build {
+    -fx-font-size: 12px;
+}
+
+.button.rail-row {
+    -fx-border-width: 0, 2;
+    -fx-font-family: "Inter";
+    -fx-padding: 9 10 9 10;
+    -icon-color: -accent;
+}
+
+.button.rail-row:hover {
+    -fx-background-color: -neutral-900;
+}
+
+.button.rail-row.active {
+    -fx-background-color: -accent, -accent-900;
+    -fx-background-insets: 0, 0 0 0 2;
+}
+
+.button.rail-row.conflict {
+    -icon-color: -conflict;
+}
+
+.rail-name {
+    -fx-font-size: 13px;
+}
+
+/* Middle column */
+
+.center-content {
+    -fx-padding: 20;
+}
+
+.scrolling > .center-content {
+    -fx-padding: 20 10 20 20;
+}
+
+/* An ellipse of 60% by 45% of the design's 820px column, centred 36% down. */
+.center-glow {
+    -fx-background-color: radial-gradient(center 50% 48%, radius 60%, rgba(145, 132, 217, 0.13), transparent 70%);
+    -fx-max-height: 615;
+}
+
+.section-title {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 15px;
+}
+
+.current-part, .option-price, .delta {
+    -fx-font-size: 13px;
+}
+
+.option-card .badge {
+    -fx-background-color: -neutral-900;
+    -fx-background-radius: 10;
+    -fx-graphic-text-gap: 4;
+    -fx-padding: 2 8 2 8;
+    -fx-text-fill: -neutral-300;
+}
+
+.option-card .badge.conflict {
+    -fx-background-color: -conflict-a14;
+    -fx-text-fill: -conflict;
+    -icon-color: -conflict;
+}
+
+.option-name {
+    -fx-font-size: 14px;
+}
+
+.delta {
+    -fx-text-fill: -neutral-400;
+}
+
+.delta.chosen {
+    -fx-text-fill: -accent-300;
+}
+
+.narrow .option-name {
+    -fx-font-size: 13px;
+}
+
+.narrow .option-price, .narrow .delta {
+    -fx-font-size: 12px;
+}
+
+/* Slimmer sides, so that neither price is ever cut off. */
+.narrow .option-card {
+    -fx-padding: 11 8 11 8;
+}
+
+/* Right column */
+
+.summary-content {
+    -fx-padding: 20 18 16 18;
+}
+
+.summary-content.scrolling {
+    -fx-padding: 20 8 16 18;
+}
+
+.total {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 34px;
+}
+
+.meter > .track, .meter > .bar {
+    -fx-background-insets: 0;
+    -fx-background-radius: 2;
+    -fx-padding: 2;
+}
+
+.meter > .track {
+    -fx-background-color: -neutral-900;
+}
+
+.meter > .bar {
+    -fx-background-color: -accent;
+}
+
+.score-meter > .bar {
+    -fx-effect: dropshadow(gaussian, -accent, 15, 0, 0, 0);
+}
+
+.budget-meter > .track, .budget-meter > .bar {
+    -fx-padding: 1.5;
+}
+
+.budget-meter.conflict > .bar {
+    -fx-background-color: -conflict;
+}
+
+.compatibility {
+    -fx-border-color: -neutral-800;
+    -fx-border-radius: 8;
+    -fx-padding: 11;
+}
+
+.compatibility.conflict {
+    -fx-border-color: rgba(249, 139, 111, 0.5);
+}
+
+.compatibility-title {
+    -fx-font-size: 13px;
+    -fx-graphic-text-gap: 8;
+}
+
+.score-name {
+    -fx-font-size: 12px;
+    -fx-text-fill: -neutral-300;
+}
+
+.advisor-title {
+    -fx-graphic-text-gap: 6;
+    -icon-color: -accent;
+}
+
+.button.advice-header {
+    -fx-border-width: 0, 2;
+    -fx-font-family: "Inter";
+    -fx-font-size: 13px;
+    -fx-padding: 9 0 9 0;
+    -icon-color: -neutral-500;
+}
+
+.button.advice-header:hover {
+    -icon-color: -text;
+}
+
+.advice-text {
+    -fx-line-spacing: 2;
+    -fx-padding: 0 0 10 0;
+}
+
+.advice-line {
+    -fx-background-color: linear-gradient(to right, -neutral-800, transparent);
+    -fx-min-height: 1;
+    -fx-max-height: 1;
+}
+
+.summary-actions {
+    -fx-padding: 8 18 20 18;
+}
+
+/* The opaque background keeps the glow outside the button. */
+.button.review-build {
+    -fx-background-color: -side-panel;
+    -fx-effect: dropshadow(gaussian, -accent-a25, 30, 0, 0, 0);
+    -fx-padding: 10;
+}
+
+.button.review-build:hover {
+    -fx-background-color: -side-panel, -accent-a12;
+    -fx-background-insets: 0, 0;
+}
+
+.button.review-build:armed {
+    -fx-background-color: -side-panel, -accent-a22;
+    -fx-background-insets: 0, 0;
+}
+
+/* Part search */
+
+.search-palette {
+    -fx-background-color: rgba(41, 43, 49, 0.6);
+}
+
+.search-dialog {
+    -fx-background-color: -surface;
+    -fx-background-radius: 14;
+    -fx-border-color: -neutral-500;
+    -fx-border-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 60, 0, 0, 16);
+}
+
+.search-input {
+    -fx-border-color: transparent transparent -neutral-800 transparent;
+    -fx-padding: 5 13 5 13;
+    -icon-color: -neutral-400;
+}
+
+/* The dialog is the field's frame, and the focus never leaves the field. */
+.search-input > .text-field, .search-input > .text-field:hover, .search-input > .text-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 6 0 6 0;
+}
+
+.key {
+    -fx-background-color: -neutral-900;
+    -fx-background-radius: 4;
+    -fx-font-size: 11px;
+    -fx-padding: 1 6 1 6;
+    -fx-text-fill: -neutral-400;
+}
+
+.search-results {
+    -fx-padding: 6;
+}
+
+.button.search-result {
+    -fx-border-width: 0;
+    -fx-font-family: "Inter";
+    -fx-padding: 7 10 7 10;
+    -icon-color: -accent;
+}
+
+.button.search-result.highlighted {
+    -fx-background-color: -accent, -accent-900;
+    -fx-background-insets: 0, 0 0 0 2;
+}
+
+.result-name {
+    -fx-font-size: 13px;
+}
+
+.in-build {
+    -fx-font-size: 10px;
+    -fx-text-fill: -accent-300;
+}
+
+.search-empty {
+    -fx-alignment: center;
+    -fx-font-size: 13px;
+    -fx-max-width: infinity;
+    -fx-padding: 24;
+}
+
+.search-hints {
+    -fx-border-color: -neutral-800 transparent transparent transparent;
+    -fx-padding: 8 13 8 13;
+}
+
+.search-hints > .label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -neutral-500;
+}

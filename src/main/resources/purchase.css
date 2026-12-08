@@ -1,0 +1,172 @@
+/* Cart, checkout, payment, confirmation and startup problems. Colours come from theme.css. */
+
+.small {
+    -fx-font-size: 12px;
+}
+
+.section-title {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 15px;
+}
+
+.file-path {
+    -fx-font-size: 13px;
+    -fx-text-fill: -neutral-300;
+}
+
+.button.main-action {
+    -fx-padding: 10 18 10 18;
+}
+
+.button.icon-button {
+    -fx-border-color: -neutral-700, transparent;
+    -fx-min-height: 28;
+    -fx-min-width: 28;
+    -fx-padding: 5;
+}
+
+.button.icon-button:hover {
+    -fx-background-color: -text-a7;
+}
+
+.button.icon-button:armed {
+    -fx-background-color: -text-a14;
+}
+
+.button.icon-button:focus-visible {
+    -fx-border-color: -neutral-700, -accent;
+}
+
+/* Screens */
+
+.purchase-page {
+    -fx-padding: 20 24 28 24;
+}
+
+.purchase-page .panel {
+    -fx-padding: 17;
+}
+
+.startup-problem {
+    -fx-padding: 24;
+}
+
+.field-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: -neutral-400;
+}
+
+/* theme.css gives a focused field the accent border, which would hide that it is wrong. */
+.text-field.conflict, .text-field.conflict:hover, .text-field.conflict:focused {
+    -fx-border-color: -conflict;
+}
+
+/* Wider, so focus still shows. The padding makes up for it, so the text doesn't move. */
+.text-field.conflict:focused {
+    -fx-border-width: 2;
+    -fx-padding: 5 9 5 9;
+}
+
+.choice-card {
+    -fx-alignment: top-left;
+}
+
+.choice-lines {
+    -fx-padding: 0 0 0 10;
+}
+
+.choice-title {
+    -fx-font-family: "Inter Medium";
+}
+
+.summary-line {
+    -fx-background-color: -neutral-800;
+    -fx-max-height: 1;
+    -fx-min-height: 1;
+}
+
+.total-row .label {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 16px;
+}
+
+.confirmation-heading {
+    -icon-color: -success;
+}
+
+.notice {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+}
+
+.notice.problem {
+    -fx-background-color: -conflict-a14;
+    -fx-background-radius: 8;
+    -fx-padding: 10 12 10 12;
+    -icon-color: -conflict;
+}
+
+.notice.success {
+    -icon-color: -success;
+}
+
+/* Cart */
+
+#cart-scrim {
+    -fx-background-color: rgba(41, 43, 49, 0.55);
+}
+
+#cart-panel {
+    -fx-background-color: -surface;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 40, 0, 0, 0);
+    -fx-padding: 20;
+}
+
+/* The panel is lighter than the screens, so small text is too. */
+#cart-panel .muted {
+    -fx-text-fill: -neutral-400;
+}
+
+.cart-title {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 18px;
+}
+
+.cart-empty {
+    -fx-font-size: 13px;
+    -fx-padding: 32 0 32 0;
+}
+
+.cart-line {
+    -fx-border-color: -neutral-800;
+    -fx-border-radius: 8;
+    -fx-padding: 11;
+}
+
+.cart-picture {
+    -fx-background-color: -neutral-900;
+    -fx-background-radius: 6;
+    -fx-max-height: 44;
+    -fx-min-height: 44;
+    -fx-min-width: 44;
+    -icon-color: -accent;
+}
+
+.cart-line-name {
+    -fx-font-family: "Inter Medium";
+}
+
+.quantity {
+    -fx-alignment: center;
+    -fx-min-width: 24;
+}
+
+.button.cart-remove {
+    -fx-font-size: 13px;
+    -fx-text-fill: -accent-400;
+}
+
+/* The card itself is already faded while it is off. */
+.choice-card:disabled .label {
+    -fx-opacity: 1;
+}
