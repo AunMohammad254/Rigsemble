@@ -203,6 +203,47 @@ class CaseView2DTest {
         });
     }
 
+    /** The drawing of a part must start exactly at the corner of its button, whatever the button's size. */
+    @Test
+    void everyPartsDrawingStartsAtItsButtonsCorner() throws Exception {
+        CaseView2D view = FxTest.onFx(() -> view(true));
+        StackPane root = FxTest.onFx(() -> show(view));
+        FxTest.onFx(() -> {
+            for (Build build : Builds.all()) {
+                state.setBuild(build);
+                layOut(root);
+                assertDrawingsAtCorners(view, build.toString());
+            }
+            return null;
+        });
+        // A resize: the parts change size, and the animation runs to its end.
+        for (Build build : List.of(Builds.with("gpu-rtx-4090", "case-h5"), Builds.with("case-h5"))) {
+            FxTest.onFx(() -> {
+                state.setBuild(build);
+                layOut(root);
+                return null;
+            });
+            long deadline = System.nanoTime() + 10_000_000_000L;
+            while (FxTest.onFx(view::isResizing) && System.nanoTime() < deadline) {
+                Thread.sleep(20);
+            }
+            FxTest.onFx(() -> {
+                layOut(root);
+                assertDrawingsAtCorners(view, "after a resize");
+                root.getChildren().clear();
+                return null;
+            });
+        }
+    }
+
+    private static void assertDrawingsAtCorners(CaseView2D view, String when) {
+        for (Category category : Category.values()) {
+            Node graphic = view.partButton(category).getGraphic();
+            assertEquals(0, graphic.getLayoutX() + graphic.getTranslateX(), 1e-9, category + " x, " + when);
+            assertEquals(0, graphic.getLayoutY() + graphic.getTranslateY(), 1e-9, category + " y, " + when);
+        }
+    }
+
     @Test
     void leavingTheSceneStopsAnimationsAndFinishesTheResize() throws Exception {
         FxTest.onFx(() -> {
