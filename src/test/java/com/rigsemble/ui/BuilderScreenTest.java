@@ -14,6 +14,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
@@ -63,6 +64,35 @@ class BuilderScreenTest {
                 clear();
             }
         });
+    }
+
+    @Test
+    void theCentreColumnScrollsSidewaysOnlyWhenItMust() throws Exception {
+        withBuilder(() -> {
+            ScrollPane center = (ScrollPane) root.lookupAll(".scroll-pane").stream().skip(1).findFirst().orElseThrow();
+            assertEquals(ScrollPane.ScrollBarPolicy.AS_NEEDED, center.getHbarPolicy());
+            assertFalse(horizontalBarShows(center), "no bar at 1280 wide");
+            return null;
+        });
+        FxTest.onFx(() -> {
+            navigator.register(Screen.BUILDER, () -> new BuilderScreen(state, navigator));
+            StackPane narrow = new StackPane(navigator.view());
+            Theme.apply(new Scene(narrow, 900, 660));
+            navigator.show(Screen.BUILDER);
+            for (int i = 0; i < 3; i++) {
+                narrow.applyCss();
+                narrow.layout();
+            }
+            ScrollPane center = (ScrollPane) narrow.lookupAll(".scroll-pane").stream().skip(1).findFirst().orElseThrow();
+            assertTrue(horizontalBarShows(center), "a bar when the column is too narrow");
+            narrow.getChildren().clear();
+            return null;
+        });
+    }
+
+    private static boolean horizontalBarShows(ScrollPane pane) {
+        return pane.lookupAll(".scroll-bar").stream().map(javafx.scene.control.ScrollBar.class::cast)
+                .anyMatch(bar -> bar.getOrientation() == javafx.geometry.Orientation.HORIZONTAL && bar.isVisible());
     }
 
     /** Takes the screen out of the scene, which stops its animations. */

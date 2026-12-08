@@ -36,6 +36,8 @@ public final class BuilderScreen extends HBox {
         ScrollPane setup = BuilderUi.column(new SetupPanel(state));
         fixWidth(setup, SETUP_WIDTH);
         ScrollPane center = BuilderUi.column(center());
+        // Only if the column is too narrow for its content; at 1280 wide that never happens.
+        center.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         center.setMinWidth(0);
         HBox.setHgrow(center, Priority.ALWAYS);
         SummaryPanel summary = new SummaryPanel(state, () -> navigator.show(Screen.FINAL_BUILD));

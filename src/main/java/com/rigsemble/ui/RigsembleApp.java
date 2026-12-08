@@ -5,6 +5,7 @@ import com.rigsemble.catalog.SampleCatalog;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.storage.Database;
 import javafx.application.Application;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
@@ -32,9 +33,18 @@ public class RigsembleApp extends Application {
         startup = new AppStartup(AppPaths.defaultDir(), new MockPaymentGateway(TEST_PAYMENT_TIME),
                 (StackPane) scene.getRoot(), Database::open, (state, services) -> fill(scene, state, services));
         stage.setTitle("Rigsemble");
-        stage.setMinWidth(MIN_WIDTH);
-        stage.setMinHeight(MIN_HEIGHT);
+        Rectangle2D area = javafx.stage.Screen.getPrimary().getVisualBounds();
+        WindowFit fit = WindowFit.forArea(area.getMinX(), area.getMinY(), area.getWidth(), area.getHeight());
+        stage.setMinWidth(fit.minWidth());
+        stage.setMinHeight(fit.minHeight());
         stage.setScene(scene);
+        if (fit.resize()) {
+            // The usable area is too small for the normal window, so the outer window is set to fit inside it.
+            stage.setX(fit.x());
+            stage.setY(fit.y());
+            stage.setWidth(fit.width());
+            stage.setHeight(fit.height());
+        }
         stage.show();
         startup.open();
     }
