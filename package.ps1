@@ -57,9 +57,9 @@ function Remove-OwnFolder([string]$folder) {
 }
 
 # Deletes a folder and everything in it, even when a path inside is longer than the 260 characters that Remove-Item
-# fails on. The "\?\" prefix makes .NET skip that limit. Links and junctions are removed as links, never followed.
+# fails on. The "\\?\" prefix makes .NET skip that limit. Links and junctions are removed as links, never followed.
 function Remove-LongTree([string]$folder) {
-    $root = '\?\' + $folder
+    $root = '\\?\' + $folder
     if (([IO.File]::GetAttributes($root) -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
         [IO.Directory]::Delete($root)
         return
