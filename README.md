@@ -1,0 +1,175 @@
+# Rigsemble
+
+Rigsemble is a Windows desktop program where a customer builds a PC from parts and buys it. It checks that the parts work together, shows the finished PC in 2D and 3D, estimates its speed, keeps a cart, and takes the order through a checkout, a payment step and a confirmation email.
+
+Two things are still pretend, on purpose:
+
+* **Payment is a test.** No money moves. The payment screen lets the tester choose whether the payment is approved, declined or gets no answer. It says "Test payment: no money is taken".
+* **Prices are sample prices.** They are made-up numbers in Pakistani rupees (PKR).
+
+You can replace both when you are ready. The sections "Changing parts and prices" and "Adding a real payment gateway" explain how, and "Known limits" says what to do before real customers use it.
+
+## What you need
+
+| To do this | You need |
+| --- | --- |
+| Run the finished `Rigsemble.exe` | Windows, 64-bit (checked on Windows 11). Nothing else. Java is already inside the folder. |
+| Run it from the source code, run the tests, or make the `.exe` | A JDK (Java Development Kit), version 25 or newer, and an internet connection the first time, so Maven can download the libraries. |
+
+To install a JDK, download Temurin 25 from <https://adoptium.net> (Windows, x64, the `.msi` installer) and run it. The installer sets everything up. Maven does not need to be installed: the project brings its own (`mvnw.cmd`).
+
+Open a PowerShell window in the project folder for the commands below (in File Explorer, open the folder, click the address bar, type `powershell` and press Enter).
+
+## Run it from the source code
+
+```powershell
+.\mvnw.cmd javafx:run
+```
+
+The first run downloads libraries and takes a few minutes. A window called Rigsemble opens.
+
+## Create Rigsemble.exe
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\package.ps1
+```
+
+The script:
+
+1. finds your JDK (from `JAVA_HOME`, or the usual install places, and tells you if there is none),
+2. runs all the tests and stops if any fails,
+3. builds the program and creates the folder `target\dist\Rigsemble`.
+
+This takes a few minutes. When it ends it prints the folder and its size (about 73 MB). It works from any folder, also one with spaces in its name, and it only deletes its own output under `target`.
+
+**Copy the whole `Rigsemble` folder, not only `Rigsemble.exe`.** The `.exe` is a small starter. The program itself (`app`) and its copy of Java (`runtime`) sit next to it, and it does not start without them. You can put the folder anywhere you like, for example on the Desktop or a USB stick, also in a folder whose name has spaces. To start the program, double-click `Rigsemble.exe`. To make a shortcut, right-click the `.exe`, choose Show more options, then Send to, then Desktop.
+
+Good to know:
+
+* The `.exe` is not code-signed, so Windows may show "Windows protected your PC" the first time. Choose More info, then Run anyway. Signing needs a certificate that you buy from a certificate authority.
+* No console (black) window opens.
+* JavaFX may write "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" to its error output. It is a harmless warning: Rigsemble starts from the class path on purpose (through `com.rigsemble.Launcher`), and the warning is only visible if you start Java from a console. It never appears on screen.
+* The first start on a computer unpacks small helper files: for JavaFX into `%USERPROFILE%\.openjfx` and for the database into the temporary folder. This is normal.
+* The icon, `packaging\rigsemble.ico`, is drawn from the app's own cube logo by `packaging\MakeIcon.java`. The comment at the top of that file says how to run it again if the logo changes.
+* If the program ever fails to start on some computer, run `package.ps1 -FullRuntime`. It builds the bigger package with every Java module included.
+
+## Where Rigsemble keeps its files
+
+Everything is in one folder: `%APPDATA%\Rigsemble`, usually `C:\Users\<you>\AppData\Roaming\Rigsemble`. Paste `%APPDATA%\Rigsemble` into the File Explorer address bar to open it.
+
+| File | What it is |
+| --- | --- |
+| `rigsemble.db` | The database: the parts and their prices, and every order. Back this file up. |
+| `outbox\RS-000001.eml` | A confirmation email that was saved instead of sent (see below). Double-click an `.eml` file to read it in your mail program. The number is the order number. |
+| `email.properties` | Your email settings. You create it. |
+| `rigsemble.lock` | Always empty. It stops a second copy of Rigsemble from using the same database. |
+
+Only one copy of Rigsemble can use the folder at a time. A second copy says "Rigsemble is already open".
+
+## Email
+
+Rigsemble sends the customer a confirmation email when an order is paid.
+
+* **Without setup**, nothing is sent. The email is saved in the `outbox` folder, and the confirmation screen says where. This is fine for testing.
+* **With setup**, it is sent through your email account.
+
+### Set up email, step by step
+
+1. Decide which email account will send the emails, for example an address made for the shop.
+2. Find your provider's **SMTP server name** and **port**. Search for "<your provider> SMTP settings". For example Gmail uses `smtp.gmail.com` with port 587, and security `starttls`.
+3. Create an **app password** for that account. Most providers do not accept your normal password from other programs. An app password is a separate password for one program that you can delete at any time. You usually make it in the account's security settings, and 2-step verification must be switched on first. Some providers no longer allow password sign-in at all. Then this program cannot send through them, and you will need a different provider or a small server (see "Known limits").
+4. Open `%APPDATA%\Rigsemble` in File Explorer. If the folder does not exist yet, start Rigsemble once.
+5. Copy `email.properties.example` from the project folder into it, and rename the copy to `email.properties`. (In File Explorer, turn on View, then Show, then File name extensions, so you are not creating `email.properties.txt` by mistake.)
+6. Open `email.properties` with Notepad and replace each value. Every setting has a comment that explains it.
+7. Close Rigsemble if it is open, and start it again. The file is read at start.
+8. Place a test order with your own email address, and check that the email arrives. Look in the spam folder too.
+
+If a setting is wrong, Rigsemble still starts. The confirmation screen says which setting needs fixing (it names it, never shows its value) and saves the email in the outbox instead.
+
+If sending fails (for example the internet is down), the order stays paid and the confirmation screen shows a **Resend email** button. A paid order whose email was never attempted (for example the program was closed first) is sent the next time Rigsemble starts.
+
+**Never commit `email.properties`.** The `.gitignore` file already excludes it, and the packaging does not copy it into the `Rigsemble` folder. It holds a password.
+
+## Changing parts and prices
+
+The sample catalog (16 parts with sample prices) is written in the program's code (`SampleCatalog.java`). The **first time** Rigsemble starts with no database, it copies that catalog into the `parts` table of `rigsemble.db`. After that **the database is the only source**. So:
+
+* **Editing `SampleCatalog.java` or rebuilding the program does not change an existing database.** People who already ran Rigsemble keep the old parts and prices.
+* **To change prices or parts on a computer that has already run Rigsemble**, edit the `parts` table in `rigsemble.db` while Rigsemble is closed. A free program such as DB Browser for SQLite (<https://sqlitebrowser.org>) lets you open the file and change the cells, for example `price_pkr` (a whole number, no decimals). Then start Rigsemble.
+* **To start again from the sample catalog**, close Rigsemble and, in DB Browser, delete all rows of the `parts` table (keep the orders). The next start fills it from the code again. Deleting `rigsemble.db` also works, but it deletes every order.
+* **Orders keep their own copy** of the part names and prices, so changing a price later never changes an old order.
+
+Things to watch when editing the table:
+
+* The first part of each kind (by the `position` column) makes the starter build, so every kind of part (CPU, motherboard, memory, storage, graphics card, power supply and case) must keep at least one row. If one kind is empty, Rigsemble shows "Rigsemble can't open its data file".
+* The compatibility rules read the numbers in the table: `socket`, `tdp_w` (power use), `watts` (power supply size), `length_px`, `width_px` and `height_px` (sizes in the picture, also used for the "does it fit" check), and so on. A wrong number gives a wrong answer, not an error.
+* Different prices change which budgets Auto-build can reach. With the sample prices, the starter build costs PKR 519,500, and the budget slider finds a build at PKR 410,000 but none at PKR 400,000. Those figures are only true for the sample prices.
+* Adding a completely new type of part (not another CPU, GPU and so on) needs a programmer.
+
+## Adding a real payment gateway
+
+Rigsemble talks to payments through one small interface, `com.rigsemble.payment.PaymentGateway`:
+
+```java
+PaymentResult pay(String orderNumber, long amountPkr);   // APPROVED, DECLINED or UNAVAILABLE
+```
+
+`MockPaymentGateway` is the test version. To use a real gateway (a payment company's service) a programmer writes a second class that implements `PaymentGateway`, and uses it in `RigsembleApp.start` instead of the mock. A few places still name `MockPaymentGateway` (`AppStartup`, `PurchaseServices`), and the payment screen's test choices and "Test payment" labels belong to the mock (`PaymentScreen`, `TestPaymentChoices`), so those need changing too. The email text (`OrderEmail`) also says "Test payment". This is a small job for a programmer, but not a one-line change.
+
+The rules for an implementation, written in `PaymentGateway.java`, are:
+
+* **It blocks** until the gateway answers. It is called from a background thread, never from the screen thread.
+* **The order number together with the amount is an idempotency key** (a "do this only once" key). If the same order number comes again with the same amount and was already charged, return `APPROVED` and do not charge again. If it comes again for a different amount, do not charge, never return `APPROVED`, and throw an unchecked exception (the app treats that as "no answer"). Never invent a new key for each attempt: that allows a double charge. Most gateways accept such a key in their request, so pass the order number and keep the amount fixed.
+* **`DECLINED`** only when the gateway clearly refused the payment and nothing was charged.
+* **`UNAVAILABLE`**, or an exception, when there is no answer (timeout, network error, unclear response).
+
+### Before real customers use it
+
+* **Secret keys must not be in the desktop app.** A payment gateway gives you a secret key. Anything inside an installed program can be taken out of it, and whoever has the key can charge or refund money. The same is true for a shared email password. So before real customers use Rigsemble, you need a **small server** that you run: the app asks the server to take the payment and send the email, and only the server holds the keys. The server sits behind the same two interfaces (`PaymentGateway` and `EmailSender`). The mock and an email account on the owner's own computer are fine until then.
+* **"No answer" does not mean "not charged".** With a real gateway, a timeout can happen after the customer was charged. Today the app treats `UNAVAILABLE` as "not charged" and lets the customer edit the order and pay again. With real money that can charge twice, or leave a paid order that the app thinks is unpaid. A real gateway therefore needs a saved **"payment unknown"** state for orders. While an order is in that state, it must not be edited or submitted again. The app has to ask the gateway for the real answer first, using a status check with the order number. That check must also run **at startup**, in case the app crashed while a payment was in progress. Without it, the app can lose track of money.
+
+## Run the tests
+
+```powershell
+.\mvnw.cmd test
+```
+
+This runs the automated tests (over 300): the compatibility rules, the price and power formulas, totals, order states, payment results, email (including encrypted sending to a local test server), the database, and the whole customer journey through the real screens. They use temporary folders and never touch `%APPDATA%\Rigsemble`. Some tests open short-lived windows. Nothing is printed when everything passes.
+
+## Known limits
+
+* **Test payment only.** A real gateway needs a server, as explained above.
+* **Email password on the same computer.** Fine for the owner's own machine, not for a program given to customers.
+* **One computer, one database.** Orders live in one file on one computer. There is no shared shop, order list screen, stock level, or way to mark an order as shipped. The owner reads orders from the database file.
+* **Sample catalog and PKR only.** Prices are whole rupees, and the catalog is a small sample.
+* **Windows only.** The package is for 64-bit Windows. The code is plain Java and JavaFX, so a programmer can build for other systems, but that was not tested.
+* **Not signed.** Windows shows a warning for unsigned programs (see above).
+* **3D view** needs a graphics card driver that supports it. If it does not, the 3D button is switched off and the 2D picture is used.
+* **Window size.** The window opens at 1360 x 900 and cannot be smaller than 1280 x 720.
+* **English only.**
+
+## Licences
+
+Rigsemble bundles these. The licences below come from the files and project descriptions (POMs) of the exact versions in this project.
+
+| Part | Version | Licence | Where it is stated |
+| --- | --- | --- | --- |
+| Inter (font) | the two files in `src/main/resources/fonts` | SIL Open Font License 1.1, copyright The Inter Project Authors | `src/main/resources/licenses/Inter-LICENSE.txt` |
+| Phosphor Icons | the icons in `src/main/resources/icons` | MIT, copyright 2023 Phosphor Icons | `src/main/resources/licenses/Phosphor-LICENSE.txt` |
+| JavaFX (OpenJFX) | 25.0.5.1 | GNU GPL version 2 with the Classpath Exception | the JavaFX POM (`GPLv2+CE`) |
+| SQLite JDBC (org.xerial) | 3.54.1.0 | Apache License 2.0 | its POM, and `META-INF/maven/org.xerial/sqlite-jdbc/LICENSE` inside the jar (the jar also holds `LICENSE.zentus`, a BSD-style notice for the original driver code) |
+| Angus Mail | 2.0.5 | Eclipse Public License 2.0, or GNU GPL version 2 with the Classpath Exception | the `SPDX-License-Identifier` line in its POM, and `META-INF/NOTICE.md` inside the jar |
+
+Also inside the package, because the mail and database libraries need them:
+
+| Part | Version | Licence (from its POM) |
+| --- | --- | --- |
+| Jakarta Mail API | 2.1.5 | EPL 2.0, GPL 2 with Classpath Exception, and EDL 1.0 |
+| Jakarta Activation API | 2.1.4 | EDL 1.0 (BSD-3-Clause) |
+| Angus Activation | 2.0.3 | EDL 1.0 (BSD-3-Clause) |
+| SLF4J API and SLF4J NOP | 2.0.20 | MIT (`META-INF/LICENSE.txt` inside the jars) |
+| Java runtime (Eclipse Temurin JDK 25, trimmed) | 25.0.5.1 | GPL version 2 with the Classpath Exception. Its notices are in `runtime\legal`. |
+
+Test-only libraries (JUnit and GreenMail) are not part of the package.
+
+The Rigsemble program itself has no licence file yet. Decide on one before you give it to others.

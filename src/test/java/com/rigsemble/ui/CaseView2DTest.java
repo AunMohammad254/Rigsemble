@@ -224,42 +224,42 @@ class CaseView2DTest {
     }
 
     /**
- * A drawing that keeps changing size makes every pulse lay the window out again, so an idle window would use a
- * processor core (and a minimised one, which is not slowed down to the screen's refresh rate, even more).
- */
-@Test
-void theLayoutSettlesAndStaysStill() throws Exception {
-    CaseView2D[] view = new CaseView2D[1];
-    int[] changes = new int[1];
-    javafx.stage.Stage[] stage = new javafx.stage.Stage[1];
-    FxTest.onFx(() -> {
-        javafx.application.Platform.setImplicitExit(false);
-        view[0] = view(true);
-        Scene scene = new Scene(new StackPane(view[0]), 800, 600);
-        Theme.apply(scene);
-        stage[0] = new javafx.stage.Stage();
-        stage[0].setScene(scene);
-        stage[0].show();
-        return null;
-    });
-    // Lets the first layouts finish, then watches for a while.
-    Thread.sleep(1000);
-    FxTest.onFx(() -> {
-        for (Category category : Category.values()) {
-            view[0].partButton(category).getGraphic().layoutBoundsProperty().addListener(o -> changes[0]++);
-        }
-        return null;
-    });
-    Thread.sleep(1000);
-    FxTest.onFx(() -> {
-        stage[0].getScene().setRoot(new StackPane());
-        stage[0].close();
-        return null;
-    });
-    assertEquals(0, changes[0], "part drawings were resized again after the layout was done");
-}
+     * A drawing that keeps changing size makes every pulse lay the window out again, so an idle window would use a
+     * processor core (and a minimised one, which is not slowed down to the screen's refresh rate, even more).
+     */
+    @Test
+    void theLayoutSettlesAndStaysStill() throws Exception {
+        CaseView2D[] view = new CaseView2D[1];
+        int[] changes = new int[1];
+        javafx.stage.Stage[] stage = new javafx.stage.Stage[1];
+        FxTest.onFx(() -> {
+            javafx.application.Platform.setImplicitExit(false);
+            view[0] = view(true);
+            Scene scene = new Scene(new StackPane(view[0]), 800, 600);
+            Theme.apply(scene);
+            stage[0] = new javafx.stage.Stage();
+            stage[0].setScene(scene);
+            stage[0].show();
+            return null;
+        });
+        // Lets the first layouts finish, then watches for a while.
+        Thread.sleep(1000);
+        FxTest.onFx(() -> {
+            for (Category category : Category.values()) {
+                view[0].partButton(category).getGraphic().layoutBoundsProperty().addListener(o -> changes[0]++);
+            }
+            return null;
+        });
+        Thread.sleep(1000);
+        FxTest.onFx(() -> {
+            stage[0].getScene().setRoot(new StackPane());
+            stage[0].close();
+            return null;
+        });
+        assertEquals(0, changes[0], "part drawings were resized again after the layout was done");
+    }
 
-/** A minimised window shows nothing, but its animations would still use a whole processor core. */
+    /** A minimised window shows nothing, but its animations would still use a whole processor core. */
     @Test
     void minimisingTheWindowPausesTheAnimationsAndRestoringItResumesThem() throws Exception {
         FxTest.onFx(() -> {

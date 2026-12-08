@@ -79,7 +79,7 @@
         <configuration>
           <mainClass>com.rigsemble.Launcher</mainClass>
           <options>
-            <option>--enable-native-access=javafx.graphics</option>
+            <option>--enable-native-access=ALL-UNNAMED</option>
           </options>
         </configuration>
       </plugin>
