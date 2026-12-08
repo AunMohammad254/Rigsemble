@@ -170,3 +170,27 @@
 .choice-card:disabled .label {
     -fx-opacity: 1;
 }
+
+/* The owner's side */
+
+.sign-in {
+    -fx-alignment: top-center;
+    -fx-padding: 56 24 24 24;
+}
+
+.panel.sign-in-card {
+    -fx-padding: 24;
+}
+
+.button.owner-tab {
+    -fx-text-fill: -neutral-400;
+}
+
+.button.owner-tab:hover {
+    -fx-background-color: -text-a7;
+}
+
+.button.owner-tab.current {
+    -fx-background-color: -accent-900;
+    -fx-text-fill: -text;
+}

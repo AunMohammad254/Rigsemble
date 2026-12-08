@@ -11,11 +11,13 @@ import com.rigsemble.order.DeliveryMethod;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderStatus;
+import com.rigsemble.owner.OwnerSession;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.payment.PaymentGateway;
 import com.rigsemble.payment.PaymentResult;
 import com.rigsemble.storage.Database;
 import com.rigsemble.storage.OrderRepository;
+import com.rigsemble.storage.OwnerRepository;
 import com.rigsemble.ui.PurchaseSession.CheckoutProblem;
 import com.rigsemble.ui.PurchaseSession.Payment;
 import javafx.event.Event;
@@ -50,6 +52,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.time.InstantSource;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -110,7 +113,8 @@ class PurchaseFlowTest {
             return emailAnswer;
         };
         AppServices services = new AppServices(
-                new OrderService(orders, gateway, sender), mock, lock, dir.resolve("outbox"), Optional.empty());
+                new OrderService(orders, gateway, sender), mock, lock, dir.resolve("outbox"), Optional.empty(),
+                new OwnerSession(new OwnerRepository(Database.open(dir.resolve("rigsemble.db"))), InstantSource.system()));
         FxTest.onFx(() -> {
             state = Builds.state();
             navigator = new Navigator();

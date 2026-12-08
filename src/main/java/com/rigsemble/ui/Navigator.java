@@ -11,6 +11,7 @@ import javafx.scene.layout.StackPane;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /** Shows one screen at a time. Each screen is created fresh whenever it is shown. */
@@ -21,13 +22,24 @@ public final class Navigator {
     private final ReadOnlyObjectWrapper<Screen> current = new ReadOnlyObjectWrapper<>(this, "current");
     private final ReadOnlyBooleanWrapper locked = new ReadOnlyBooleanWrapper(this, "locked");
 
+    private BooleanSupplier ownerSignedIn = () -> false;
+
     /** Sets how a screen is created, replacing any earlier registration. */
     public void register(Screen screen, Supplier<? extends Node> factory) {
         screens.put(Objects.requireNonNull(screen, "screen"), Objects.requireNonNull(factory, "factory"));
     }
 
-    /** Shows a screen. Does nothing while {@link #lockedProperty() locked}. */
-    public void show(Screen screen) {
+    /** Sets how to find out whether the owner is signed in. Until then nobody is. */
+    void setOwnerCheck(BooleanSupplier check) {
+        ownerSignedIn = Objects.requireNonNull(check, "check");
+    }
+
+    /**
+     * Shows a screen. Does nothing while {@link #lockedProperty() locked}. Instead of a screen that is only for the owner,
+     * anyone else gets the sign-in screen.
+     */
+    public void show(Screen wanted) {
+        Screen screen = wanted.ownerOnly() && !ownerSignedIn.getAsBoolean() ? Screen.OWNER_SIGN_IN : wanted;
         if (locked.get()) {
             return;
         }

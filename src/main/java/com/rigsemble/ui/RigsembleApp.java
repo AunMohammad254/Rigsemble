@@ -111,11 +111,15 @@ public class RigsembleApp extends Application {
         };
         TopBar topBar = new TopBar(state, openSearch, openCart);
         topBar.disableProperty().bind(navigator.lockedProperty());
-        topBar.addLink("Builder", Screen.BUILDER, navigator);
+        topBar.addLink("Builder", navigator, Screen.BUILDER, Screen.FINAL_BUILD);
         if (services != null) {
             PurchaseSession.install(state, navigator, services);
             navigator.register(Screen.FIND_ORDER, () -> new FindOrderScreen(state, services));
-            topBar.addLink("Find my order", Screen.FIND_ORDER, navigator);
+            topBar.addLink("Find my order", navigator, Screen.FIND_ORDER);
+            navigator.register(Screen.OWNER_SIGN_IN, () -> new OwnerSignInScreen(state, navigator, services));
+            navigator.register(Screen.OWNER_ORDERS, () -> new OwnerOrdersScreen(state, navigator, services));
+            topBar.addLink("Owner", navigator, Screen.OWNER_ORDERS, Screen.OWNER_SIGN_IN);
+            OwnerWatch.install(scene.getRoot(), navigator, services.owner());
         }
 
         StackPane root = (StackPane) scene.getRoot();

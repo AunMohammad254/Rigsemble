@@ -7,11 +7,13 @@ import com.rigsemble.checkout.OrderService;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
 import com.rigsemble.order.OrderStatus;
+import com.rigsemble.owner.OwnerSession;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.payment.PaymentGateway;
 import com.rigsemble.storage.Database;
 import com.rigsemble.storage.InventoryRepository;
 import com.rigsemble.storage.OrderRepository;
+import com.rigsemble.storage.OwnerRepository;
 import com.rigsemble.ui.AppStartup.Phase;
 import javafx.event.Event;
 import javafx.scene.Node;
@@ -34,6 +36,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
 import java.time.Duration;
+import java.time.InstantSource;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -106,7 +109,8 @@ class AppFlowTest {
             return mock.pay(number, amount);
         };
         AppServices services = new AppServices(
-                new OrderService(orders, slow, order -> EmailStatus.SENT), mock, lock, dir, Optional.empty());
+                new OrderService(orders, slow, order -> EmailStatus.SENT), mock, lock, dir, Optional.empty(),
+                new OwnerSession(new OwnerRepository(Database.open(dir.resolve("rigsemble.db"))), InstantSource.system()));
         FxTest.onFx(() -> {
             scene = RigsembleApp.emptyScene();
             state = Builds.state();

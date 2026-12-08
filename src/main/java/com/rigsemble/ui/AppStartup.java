@@ -4,9 +4,11 @@ import com.rigsemble.catalog.Inventory;
 import com.rigsemble.checkout.OrderService;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.notify.EmailSettings;
+import com.rigsemble.owner.OwnerSession;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.storage.Database;
 import com.rigsemble.storage.OrderRepository;
+import com.rigsemble.storage.OwnerRepository;
 import com.rigsemble.storage.StorageException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -23,6 +25,7 @@ import org.sqlite.NativeLibraryNotFoundException;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.InstantSource;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -132,7 +135,9 @@ final class AppStartup implements AutoCloseable {
             Path outbox = folder.resolve("outbox");
             OrderService orders = new OrderService(new OrderRepository(database), gateway,
                     EmailSender.from(email.settings(), outbox));
-            Opened result = new Opened(orders.inventory(), new AppServices(orders, gateway, lock, outbox, email.problem()));
+            OwnerSession owner = new OwnerSession(new OwnerRepository(database), InstantSource.system());
+            Opened result = new Opened(orders.inventory(),
+                    new AppServices(orders, gateway, lock, outbox, email.problem(), owner));
             opened = true;
             return Optional.of(result);
         } finally {

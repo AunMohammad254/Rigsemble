@@ -10,6 +10,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 /** The bar across the top: logo, links to screens, search and cart. Lives as long as the window. */
@@ -40,15 +41,16 @@ public final class TopBar extends VBox {
         getChildren().addAll(row, hairline());
     }
 
-    /** Adds a link to a screen. It is marked while that screen is on show. */
-    void addLink(String text, Screen screen, Navigator navigator) {
+    /** Adds a link to a screen. It is marked while that screen, or one of the others given, is on show. */
+    void addLink(String text, Navigator navigator, Screen screen, Screen... alsoFor) {
         Button link = new Button(text);
         link.setId("nav-" + screen.name().toLowerCase(Locale.ROOT).replace('_', '-'));
         link.getStyleClass().add("nav-item");
         link.setOnAction(e -> navigator.show(screen));
         navigator.currentProperty().subscribe(now -> {
-            BuilderUi.toggle(link, "current", now == screen);
-            link.setAccessibleText(text + (now == screen ? ", current page" : ""));
+            boolean current = now == screen || Arrays.asList(alsoFor).contains(now);
+            BuilderUi.toggle(link, "current", current);
+            link.setAccessibleText(text + (current ? ", current page" : ""));
         });
         links.getChildren().add(link);
     }
