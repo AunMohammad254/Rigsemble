@@ -59,7 +59,7 @@ Everything is in one folder: `%APPDATA%\Rigsemble`, usually `C:\Users\<you>\AppD
 
 | File | What it is |
 | --- | --- |
-| `rigsemble.db` | The database: the parts and their prices, and every order. Back this file up. |
+| `rigsemble.db` | The database: the parts and their prices, and every order, with the customers' names, phone numbers and addresses. Back this file up, and keep it and your backups private. |
 | `outbox\RS-000001.eml` | A confirmation email that was saved instead of sent (see below). Double-click an `.eml` file to read it in your mail program. The number is the order number. |
 | `email.properties` | Your email settings. You create it. |
 | `rigsemble.lock` | Always empty. It stops a second copy of Rigsemble from using the same database. |
@@ -79,14 +79,16 @@ Rigsemble sends the customer a confirmation email when an order is paid.
 2. Find your provider's **SMTP server name** and **port**. Search for "<your provider> SMTP settings". For example Gmail uses `smtp.gmail.com` with port 587, and security `starttls`.
 3. Create an **app password** for that account. Most providers do not accept your normal password from other programs. An app password is a separate password for one program that you can delete at any time. You usually make it in the account's security settings, and 2-step verification must be switched on first. Some providers no longer allow password sign-in at all. Then this program cannot send through them, and you will need a different provider or a small server (see "Known limits").
 4. Open `%APPDATA%\Rigsemble` in File Explorer. If the folder does not exist yet, start Rigsemble once.
-5. Copy `email.properties.example` from the project folder into it, and rename the copy to `email.properties`. (In File Explorer, turn on View, then Show, then File name extensions, so you are not creating `email.properties.txt` by mistake.)
+5. Copy `email.properties.example` into it and rename the copy to `email.properties`. You find `email.properties.example` in the `Rigsemble` folder next to `Rigsemble.exe` (`package.ps1` puts it there), or in the project folder. (In File Explorer, turn on View, then Show, then File name extensions, so you are not creating `email.properties.txt` by mistake.)
 6. Open `email.properties` with Notepad and replace each value. Every setting has a comment that explains it.
 7. Close Rigsemble if it is open, and start it again. The file is read at start.
 8. Place a test order with your own email address, and check that the email arrives. Look in the spam folder too.
 
-If a setting is wrong, Rigsemble still starts. The confirmation screen says which setting needs fixing (it names it, never shows its value) and saves the email in the outbox instead.
+If a setting is missing or badly written, Rigsemble still starts. The confirmation screen says which setting needs fixing (it names it, never shows its value) and saves the email in the outbox instead.
 
-If sending fails (for example the internet is down), the order stays paid and the confirmation screen shows a **Resend email** button. A paid order whose email was never attempted (for example the program was closed first) is sent the next time Rigsemble starts.
+If the password or the server is wrong, the confirmation screen shows "The email couldn't be sent". Check the host, port, security and app password in `email.properties`, then close Rigsemble and start it again. Emails that could not be sent are tried again at each start. If you run Rigsemble from the source code, the reason is also printed in the PowerShell window (it never contains the password or the customer's details).
+
+If sending fails (for example the internet is down), the order stays paid and the confirmation screen shows a **Resend email** button. A paid order whose email was never attempted (for example the program was closed first), or whose email failed, is tried again the next time Rigsemble starts.
 
 **Never commit `email.properties`.** The `.gitignore` file already excludes it, and the packaging does not copy it into the `Rigsemble` folder. It holds a password.
 
@@ -95,15 +97,17 @@ If sending fails (for example the internet is down), the order stays paid and th
 The sample catalog (16 parts with sample prices) is written in the program's code (`SampleCatalog.java`). The **first time** Rigsemble starts with no database, it copies that catalog into the `parts` table of `rigsemble.db`. After that **the database is the only source**. So:
 
 * **Editing `SampleCatalog.java` or rebuilding the program does not change an existing database.** People who already ran Rigsemble keep the old parts and prices.
-* **To change prices or parts on a computer that has already run Rigsemble**, edit the `parts` table in `rigsemble.db` while Rigsemble is closed. A free program such as DB Browser for SQLite (<https://sqlitebrowser.org>) lets you open the file and change the cells, for example `price_pkr` (a whole number, no decimals). Then start Rigsemble.
+* **To change prices or parts on a computer that has already run Rigsemble**, edit the `parts` table in `rigsemble.db` while Rigsemble is closed. A free program such as DB Browser for SQLite (<https://sqlitebrowser.org>) lets you open the file and change the cells, for example `price_pkr`. Type prices as whole numbers like `235000`, without commas or decimals. A price that is not a whole number above 0 stops Rigsemble with the "Rigsemble can't open its data file" message. Then start Rigsemble.
 * **To start again from the sample catalog**, close Rigsemble and, in DB Browser, delete all rows of the `parts` table (keep the orders). The next start fills it from the code again. Deleting `rigsemble.db` also works, but it deletes every order.
 * **Orders keep their own copy** of the part names and prices, so changing a price later never changes an old order.
 
 Things to watch when editing the table:
 
 * The first part of each kind (by the `position` column) makes the starter build, so every kind of part (CPU, motherboard, memory, storage, graphics card, power supply and case) must keep at least one row. If one kind is empty, Rigsemble shows "Rigsemble can't open its data file".
-* The compatibility rules read the numbers in the table: `socket`, `tdp_w` (power use), `watts` (power supply size), `length_px`, `width_px` and `height_px` (sizes in the picture, also used for the "does it fit" check), and so on. A wrong number gives a wrong answer, not an error.
+* The compatibility rules read the numbers in the table: `socket`, `tdp_w` (power use), `watts` (power supply size), `length_px`, `width_px` and `height_px` (sizes in the picture), and so on. A wrong number gives a wrong answer, not an error. The sizes only draw the picture: Rigsemble does not check yet whether a graphics card fits in a case (clearance).
 * Different prices change which budgets Auto-build can reach. With the sample prices, the starter build costs PKR 519,500, and the budget slider finds a build at PKR 410,000 but none at PKR 400,000. Those figures are only true for the sample prices.
+* The advice text (such as the build names and the notes about a build) is written for the sample parts. Other parts may get advice that does not fit them.
+* Auto-build gets slow when there are more than about 7 parts of each kind.
 * Adding a completely new type of part (not another CPU, GPU and so on) needs a programmer.
 
 ## Adding a real payment gateway
@@ -145,7 +149,7 @@ This runs the automated tests (over 300): the compatibility rules, the price and
 * **Windows only.** The package is for 64-bit Windows. The code is plain Java and JavaFX, so a programmer can build for other systems, but that was not tested.
 * **Not signed.** Windows shows a warning for unsigned programs (see above).
 * **3D view** needs a graphics card driver that supports it. If it does not, the 3D button is switched off and the 2D picture is used.
-* **Window size.** The window opens at 1360 x 900 and cannot be smaller than 1280 x 720.
+* **Window size.** The window opens at 1360 x 900 and cannot be smaller than 1280 x 720. On a screen whose usable area (without the taskbar) is too small for that, the window opens as large as the area allows, centred, and the smallest size shrinks to the area.
 * **English only.**
 
 ## Licences

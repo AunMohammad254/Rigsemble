@@ -8,6 +8,7 @@
     3. Uses jpackage to create target\dist\Rigsemble, which contains Rigsemble.exe and its own copy of Java.
 
     The whole target\dist\Rigsemble folder is the app. Copy the whole folder, not only the .exe.
+    README.md and email.properties.example are copied into the Rigsemble folder too.
     Works in Windows PowerShell 5.1 and can be started from any folder:  powershell -File path\to\package.ps1
 
 .PARAMETER FullRuntime
@@ -51,7 +52,39 @@ function Remove-OwnFolder([string]$folder) {
         Fail "Refusing to delete '$full' because it is not inside '$targetFull'."
     }
     if (Test-Path -LiteralPath $full) {
-        Remove-Item -LiteralPath $full -Recurse -Force
+        Remove-LongTree $full
+    }
+}
+
+# Deletes a folder and everything in it, even when a path inside is longer than the 260 characters that Remove-Item
+# fails on. The "\?\" prefix makes .NET skip that limit. Links and junctions are removed as links, never followed.
+function Remove-LongTree([string]$folder) {
+    $root = '\?\' + $folder
+    if (([IO.File]::GetAttributes($root) -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        [IO.Directory]::Delete($root)
+        return
+    }
+    Clear-LongTree $root
+    [IO.Directory]::Delete($root, $true)
+}
+
+# Makes every file writable and removes the links inside a folder, so that deleting the folder can't be refused.
+function Clear-LongTree([string]$folder) {
+    foreach ($entry in [IO.Directory]::GetFileSystemEntries($folder)) {
+        $attributes = [IO.File]::GetAttributes($entry)
+        $isFolder = ($attributes -band [IO.FileAttributes]::Directory) -ne 0
+        if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            if ($isFolder) {
+                [IO.Directory]::Delete($entry)
+            } else {
+                [IO.File]::SetAttributes($entry, [IO.FileAttributes]::Normal)
+                [IO.File]::Delete($entry)
+            }
+        } elseif ($isFolder) {
+            Clear-LongTree $entry
+        } else {
+            [IO.File]::SetAttributes($entry, [IO.FileAttributes]::Normal)
+        }
     }
 }
 
@@ -173,6 +206,10 @@ try {
         '--dest', $dist
     ) + $runtimeArguments
     Invoke-Tool 'Create Rigsemble.exe with jpackage' $jpackage $arguments
+
+    # The setup guide and the email settings example go in the app folder, so they travel with it.
+    Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $appFolder
+    Copy-Item -LiteralPath (Join-Path $root 'email.properties.example') -Destination $appFolder
 
     $exe = Join-Path $appFolder 'Rigsemble.exe'
     if (-not (Test-Path -LiteralPath $exe)) { Fail 'jpackage finished but Rigsemble.exe is missing.' }
