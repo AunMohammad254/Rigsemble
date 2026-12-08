@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /** An ordered, immutable collection of parts with unique ids. */
@@ -39,6 +40,10 @@ public final class Catalog {
     /** A catalog with only the parts that pass the test, in the same order. */
     public Catalog where(Predicate<Part> test) {
         return new Catalog(all.stream().filter(test).toList());
+    }
+
+    public Optional<Part> find(String id) {
+        return Optional.ofNullable(byId.get(id));
     }
 
     public Part byId(String id) {

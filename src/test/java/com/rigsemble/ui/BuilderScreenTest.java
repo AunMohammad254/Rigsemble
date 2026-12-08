@@ -42,7 +42,7 @@ class BuilderScreenTest {
 
     private static final Compatibility COMPATIBILITY = new Compatibility();
 
-    private final AppState state = new AppState(Builds.CATALOG);
+    private final AppState state = Builds.state();
     private final Navigator navigator = new Navigator();
     private StackPane root;
 

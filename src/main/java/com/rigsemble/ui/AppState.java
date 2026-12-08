@@ -4,16 +4,20 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Inventory;
+import com.rigsemble.catalog.Part;
 import com.rigsemble.order.Cart;
 import javafx.application.Platform;
 import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 
-import java.util.Objects;
+import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -28,13 +32,14 @@ public final class AppState implements AutoCloseable {
 
     private static final long STARTING_BUDGET_PKR = 650_000;
 
-    private final Catalog catalog;
+    private final ReadOnlyObjectWrapper<Inventory> inventory = new ReadOnlyObjectWrapper<>(this, "inventory");
+    private Catalog catalog;
     private final Cart cart = new Cart();
-    private final ObjectProperty<Build> build;
+    private final ObjectProperty<Build> build = new SimpleObjectProperty<>(this, "build", Build.empty());
     private final ObjectProperty<PurposeProfile> purpose = new SimpleObjectProperty<>(this, "purpose", PurposeProfile.GAMING);
     private final LongProperty budgetPkr = new SimpleLongProperty(this, "budgetPkr", STARTING_BUDGET_PKR);
     private final ObjectProperty<Category> activeCategory =
-            new SimpleObjectProperty<>(this, "activeCategory", Category.GPU);
+            new SimpleObjectProperty<>(this, "activeCategory", Category.CPU);
     private final ReadOnlyIntegerWrapper cartItemCount = new ReadOnlyIntegerWrapper(this, "cartItemCount", 0);
     private OptionalLong currentOrderId = OptionalLong.empty();
 
@@ -42,13 +47,60 @@ public final class AppState implements AutoCloseable {
             Executors.newCachedThreadPool(Thread.ofPlatform().daemon().name("rigsemble-", 1).factory());
     private volatile boolean closed;
 
-    public AppState(Catalog catalog) {
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.build = new SimpleObjectProperty<>(this, "build", Build.starter(catalog));
+    public AppState(Inventory inventory) {
+        this.catalog = inventory.visibleCatalog();
+        this.inventory.set(inventory);
     }
 
+    /** The parts customers can see, including those that are sold out. */
     public Catalog catalog() {
         return catalog;
+    }
+
+    /** The parts customers can buy now. */
+    public Catalog available() {
+        return catalog.where(inventory()::isAvailable);
+    }
+
+    /** The parts and their stock, as of the last {@link #refresh}. */
+    public Inventory inventory() {
+        return inventory.get();
+    }
+
+    public ReadOnlyObjectProperty<Inventory> inventoryProperty() {
+        return inventory.getReadOnlyProperty();
+    }
+
+    /**
+     * Shows new prices and stock. The current build gets the new prices and loses parts that customers can't see any
+     * more. Builds in the cart stay as they are.
+     */
+    public void refresh(Inventory now) {
+        catalog = now.visibleCatalog();
+        // Null first, so that listeners also hear about changes inside the same object.
+        inventory.set(null);
+        inventory.set(now);
+        Build updated = Build.empty();
+        for (Part part : getBuild().parts()) {
+            updated = catalog.find(part.id()).map(updated::with).orElse(updated);
+        }
+        setBuild(updated);
+    }
+
+    /** Puts a part in the build. If there was none of its kind, the next kind that is missing is up. */
+    public void choose(Part part) {
+        boolean wasMissing = !getBuild().has(part.category());
+        setBuild(getBuild().with(part));
+        List<Category> missing = getBuild().missing();
+        setActiveCategory(!wasMissing || missing.isEmpty() ? part.category()
+                : missing.stream().filter(next -> next.compareTo(part.category()) > 0).findFirst()
+                        .orElse(missing.getFirst()));
+    }
+
+    /** Takes everything out of the case. */
+    public void startOver() {
+        setBuild(Build.empty());
+        setActiveCategory(Category.values()[0]);
     }
 
     public ObjectProperty<Build> buildProperty() {

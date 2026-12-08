@@ -2,6 +2,7 @@ package com.rigsemble.ui;
 
 import com.rigsemble.build.Build;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.checkout.OrderService;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.CartLine;
@@ -111,7 +112,7 @@ class PurchaseFlowTest {
         PurchaseServices services = new PurchaseServices(
                 new OrderService(orders, gateway, sender), mock, lock, dir.resolve("outbox"), Optional.empty());
         FxTest.onFx(() -> {
-            state = new AppState(Builds.CATALOG);
+            state = Builds.state();
             navigator = new Navigator();
             navigator.register(Screen.BUILDER, Region::new);
             cart = new CartPanel(state, () -> navigator.show(Screen.CHECKOUT));
@@ -181,6 +182,41 @@ class PurchaseFlowTest {
             assertCartSays("PKR 5,290,000");
             return null;
         });
+    }
+
+    @Test
+    void theCartCountsStockForAllBuildsTogether() throws Exception {
+        FxTest.onFx(() -> {
+            Inventory few = Inventory.of(Builds.CATALOG, 3);
+            state.refresh(few);
+            add("Vanguard Pro");
+            add("Forge Pro");
+            openCart();
+            List<Button> more = cart.lookupAll(".quantity-more").stream().map(Button.class::cast).toList();
+            assertFalse(FxWait.text(cart).contains("No more in stock"));
+            more.getFirst().fire();
+            layout();
+            assertEquals(3, state.cart().itemCount());
+            assertTrue(more.stream().allMatch(Button::isDisabled), "the builds share their parts");
+            assertCartSays("No more in stock");
+            assertFalse(button("#cart-checkout").isDisabled());
+
+            few.item("gpu-rtx-4070s").setQuantity(2);
+            state.refresh(few);
+            openCartAgain();
+            assertCartSays("There aren't enough of these parts for your cart: " + state.getBuild().gpu().name());
+            assertTrue(button("#cart-checkout").isDisabled());
+            ((Button) cart.lookup(".quantity-fewer")).fire();
+            layout();
+            assertFalse(button("#cart-checkout").isDisabled());
+            assertFalse(FxWait.text(cart).contains("aren't enough"));
+            return null;
+        });
+    }
+
+    private void openCartAgain() {
+        button("#cart-close").fire();
+        openCart();
     }
 
     @Test
@@ -495,7 +531,7 @@ class PurchaseFlowTest {
             state.setBuild(Builds.with("gpu-rtx-4090"));
             button("#build-another").fire();
             assertEquals(Screen.BUILDER, navigator.currentProperty().get());
-            assertEquals(Build.starter(Builds.CATALOG).parts(), state.getBuild().parts());
+            assertEquals(Build.empty(), state.getBuild());
             return null;
         });
         assertEquals(1, countOrders());
@@ -916,7 +952,7 @@ class PurchaseFlowTest {
     // Steps
 
     private void add(String name) {
-        state.cart().add(name, state.getBuild());
+        state.cart().add(name, Builds.with());
         state.cartChanged();
     }
 

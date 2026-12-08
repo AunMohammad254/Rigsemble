@@ -22,6 +22,8 @@ import java.util.stream.Collectors;
  */
 record OptionBadge(String text, String problem, boolean needsIcon) {
 
+    static final OptionBadge SOLD_OUT = new OptionBadge("Out of stock", "", false);
+
     static OptionBadge of(Build build, Part option, Compatibility compatibility) {
         // Without any part of this kind, the checks that depend on it wait. What is left has nothing to do with the option.
         List<CheckResult> unrelated = compatibility.issues(build.without(option.category()));

@@ -1,6 +1,5 @@
 package com.rigsemble.ui;
 
-import com.rigsemble.build.Build;
 import com.rigsemble.order.CheckoutDetails;
 import com.rigsemble.order.Order;
 import javafx.geometry.Pos;
@@ -53,7 +52,7 @@ final class ConfirmationScreen extends PurchaseScreen {
         another.setId("build-another");
         another.getStyleClass().addAll("primary", "main-action");
         another.setOnAction(e -> {
-            state.setBuild(Build.starter(state.catalog()));
+            state.startOver();
             navigator.show(Screen.BUILDER);
         });
 

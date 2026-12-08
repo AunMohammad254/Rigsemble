@@ -1,12 +1,10 @@
 package com.rigsemble.ui;
 
-import com.rigsemble.build.Build;
-import com.rigsemble.catalog.Catalog;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.checkout.OrderService;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.notify.EmailSettings;
 import com.rigsemble.payment.MockPaymentGateway;
-import com.rigsemble.storage.CatalogRepository;
 import com.rigsemble.storage.Database;
 import com.rigsemble.storage.OrderRepository;
 import com.rigsemble.storage.StorageException;
@@ -45,7 +43,7 @@ final class AppStartup implements AutoCloseable {
     record Email(Optional<EmailSettings> settings, Optional<String> problem) {
     }
 
-    private record Opened(Catalog catalog, PurchaseServices services) {
+    private record Opened(Inventory inventory, PurchaseServices services) {
     }
 
     /** Opening is usually quicker than this, so the loading text doesn't flash. */
@@ -58,7 +56,7 @@ final class AppStartup implements AutoCloseable {
     private final StackPane host;
     private final Function<Path, Database> openDatabase;
     private final BiConsumer<AppState, PurchaseServices> showApp;
-    private final Function<Catalog, AppState> newState;
+    private final Function<Inventory, AppState> newState;
     private final ReadOnlyObjectWrapper<Phase> phase = new ReadOnlyObjectWrapper<>(this, "phase");
 
     private AppState state;
@@ -78,7 +76,7 @@ final class AppStartup implements AutoCloseable {
 
     /** @param newState creates the state of the app. Tests use it to make that step fail. */
     AppStartup(Path folder, MockPaymentGateway gateway, StackPane host, Function<Path, Database> openDatabase,
-               BiConsumer<AppState, PurchaseServices> showApp, Function<Catalog, AppState> newState) {
+               BiConsumer<AppState, PurchaseServices> showApp, Function<Inventory, AppState> newState) {
         this.folder = folder.toAbsolutePath();
         this.dataFile = this.folder.resolve("rigsemble.db");
         this.gateway = gateway;
@@ -130,29 +128,17 @@ final class AppStartup implements AutoCloseable {
         boolean opened = false;
         try {
             Database database = openDatabase.apply(dataFile);
-            Catalog catalog = loadCatalog(database);
             Email email = readEmail(folder.resolve("email.properties"));
             Path outbox = folder.resolve("outbox");
             OrderService orders = new OrderService(new OrderRepository(database), gateway,
                     EmailSender.from(email.settings(), outbox));
-            Opened result = new Opened(catalog, new PurchaseServices(orders, gateway, lock, outbox, email.problem()));
+            Opened result = new Opened(orders.inventory(), new PurchaseServices(orders, gateway, lock, outbox, email.problem()));
             opened = true;
             return Optional.of(result);
         } finally {
             if (!opened) {
                 lock.close();
             }
-        }
-    }
-
-    private Catalog loadCatalog(Database database) {
-        try {
-            Catalog catalog = new CatalogRepository(database).load();
-            // Fails if a category has no parts.
-            Build.starter(catalog);
-            return catalog;
-        } catch (IllegalArgumentException e) {
-            throw new StorageException("find every kind of part", dataFile, e);
         }
     }
 
@@ -176,7 +162,7 @@ final class AppStartup implements AutoCloseable {
         }
         AppState created = null;
         try {
-            created = newState.apply(opened.catalog());
+            created = newState.apply(opened.inventory());
             showApp.accept(created, opened.services());
         } catch (RuntimeException | Error e) {
             if (created != null) {

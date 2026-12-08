@@ -1,6 +1,8 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.build.Build;
+import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.StockItem;
 import com.rigsemble.checkout.OrderService;
 import com.rigsemble.order.EmailStatus;
 import com.rigsemble.order.Order;
@@ -8,6 +10,7 @@ import com.rigsemble.order.OrderStatus;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.payment.PaymentGateway;
 import com.rigsemble.storage.Database;
+import com.rigsemble.storage.InventoryRepository;
 import com.rigsemble.storage.OrderRepository;
 import com.rigsemble.ui.AppStartup.Phase;
 import javafx.event.Event;
@@ -106,7 +109,7 @@ class AppFlowTest {
                 new OrderService(orders, slow, order -> EmailStatus.SENT), mock, lock, dir, Optional.empty());
         FxTest.onFx(() -> {
             scene = RigsembleApp.emptyScene();
-            state = new AppState(Builds.CATALOG);
+            state = Builds.state();
             RigsembleApp.fill(scene, state, services);
             return null;
         });
@@ -120,8 +123,9 @@ class AppFlowTest {
     void buildsBuysAndStartsAgain() throws Exception {
         launch();
         FxTest.onFx(() -> {
-            assertEquals(Build.starter(state.catalog()).parts(), state.getBuild().parts());
-            assertNotNull(find("#review-build"));
+            assertEquals(Build.empty(), state.getBuild());
+            assertTrue(button("#review-build").isDisabled());
+            button("#suggested-pc").fire();
 
             chooseInSearch("1000x");
             assertEquals("psu-1000", state.getBuild().psu().id());
@@ -159,8 +163,40 @@ class AppFlowTest {
             assertEquals(0, state.cart().itemCount());
             button("#build-another").fire();
             assertNotNull(find("#review-build"));
-            assertEquals("psu-750", state.getBuild().psu().id());
+            assertEquals(Build.empty(), state.getBuild());
+            assertEquals(Category.CPU, state.getActiveCategory());
+            button("#suggested-pc").fire();
             assertEmptyCheckout();
+            return null;
+        });
+    }
+
+    @Test
+    void theLastOneIsSoldOnce() throws Exception {
+        InventoryRepository shelf = new InventoryRepository(Database.open(dir.resolve("rigsemble.db")));
+        StockItem card = shelf.load().item("gpu-rtx-4070s");
+        card.setQuantity(1);
+        shelf.save(card);
+        launch();
+        FxTest.onFx(() -> {
+            button("#suggested-pc").fire();
+            return null;
+        });
+        toPayment();
+        FxTest.onFx(() -> {
+            button("#pay").fire();
+            return null;
+        });
+        FxWait.untilTrue(() -> find("#build-another") != null);
+        FxWait.untilTrue(() -> !state.inventory().isAvailable(card.part()));
+        FxTest.onFx(() -> {
+            button("#build-another").fire();
+            state.setActiveCategory(Category.GPU);
+            layout();
+            OptionCard option = scene.getRoot().lookupAll(".option-card").stream().map(OptionCard.class::cast)
+                    .filter(c -> c.part().id().equals("gpu-rtx-4070s")).findFirst().orElseThrow();
+            assertTrue(option.isDisabled());
+            assertTrue(text().contains("Out of stock"));
             return null;
         });
     }
@@ -168,6 +204,10 @@ class AppFlowTest {
     @Test
     void leavingTheConfirmationThroughSearchClearsTheDetails() throws Exception {
         launch();
+        FxTest.onFx(() -> {
+            button("#suggested-pc").fire();
+            return null;
+        });
         toPayment();
         FxTest.onFx(() -> {
             button("#pay").fire();

@@ -211,7 +211,13 @@ final class PurchaseSession {
         }
     }
 
+    /** Shows the stock as it is now, after something was sold. */
+    private void refreshStock() {
+        run(orders()::inventory, state::refresh, error -> Failures.log(LOG, "Loading the stock", error));
+    }
+
     private void showSoldOut(OutOfStockException soldOut) {
+        refreshStock();
         soldOutParts = soldOut.partNames();
         // Cleared first, so that the message is shown again if the same part is still missing.
         checkoutProblem.set(null);
@@ -237,6 +243,7 @@ final class PurchaseSession {
                 state.cart().clear();
                 state.cartChanged();
                 clearDetails();
+                refreshStock();
             }
             case PAYMENT_FAILED -> {
                 mayBeCharged = false;

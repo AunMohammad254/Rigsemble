@@ -105,7 +105,7 @@
 .button.rail-row {
     -fx-border-width: 0, 2;
     -fx-font-family: "Inter";
-    -fx-padding: 9 10 9 10;
+    -fx-padding: 7 10 7 10;
     -icon-color: -accent;
 }
 
@@ -124,6 +124,15 @@
 
 .rail-name {
     -fx-font-size: 13px;
+}
+
+/* Nothing chosen yet. */
+.button.rail-row.missing {
+    -icon-color: -neutral-500;
+}
+
+.rail-row.missing .rail-name {
+    -fx-text-fill: -neutral-400;
 }
 
 /* Middle column */
@@ -163,6 +172,22 @@
     -fx-background-color: -conflict-a14;
     -fx-text-fill: -conflict;
     -icon-color: -conflict;
+}
+
+/* Sold out. */
+.option-card:disabled {
+    -fx-cursor: default;
+    -fx-opacity: 1;
+}
+
+.option-card:disabled .label {
+    -fx-opacity: 1;
+    -fx-text-fill: -neutral-400;
+}
+
+.button.remove-part {
+    -fx-font-size: 12px;
+    -fx-padding: 0 6 0 6;
 }
 
 .option-name {
@@ -244,6 +269,10 @@
 .compatibility-title {
     -fx-font-size: 13px;
     -fx-graphic-text-gap: 8;
+}
+
+.waiting {
+    -icon-color: -neutral-500;
 }
 
 .score-name {

@@ -268,11 +268,11 @@ class AppStartupTest {
                     (state, services) -> {
                         created.state = state;
                         RigsembleApp.fill(created.scene, state, services);
-                    }, catalog -> {
+                    }, inventory -> {
                         if (tries.getAndIncrement() == 0) {
                             throw new IllegalStateException("no state");
                         }
-                        return new AppState(catalog);
+                        return new AppState(inventory);
                     });
             windows.add(created);
             created.startup.open();
@@ -299,14 +299,14 @@ class AppStartupTest {
     }
 
     @Test
-    void dataFileWithoutPartsOfACategoryIsReported() throws Exception {
+    void aMissingKindOfPartDoesNotStopTheApp() throws Exception {
         Database.open(data());
         try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + data()); var s = c.createStatement()) {
             s.execute("DELETE FROM parts WHERE category = 'GPU'");
         }
         Window w = launch(temp);
-        FxWait.until(w.startup.phaseProperty(), Phase.CANT_OPEN);
-        assertTrue(lockIsFree(temp));
+        // The owner has to be able to sign in and add one.
+        FxWait.until(w.startup.phaseProperty(), Phase.READY);
     }
 
     @Test
@@ -368,7 +368,7 @@ class AppStartupTest {
         Window w = launch(temp);
         FxWait.until(w.startup.phaseProperty(), Phase.READY);
         FxTest.onFx(() -> {
-            w.state.cart().add("Vanguard Pro", w.state.getBuild());
+            w.state.cart().add("Vanguard Pro", Build.starter(w.state.catalog()));
             w.state.cartChanged();
             w.button("#open-cart").fire();
             w.layout();

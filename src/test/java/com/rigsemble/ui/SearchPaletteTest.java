@@ -1,6 +1,7 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.catalog.Part;
 import javafx.event.Event;
 import javafx.scene.Node;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SearchPaletteTest {
 
-    private final AppState state = new AppState(Builds.CATALOG);
+    private final AppState state = Builds.state();
     private Scene scene;
     private SearchPalette palette;
 
@@ -212,6 +213,38 @@ class SearchPaletteTest {
             assertEquals("In build", ((Label) results().get(0).lookup(".in-build")).getText());
             assertNull(results().get(1).lookup(".in-build"));
             assertTrue(results().get(0).getAccessibleText().contains("In build"));
+            return null;
+        });
+    }
+
+    @Test
+    void soldOutPartsAreShownButCannotBeChosen() throws Exception {
+        withApp(() -> {
+            Inventory inventory = Inventory.of(Builds.CATALOG, 5);
+            inventory.item("psu-1000").setQuantity(0);
+            state.refresh(inventory);
+            open();
+            type("1000x");
+            Button result = results().getFirst();
+            assertTrue(result.isDisabled());
+            assertTrue(result.getAccessibleText().contains("Out of stock"));
+            press(KeyCode.ENTER);
+            result.fire();
+            assertEquals("psu-750", state.getBuild().psu().id());
+            assertTrue(palette.isVisible());
+            return null;
+        });
+    }
+
+    @Test
+    void findsAndAddsPartsToAnEmptyBuild() throws Exception {
+        state.startOver();
+        withApp(() -> {
+            open();
+            type("1000x");
+            press(KeyCode.ENTER);
+            assertEquals("psu-1000", state.getBuild().psu().id());
+            assertEquals(Category.CASE, state.getActiveCategory(), "on to the next missing part");
             return null;
         });
     }

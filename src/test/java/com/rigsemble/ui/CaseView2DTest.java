@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CaseView2DTest {
 
-    private final AppState state = new AppState(Builds.CATALOG);
+    private final AppState state = Builds.state();
     private final SimpleBooleanProperty reducedMotion = new SimpleBooleanProperty(false);
 
     @AfterEach

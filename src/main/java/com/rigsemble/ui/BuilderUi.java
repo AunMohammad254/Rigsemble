@@ -10,6 +10,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Toggle;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -74,7 +75,10 @@ final class BuilderUi {
         }
     }
 
-    /** Lets the arrow keys choose within a group, as JavaFX does, but keeps the focus ring visible. */
+    /**
+     * Lets the arrow keys choose within a group, as JavaFX does, but keeps the focus ring visible and goes past options
+     * that are turned off. While nothing is chosen they only move the focus, and Space chooses.
+     */
     static void chooseWithArrowKeys(Pane box, ToggleGroup group) {
         box.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             int step = switch (event.getCode()) {
@@ -82,13 +86,15 @@ final class BuilderUi {
                 case LEFT, UP -> -1;
                 default -> 0;
             };
-            List<Toggle> toggles = group.getToggles();
+            List<Toggle> toggles = group.getToggles().stream().filter(toggle -> !((Node) toggle).isDisabled()).toList();
             int focused = toggles.indexOf(box.getScene().getFocusOwner());
             if (step == 0 || focused < 0) {
                 return;
             }
             Toggle next = toggles.get(Math.floorMod(focused + step, toggles.size()));
-            group.selectToggle(next);
+            if (group.getSelectedToggle() != null) {
+                ((ToggleButton) next).fire();
+            }
             focusWithRing((Node) next);
             event.consume();
         });

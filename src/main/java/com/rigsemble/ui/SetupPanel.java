@@ -6,6 +6,7 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
 import com.rigsemble.build.PurposeProfile;
+import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Category;
 import com.rigsemble.catalog.Part;
 import javafx.beans.value.ChangeListener;
@@ -90,7 +91,6 @@ final class SetupPanel extends VBox {
             purposes.put(purpose, button);
         }
         BuilderUi.chooseWithArrowKeys(grid, group);
-        // Arrow keys select without an action event, so this follows the selection instead.
         group.selectedToggleProperty().addListener((o, old, selected) -> {
             if (selected instanceof PurposeButton button) {
                 state.setPurpose(button.purpose);
@@ -162,18 +162,18 @@ final class SetupPanel extends VBox {
     /** The search skips builds that can't win, so it is fast enough for the JavaFX thread. */
     private void autoBuild() {
         long budgetPkr = state.getBudgetPkr();
-        Optional<Build> found = autoBuilder.find(state.catalog(), state.getPurpose(), budgetPkr);
+        Catalog available = state.available();
+        Optional<Build> found = autoBuilder.find(available, state.getPurpose(), budgetPkr);
         if (found.isPresent()) {
             state.setBuild(found.get());
             showAutoBuildMessage("");
             Toast.show("Auto-build ready: " + Money.format(found.get().totalPkr()) + " total");
             return;
         }
-        String suggestion = autoBuilder.cheapest(state.catalog())
+        showAutoBuildMessage(autoBuilder.cheapest(available)
                 .map(build -> Math.ceilDiv(build.totalPkr(), BUDGET_STEP_PKR) * BUDGET_STEP_PKR)
-                .map(pkr -> " Try " + Money.format(pkr) + " or more.")
-                .orElse("");
-        showAutoBuildMessage("No compatible build fits " + Money.format(budgetPkr) + "." + suggestion);
+                .map(pkr -> "No compatible build fits " + Money.format(budgetPkr) + ". Try " + Money.format(pkr) + " or more.")
+                .orElse("There aren't enough parts in stock for a whole PC."));
     }
 
     private void showAutoBuildMessage(String message) {
@@ -191,7 +191,7 @@ final class SetupPanel extends VBox {
                     .filter(issue -> issue.parts().contains(category))
                     .map(CheckResult::message)
                     .collect(Collectors.joining(". "));
-            row.show(build.part(category), category == state.getActiveCategory(), problems);
+            row.show(build.find(category), category == state.getActiveCategory(), problems);
         });
     }
 
@@ -248,14 +248,15 @@ final class SetupPanel extends VBox {
             content.getChildren().addAll(Icons.of(category).node(19), text);
         }
 
-        void show(Part part, boolean active, String problems) {
-            price.setText(Money.format(part.pricePkr()));
-            name.setText(part.name());
+        void show(Optional<Part> part, boolean active, String problems) {
+            price.setText(part.map(chosen -> Money.format(chosen.pricePkr())).orElse(""));
+            name.setText(part.map(Part::name).orElse("Not chosen"));
+            BuilderUi.toggle(this, "missing", part.isEmpty());
             warning.setVisible(!problems.isEmpty());
             BuilderUi.toggle(this, "conflict", !problems.isEmpty());
             BuilderUi.toggle(this, "active", active);
-            setAccessibleText(category.label() + ": " + part.name() + ", " + Money.format(part.pricePkr())
-                    + (active ? ", options shown" : ", change"));
+            setAccessibleText(category.label() + ": " + name.getText() + (part.isPresent() ? ", " + price.getText() : "")
+                    + (active ? ", options shown" : part.isPresent() ? ", change" : ", choose one"));
             setAccessibleHelp(problems.isEmpty() ? null : problems);
         }
     }

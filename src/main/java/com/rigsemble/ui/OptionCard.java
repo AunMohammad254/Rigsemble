@@ -15,6 +15,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.util.Optional;
+
 /** One part to choose from, as a radio button that looks like a card. */
 final class OptionCard extends RadioButton {
 
@@ -47,17 +49,19 @@ final class OptionCard extends RadioButton {
         return part;
     }
 
-    /** Updates the badge and price difference for the current build. */
-    void showBuild(Build build, Compatibility compatibility) {
-        OptionBadge state = OptionBadge.of(build, part, compatibility);
+    /** Updates the badge, whether it can be chosen, and the price difference for the current build. */
+    void showBuild(Build build, Compatibility compatibility, boolean inStock) {
+        OptionBadge state = inStock ? OptionBadge.of(build, part, compatibility) : OptionBadge.SOLD_OUT;
+        setDisable(!inStock);
         badge.setText(state.text());
         badge.setGraphic(state.needsIcon() ? Icons.WARNING.node(12) : null);
         BuilderUi.toggle(badge, "conflict", state.hasProblem());
 
-        Part current = build.part(part.category());
-        long difference = part.pricePkr() - current.pricePkr();
-        boolean chosen = part.equals(current);
+        Optional<Part> current = build.find(part.category());
+        long difference = part.pricePkr() - current.map(Part::pricePkr).orElse(0L);
+        boolean chosen = current.equals(Optional.of(part));
         delta.setText(chosen ? "Selected"
+                : current.isEmpty() ? ""
                 : difference == 0 ? "Same price"
                 : (difference > 0 ? "+ " : "− ") + Money.format(Math.abs(difference)));
         BuilderUi.toggle(delta, "chosen", chosen);

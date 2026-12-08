@@ -3,6 +3,7 @@ package com.rigsemble.ui;
 import com.rigsemble.build.Build;
 import com.rigsemble.catalog.Catalog;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.catalog.Part;
 import com.rigsemble.catalog.SampleCatalog;
 
@@ -15,6 +16,14 @@ final class Builds {
     static final Catalog CATALOG = SampleCatalog.create();
 
     private Builds() {
+    }
+
+    /** An app with plenty of every part, the suggested PC and the graphics options on show. */
+    static AppState state() {
+        AppState state = new AppState(Inventory.of(CATALOG, 100));
+        state.setBuild(Build.starter(CATALOG));
+        state.setActiveCategory(Category.GPU);
+        return state;
     }
 
     /** The starter build with the given parts swapped in. */

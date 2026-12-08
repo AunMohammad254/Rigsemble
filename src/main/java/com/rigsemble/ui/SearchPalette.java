@@ -52,7 +52,7 @@ public final class SearchPalette extends Pane {
 
         results.getStyleClass().add("search-results");
         HBox hints = new HBox(14, new Label("↵ select"), new Label("↑↓ navigate"), BuilderUi.spacer(),
-                new Label("Parts swap into your build"));
+                new Label("Parts go into your build"));
         hints.getStyleClass().add("search-hints");
         dialog = new VBox(input, results, hints);
         dialog.getStyleClass().add("search-dialog");
@@ -117,8 +117,7 @@ public final class SearchPalette extends Pane {
     }
 
     private void choose(Part part, boolean byKey) {
-        state.setBuild(state.getBuild().with(part));
-        state.setActiveCategory(part.category());
+        state.choose(part);
         if (navigator.currentProperty().get() != Screen.BUILDER) {
             navigator.show(Screen.BUILDER);
         }
@@ -132,7 +131,7 @@ public final class SearchPalette extends Pane {
             case DOWN -> moveHighlight(1);
             case UP -> moveHighlight(-1);
             case ENTER -> {
-                if (!rows.isEmpty()) {
+                if (!rows.isEmpty() && !rows.get(highlighted).isDisabled()) {
                     choose(rows.get(highlighted).part, true);
                 }
             }
@@ -163,7 +162,7 @@ public final class SearchPalette extends Pane {
         rows.clear();
         for (Part part : search(state.catalog(), field.getText())) {
             int index = rows.size();
-            Result row = new Result(part, part.equals(state.getBuild().part(part.category())));
+            Result row = new Result(part, state.getBuild().parts().contains(part), state.inventory().isAvailable(part));
             row.setOnAction(e -> choose(part, false));
             // Moved, not entered: a pointer that happens to rest here shouldn't take the highlight.
             row.setOnMouseMoved(e -> highlight(index));
@@ -187,7 +186,7 @@ public final class SearchPalette extends Pane {
 
         private final Part part;
 
-        Result(Part part, boolean inBuild) {
+        Result(Part part, boolean inBuild, boolean inStock) {
             HBox content = new HBox(10);
             super(content);
             this.part = part;
@@ -197,13 +196,16 @@ public final class SearchPalette extends Pane {
                     BuilderUi.label(part.category().label() + " · " + part.spec(), "muted", "tiny"));
             VBox price = new VBox(1, BuilderUi.label(Money.format(part.pricePkr()), "small"));
             price.setAlignment(Pos.CENTER_RIGHT);
-            if (inBuild) {
+            setDisable(!inStock);
+            if (!inStock) {
+                price.getChildren().add(BuilderUi.label("Out of stock", "in-build"));
+            } else if (inBuild) {
                 price.getChildren().add(BuilderUi.label("In build", "in-build"));
             }
             content.setAlignment(Pos.CENTER_LEFT);
             content.getChildren().addAll(Icons.of(part.category()).node(16), text, BuilderUi.spacer(), price);
             setAccessibleText(String.join(", ", part.name(), part.category().label(), part.spec(),
-                    Money.format(part.pricePkr())) + (inBuild ? ", In build" : ""));
+                    Money.format(part.pricePkr())) + (!inStock ? ", Out of stock" : inBuild ? ", In build" : ""));
         }
     }
 }

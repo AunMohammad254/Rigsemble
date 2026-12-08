@@ -8,6 +8,7 @@ import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
 import com.rigsemble.build.PerformanceEstimator;
 import com.rigsemble.build.PurposeProfile;
+import com.rigsemble.catalog.Category;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Insets;
@@ -25,6 +26,7 @@ import javafx.scene.layout.VBox;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 
@@ -44,6 +46,10 @@ final class SummaryPanel extends VBox {
     private final VBox compatibilityBox = new VBox(9, compatibilityTitle, checks);
     private final Map<PurposeProfile, Score> scores = new LinkedHashMap<>();
     private final VBox adviceBox = new VBox();
+    private final VBox advisorSection = new VBox(4);
+    private int openAdvice;
+    private final Label missing = BuilderUi.wrappingLabel("", "note");
+    private final Button review = new Button("Review build", Icons.ARROW_RIGHT.node(16));
     private final List<AdviceItem> advice = new ArrayList<>();
 
     // Kept in a field because AppState outlives this panel and only holds it weakly.
@@ -70,25 +76,24 @@ final class SummaryPanel extends VBox {
 
         Label advisorTitle = BuilderUi.label("FUTURE-READY ADVISOR", "kicker", "advisor-title");
         advisorTitle.setGraphic(Icons.COMPASS.node(12));
-        VBox advisorSection = new VBox(4, advisorTitle, adviceBox);
+        advisorSection.getChildren().addAll(advisorTitle, adviceBox);
 
         VBox content = new VBox(16, price, compatibilityBox, performance, advisorSection);
         content.getStyleClass().add("summary-content");
         ScrollPane scroll = BuilderUi.column(content);
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        Button review = new Button("Review build", Icons.ARROW_RIGHT.node(16));
         review.setId("review-build");
         review.getStyleClass().addAll("primary", "review-build");
         review.setContentDisplay(ContentDisplay.RIGHT);
         review.setMaxWidth(Double.MAX_VALUE);
         review.setOnAction(e -> onReview.run());
-        VBox actions = new VBox(review);
+        missing.setId("missing-parts");
+        VBox actions = new VBox(8, missing, review);
         actions.getStyleClass().add("summary-actions");
         getChildren().addAll(scroll, actions);
 
         refresh();
-        open(0);
         WeakChangeListener<Object> weakListener = new WeakChangeListener<>(listener);
         state.buildProperty().addListener(weakListener);
         state.budgetPkrProperty().addListener(weakListener);
@@ -103,6 +108,7 @@ final class SummaryPanel extends VBox {
             value.ifPresentOrElse(points -> score.show(estimator.grade(points), points), score::showWaiting);
         });
         showAdvice(advisor.advise(build));
+        showMissing(build);
     }
 
     private void showPrice(long totalPkr, long budgetPkr) {
@@ -117,23 +123,44 @@ final class SummaryPanel extends VBox {
 
     private void showChecks(List<CheckResult> results) {
         long issues = results.stream().filter(CheckResult::failed).count();
-        compatibilityTitle.setText(issues == 0 ? "All parts compatible"
-                : issues + (issues == 1 ? " compatibility issue" : " compatibility issues"));
-        compatibilityTitle.setGraphic(statusIcon(issues == 0, Icons.SHIELD_CHECK, 17));
+        boolean allPassed = results.stream().allMatch(CheckResult::ok);
+        compatibilityTitle.setText(issues > 0 ? issues + (issues == 1 ? " compatibility issue" : " compatibility issues")
+                : allPassed ? "All parts compatible"
+                : results.stream().anyMatch(CheckResult::ok) ? "No problems so far" : "Nothing to check yet");
+        compatibilityTitle.setGraphic(issues > 0 ? icon(Icons.WARNING, "conflict", 17)
+                : allPassed ? icon(Icons.SHIELD_CHECK, "success", 17) : null);
         BuilderUi.toggle(compatibilityBox, "conflict", issues > 0);
-        checks.getChildren().setAll(results.stream().map(SummaryPanel::checkLine).toList());
+        checks.getChildren().setAll(results.stream()
+                // Two checks can wait for the same parts.
+                .distinct().map(SummaryPanel::checkLine).toList());
     }
 
     private static Node checkLine(CheckResult result) {
-        Node icon = statusIcon(result.ok(), Icons.CHECK, 12);
+        Node icon = switch (result.state()) {
+            case PASSED -> icon(Icons.CHECK, "success", 12);
+            case FAILED -> icon(Icons.WARNING, "conflict", 12);
+            case WAITING -> icon(Icons.MINUS, "waiting", 12);
+        };
         HBox.setMargin(icon, new Insets(2, 0, 0, 0));
-        return new HBox(8, icon, BuilderUi.wrappingLabel(result.message(), "note"));
+        HBox line = new HBox(8, icon, BuilderUi.wrappingLabel(result.message(), "note"));
+        line.getStyleClass().add("check-" + result.state().name().toLowerCase(Locale.ROOT));
+        return line;
     }
 
-    private static Region statusIcon(boolean ok, Icons okIcon, double size) {
-        Region icon = (ok ? okIcon : Icons.WARNING).node(size);
-        icon.getStyleClass().add(ok ? "success" : "conflict");
+    private static Region icon(Icons which, String styleClass, double size) {
+        Region icon = which.node(size);
+        icon.getStyleClass().add(styleClass);
         return icon;
+    }
+
+    /** A PC can be reviewed once it has every kind of part. */
+    private void showMissing(Build build) {
+        List<String> names = build.missing().stream().map(Category::inSentence).toList();
+        int last = names.size() - 1;
+        missing.setText(names.isEmpty() ? "" : "Still to choose: "
+                + (last == 0 ? "" : String.join(", ", names.subList(0, last)) + " and ") + names.get(last) + ".");
+        BuilderUi.show(missing, !names.isEmpty());
+        review.setDisable(!names.isEmpty());
     }
 
     /** Reuses the items, so the open one stays open and the focus stays where it is. */
@@ -145,13 +172,19 @@ final class SummaryPanel extends VBox {
             advice.add(item);
             adviceBox.getChildren().add(item);
         }
-        for (int i = 0; i < items.size(); i++) {
-            advice.get(i).show(items.get(i));
+        for (int i = 0; i < advice.size(); i++) {
+            BuilderUi.show(advice.get(i), i < items.size());
+            if (i < items.size()) {
+                advice.get(i).show(items.get(i));
+            }
         }
+        BuilderUi.show(advisorSection, !items.isEmpty());
+        open(openAdvice);
     }
 
     /** Opens one item and closes the others. -1 closes them all. */
     private void open(int index) {
+        openAdvice = index;
         for (int i = 0; i < advice.size(); i++) {
             advice.get(i).setOpen(i == index);
         }

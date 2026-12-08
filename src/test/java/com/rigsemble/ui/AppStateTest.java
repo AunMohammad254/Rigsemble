@@ -3,6 +3,7 @@ package com.rigsemble.ui;
 import com.rigsemble.build.Build;
 import com.rigsemble.build.PurposeProfile;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Inventory;
 import javafx.application.Platform;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AppStateTest {
 
-    private final AppState state = new AppState(Builds.CATALOG);
+    private final AppState state = new AppState(Inventory.of(Builds.CATALOG, 5));
 
     @AfterEach
     void close() {
@@ -28,19 +29,19 @@ class AppStateTest {
     }
 
     @Test
-    void startsWithTheStarterBuild() {
-        assertSame(Builds.CATALOG, state.catalog());
-        assertEquals(Build.starter(Builds.CATALOG), state.getBuild());
+    void startsWithAnEmptyBuild() {
+        assertEquals(Builds.CATALOG.all(), state.catalog().all());
+        assertEquals(Build.empty(), state.getBuild());
         assertEquals(PurposeProfile.GAMING, state.getPurpose());
         assertEquals(650_000, state.getBudgetPkr());
-        assertEquals(Category.GPU, state.getActiveCategory());
+        assertEquals(Category.CPU, state.getActiveCategory());
         assertEquals(OptionalLong.empty(), state.currentOrderId());
         assertEquals(0, state.cartItemCountProperty().get());
     }
 
     @Test
     void cartCountFollowsCartChanged() {
-        var line = state.cart().add("Vanguard", state.getBuild());
+        var line = state.cart().add("Vanguard", Build.starter(Builds.CATALOG));
         state.cart().setQuantity(line.id(), 3);
         state.cartChanged();
         assertEquals(3, state.cartItemCountProperty().get());

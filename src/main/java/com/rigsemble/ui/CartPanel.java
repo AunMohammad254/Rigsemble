@@ -42,6 +42,7 @@ final class CartPanel extends StackPane {
     private final Button close = new Button("", Icons.X.node(16));
     private final VBox rows = new VBox(8);
     private final Label empty = BuilderUi.wrappingLabel("Your cart is empty.", "cart-empty", "muted");
+    private final Notice shortage = new Notice();
     private final Label subtotal = new Label();
     private final HBox subtotalRow;
     private final Button checkout = new Button("Checkout");
@@ -88,7 +89,7 @@ final class CartPanel extends StackPane {
         panel.setId("cart-panel");
         panel.setMinWidth(WIDTH);
         panel.setMaxWidth(WIDTH);
-        panel.getChildren().addAll(new HBox(10, titles, close), scroll, subtotalRow, checkout);
+        panel.getChildren().addAll(new HBox(10, titles, close), scroll, shortage, subtotalRow, checkout);
         StackPane.setAlignment(panel, Pos.CENTER_RIGHT);
         getChildren().addAll(scrim, panel);
 
@@ -189,7 +190,16 @@ final class CartPanel extends StackPane {
         BuilderUi.show(empty, isEmpty);
         BuilderUi.show(subtotalRow, !isEmpty);
         subtotal.setText(Money.format(state.cart().subtotalPkr()));
-        checkout.setDisable(isEmpty);
+        List<Part> missing = state.inventory().shortages(state.cart().partCounts());
+        if (missing.isEmpty()) {
+            shortage.clear();
+        } else {
+            shortage.show(Notice.Kind.PROBLEM, "There aren't enough of these parts for your cart: "
+                    + missing.stream().map(Part::name).collect(Collectors.joining(", ")));
+        }
+        checkout.setDisable(isEmpty || !missing.isEmpty());
+        // Builds can share parts, so a change to one can affect the others.
+        rows.getChildren().forEach(row -> ((Row) row).show());
     }
 
     /** One build. It is updated in place, so the button being used keeps focus. */
@@ -202,6 +212,7 @@ final class CartPanel extends StackPane {
         private final Button fewer = new Button("", Icons.MINUS.node(12));
         private final Button more = new Button("", Icons.PLUS.node(12));
         private final Button remove = new Button("Remove");
+        private final Label noMore = BuilderUi.wrappingLabel("No more in stock", "small", "muted");
 
         Row(CartLine line) {
             super(12);
@@ -232,20 +243,23 @@ final class CartPanel extends StackPane {
             controls.setAlignment(Pos.CENTER_LEFT);
 
             VBox text = new VBox(6, new HBox(10, title, price),
-                    BuilderUi.wrappingLabel(parts, "small", "muted"), controls);
+                    BuilderUi.wrappingLabel(parts, "small", "muted"), controls, noMore);
             HBox.setHgrow(text, Priority.ALWAYS);
             getChildren().addAll(picture, text);
-            show(line);
+            show();
         }
 
-        private void show(CartLine line) {
+        private void show() {
+            CartLine line = line();
             int count = line.quantity();
             price.setText(Money.format(line.totalPkr()));
             quantity.setText(String.valueOf(count));
             fewer.setAccessibleText("One fewer " + name + ", now " + count);
             more.setAccessibleText("One more " + name + ", now " + count);
             turnOff(fewer, count <= Cart.MIN_QUANTITY, more);
-            turnOff(more, count >= Cart.MAX_QUANTITY, fewer);
+            boolean soldOut = !state.inventory().shortages(state.cart().partCountsWith(line.build())).isEmpty();
+            BuilderUi.show(noMore, soldOut && count < Cart.MAX_QUANTITY);
+            turnOff(more, count >= Cart.MAX_QUANTITY || soldOut, fewer);
         }
 
         /** A button that is turned off first passes its focus to the other one. */
@@ -259,7 +273,6 @@ final class CartPanel extends StackPane {
 
         private void changeQuantity(int by) {
             state.cart().setQuantity(id, line().quantity() + by);
-            show(line());
             refresh();
             state.cartChanged();
         }

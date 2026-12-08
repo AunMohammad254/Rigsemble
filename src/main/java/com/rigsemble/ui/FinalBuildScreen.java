@@ -27,8 +27,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The finished PC in 2D or 3D, with its parts, compatibility, estimated frame rate and total, and the button that
@@ -41,11 +43,14 @@ public final class FinalBuildScreen extends BorderPane {
     private static final String ADD_TEXT = "Add to cart";
 
     private final AppState state;
+    private final Navigator navigator;
     private final PerformanceEstimator estimator = new PerformanceEstimator();
     private final Compatibility rules = new Compatibility();
     // What the screen shows now. Replaced together by refresh().
     private Build build;
     private List<CheckResult> issues;
+    /** Everything that keeps the build out of the cart: failed checks and parts that are sold out. */
+    private List<String> problems;
     private String buildName;
     private boolean showing3D;
     private final Label nameLabel = new Label();
@@ -59,7 +64,7 @@ public final class FinalBuildScreen extends BorderPane {
 
     public FinalBuildScreen(AppState state, Navigator navigator, boolean supports3D) {
         this.state = Objects.requireNonNull(state, "state");
-        Objects.requireNonNull(navigator, "navigator");
+        this.navigator = Objects.requireNonNull(navigator, "navigator");
         read();
         getStylesheets().add(Objects.requireNonNull(getClass().getResource("/final-build.css")).toExternalForm());
         getStyleClass().add("final-build");
@@ -99,8 +104,14 @@ public final class FinalBuildScreen extends BorderPane {
     void finishAddedPause() {
         addedPause.stop();
         boolean hadFocus = add.isFocused();
+        read();
+        if (!problems.isEmpty()) {
+            // This one took the last of a part.
+            setRight(createSummary());
+            return;
+        }
         add.setText(ADD_TEXT);
-        add.setDisable(!issues.isEmpty());
+        add.setDisable(false);
         if (hadFocus && !add.isDisabled()) {
             add.requestFocus();
         }
@@ -273,22 +284,22 @@ public final class FinalBuildScreen extends BorderPane {
         add = new Button(ADD_TEXT);
         add.setId("add-to-cart");
         add.getStyleClass().addAll("primary", "add-to-cart");
-        add.setDisable(!issues.isEmpty());
+        add.setDisable(!problems.isEmpty());
         add.setMaxWidth(Double.MAX_VALUE);
         add.setOnAction(e -> addBuildToCart());
         VBox box = new VBox(10, add);
-        if (!issues.isEmpty()) {
-            VBox problems = new VBox();
-            problems.getStyleClass().add("problems");
-            for (CheckResult issue : issues) {
-                Label problem = new Label(issue.message());
+        if (!problems.isEmpty()) {
+            VBox list = new VBox();
+            list.getStyleClass().add("problems");
+            for (String message : problems) {
+                Label problem = new Label(message);
                 problem.getStyleClass().addAll("problem", "conflict");
                 problem.setWrapText(true);
                 problem.setGraphic(Icons.WARNING.node(13));
                 problem.getGraphic().getStyleClass().add("conflict");
-                problems.getChildren().add(problem);
+                list.getChildren().add(problem);
             }
-            box.getChildren().add(problems);
+            box.getChildren().add(list);
         }
         VBox.setMargin(box, new Insets(4, 0, 0, 0));
         return box;
@@ -301,7 +312,7 @@ public final class FinalBuildScreen extends BorderPane {
         // One snapshot of what the customer has now, used for the name, the check, the cart and the toast.
         Build snapshot = state.getBuild();
         String name = estimator.buildName(snapshot, state.getPurpose());
-        if (!rules.isCompatible(snapshot)) {
+        if (!rules.isCompatible(snapshot) || !shortages(snapshot).isEmpty()) {
             refresh();
             return;
         }
@@ -319,11 +330,29 @@ public final class FinalBuildScreen extends BorderPane {
         build = state.getBuild();
         issues = rules.issues(build);
         buildName = estimator.buildName(build, state.getPurpose());
+        problems = new ArrayList<>(issues.stream().map(CheckResult::message).toList());
+        List<Part> missing = shortages(build);
+        if (!missing.isEmpty()) {
+            problems.add("Not enough in stock, counting what is in your cart: "
+                    + missing.stream().map(Part::name).collect(Collectors.joining(", ")));
+        }
+    }
+
+    /** The parts there aren't enough of for this build and everything in the cart together. */
+    private List<Part> shortages(Build wanted) {
+        return state.inventory().shortages(state.cart().partCountsWith(wanted));
     }
 
     /** Shows the state's build and purpose everywhere, keeping the chosen view and the 3D angle and zoom. */
     private void refresh() {
         addedPause.stop();
+        if (!state.getBuild().isComplete()) {
+            // This screen is only for finished PCs. A screen that was left can still hear about changes.
+            if (getScene() != null) {
+                navigator.show(Screen.BUILDER);
+            }
+            return;
+        }
         read();
         nameLabel.setText(buildName);
         setRight(createSummary());

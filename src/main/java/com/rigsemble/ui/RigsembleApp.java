@@ -1,6 +1,7 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.AppPaths;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.catalog.SampleCatalog;
 import com.rigsemble.payment.MockPaymentGateway;
 import com.rigsemble.storage.Database;
@@ -71,7 +72,7 @@ public class RigsembleApp extends Application {
 
     /** The app's scene with its own state and the sample catalog, without checkout. */
     public static Scene createScene() {
-        return createScene(new AppState(SampleCatalog.create()));
+        return createScene(new AppState(Inventory.of(SampleCatalog.create(), 10)));
     }
 
     /** The app's scene without checkout, which needs a data folder. */

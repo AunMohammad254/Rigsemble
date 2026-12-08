@@ -1,10 +1,14 @@
 package com.rigsemble.ui;
 
+import com.rigsemble.build.AutoBuilder;
 import com.rigsemble.build.Build;
 import com.rigsemble.build.PerformanceEstimator;
+import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Part;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
@@ -25,6 +29,7 @@ public final class BuilderScreen extends HBox {
     private final PerformanceEstimator estimator = new PerformanceEstimator();
     private final Label buildName = BuilderUi.label("", "title");
     private final Label caseName = BuilderUi.label("", "badge");
+    private final Button suggested = new Button("Start from a suggested PC", Icons.DESKTOP_TOWER.node(14));
     private final Label fps = BuilderUi.label("", "badge", "accent");
 
     // Kept in a field because AppState outlives this screen and only holds it weakly.
@@ -58,7 +63,10 @@ public final class BuilderScreen extends HBox {
         buildName.setId("build-name");
         fps.setId("fps");
         VBox names = new VBox(BuilderUi.label("VISUAL BUILDER · CLICK A PART", "kicker"), buildName);
-        HBox header = new HBox(6, names, BuilderUi.spacer(), caseName, fps);
+        suggested.setId("suggested-pc");
+        suggested.getStyleClass().add("secondary");
+        suggested.setOnAction(e -> suggest());
+        HBox header = new HBox(6, names, BuilderUi.spacer(), caseName, fps, suggested);
         header.setAlignment(Pos.CENTER_LEFT);
 
         header.setMinHeight(Region.USE_PREF_SIZE);
@@ -79,11 +87,19 @@ public final class BuilderScreen extends HBox {
 
     private void showHeader() {
         Build build = state.getBuild();
-        buildName.setText(estimator.buildName(build, state.getPurpose()));
-        caseName.setText(build.pcCase().name());
+        boolean empty = build.parts().isEmpty();
+        buildName.setText(empty ? "Choose your first part" : estimator.buildName(build, state.getPurpose()));
+        BuilderUi.show(suggested, empty);
+        caseName.setText(build.find(Category.CASE).map(Part::name).orElse(""));
+        BuilderUi.show(caseName, build.has(Category.CASE));
         OptionalInt estimate = estimator.fps(build);
         estimate.ifPresent(value -> fps.setText(value + " fps, rough estimate"));
         BuilderUi.show(fps, estimate.isPresent());
+    }
+
+    private void suggest() {
+        new AutoBuilder().suggest(state.available()).ifPresentOrElse(state::setBuild,
+                () -> Toast.show("There aren't enough parts in stock for a whole PC."));
     }
 
     private static void fixWidth(Region column, double width) {

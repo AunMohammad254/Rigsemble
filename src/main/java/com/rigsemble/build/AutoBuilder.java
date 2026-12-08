@@ -24,6 +24,13 @@ public final class AutoBuilder {
         return new Search(catalog, purpose, budgetPkr).run();
     }
 
+    /** A PC to start from: the first part of each kind, or the cheapest build if those don't fit together. */
+    public Optional<Build> suggest(Catalog catalog) {
+        boolean hasEveryKind = Arrays.stream(Category.values()).noneMatch(kind -> catalog.parts(kind).isEmpty());
+        return hasEveryKind && compatibility.isCompatible(Build.starter(catalog))
+                ? Optional.of(Build.starter(catalog)) : cheapest(catalog);
+    }
+
     /** The cheapest compatible build; the earliest in catalog order among equals. Empty if none exists. */
     public Optional<Build> cheapest(Catalog catalog) {
         return new Search(catalog, null, Long.MAX_VALUE).run();

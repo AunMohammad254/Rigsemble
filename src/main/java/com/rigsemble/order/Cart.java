@@ -68,6 +68,13 @@ public final class Cart {
         return counts;
     }
 
+    /** How many of each part the cart would need with one more of this build. */
+    public Map<String, Integer> partCountsWith(Build build) {
+        Map<String, Integer> counts = partCounts();
+        build.parts().forEach(part -> counts.merge(part.id(), 1, Integer::sum));
+        return counts;
+    }
+
     public long subtotalPkr() {
         return lines.stream().mapToLong(CartLine::totalPkr).sum();
     }

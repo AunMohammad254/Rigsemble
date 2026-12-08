@@ -61,7 +61,7 @@ class ShellTest {
     @Test
     void topBarShowsTheCartCountAndCallsBack() throws Exception {
         FxTest.onFx(() -> {
-            AppState state = new AppState(Builds.CATALOG);
+            AppState state = Builds.state();
             AtomicInteger searches = new AtomicInteger();
             AtomicInteger carts = new AtomicInteger();
             TopBar bar = new TopBar(state, searches::incrementAndGet, carts::incrementAndGet);

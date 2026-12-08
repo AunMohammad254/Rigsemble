@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The PC pictures while parts are still missing, and the two kinds of cooler. */
 class EmptyCaseTest {
 
-    private final AppState state = new AppState(Builds.CATALOG);
+    private final AppState state = Builds.state();
 
     @AfterEach
     void close() {

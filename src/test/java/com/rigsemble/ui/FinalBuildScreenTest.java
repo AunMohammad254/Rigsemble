@@ -1,6 +1,7 @@
 package com.rigsemble.ui;
 
 import com.rigsemble.build.Build;
+import com.rigsemble.catalog.Inventory;
 import com.rigsemble.build.PerformanceEstimator;
 import com.rigsemble.catalog.Category;
 import javafx.scene.Node;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FinalBuildScreenTest {
 
-    private final AppState state = new AppState(Builds.CATALOG);
+    private final AppState state = Builds.state();
     private final Navigator navigator = new Navigator();
 
     @AfterEach
@@ -155,6 +156,36 @@ class FinalBuildScreenTest {
             assertEquals("Add to cart", add.getText());
             add.fire();
             assertEquals(2, state.cart().lines().size());
+            return null;
+        });
+    }
+
+    @Test
+    void theLastOneCanOnlyBeAddedOnce() throws Exception {
+        FxTest.onFx(() -> {
+            Inventory few = Inventory.of(Builds.CATALOG, 5);
+            few.item("gpu-rtx-4070s").setQuantity(1);
+            state.refresh(few);
+            FinalBuildScreen screen = show(true);
+            button(screen, "add-to-cart").fire();
+            screen.finishAddedPause();
+            layOut(screen);
+            assertTrue(button(screen, "add-to-cart").isDisabled());
+            assertTrue(texts(screen).contains("Not enough in stock, counting what is in your cart: "
+                    + state.getBuild().gpu().name()), texts(screen).toString());
+            assertEquals(1, state.cart().lines().size());
+            return null;
+        });
+    }
+
+    /** A screen that was left stays in memory for a while and still hears about changes. */
+    @Test
+    void anUnfinishedBuildLeadsBackToTheBuilder() throws Exception {
+        FxTest.onFx(() -> {
+            show(true);
+            state.setBuild(state.getBuild().without(com.rigsemble.catalog.Category.GPU));
+            assertEquals(Screen.BUILDER, navigator.currentProperty().get());
+            state.setBuild(Build.empty());
             return null;
         });
     }
