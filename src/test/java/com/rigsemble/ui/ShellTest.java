@@ -105,6 +105,23 @@ class ShellTest {
     }
 
     @Test
+    void toastIsBelowTheTopBarInTheMiddleAndLetsClicksThrough() throws Exception {
+        FxTest.onFx(() -> {
+            StackPane host = new StackPane();
+            Theme.apply(new Scene(host, 1000, 500));
+            Toast.install(host);
+            Node toast = host.lookup(".toast");
+            Toast.show("Added to cart");
+            host.applyCss();
+            host.layout();
+            assertEquals(72, toast.getLayoutY(), 0.5);
+            assertEquals(500, toast.getLayoutX() + toast.getLayoutBounds().getWidth() / 2, 0.5);
+            assertTrue(toast.isMouseTransparent());
+            return null;
+        });
+    }
+
+    @Test
     void everyIconAndCategoryHasAShape() throws Exception {
         FxTest.onFx(() -> {
             for (Icons icon : Icons.values()) {
