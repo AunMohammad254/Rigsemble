@@ -590,6 +590,26 @@ class OrderServiceTest {
     }
 
     @Test
+    void anEmailFailureReasonIsLoggedOnlyWhenTheSenderMarksItSafe() {
+        Order o = submitted();
+        service.pay(o.id());
+        sender.failure = new com.rigsemble.notify.EmailSendException("The mail server refused the sign-in");
+        service.sendEmail(o.id());
+        assertEquals(1, logged.size());
+        String text = new java.util.logging.SimpleFormatter().formatMessage(logged.getFirst());
+        assertTrue(text.contains(o.number()) && text.contains("EmailSendException")
+                && text.contains("The mail server refused the sign-in"), text);
+        assertEquals(null, logged.getFirst().getThrown());
+
+        // Any other IOException may hold a path or an address, so only its class is logged.
+        logged.clear();
+        sender.failure = new IOException("C:/Users/Ali/outbox/RS-000001.eml a@example.com");
+        service.sendEmail(o.id());
+        text = new java.util.logging.SimpleFormatter().formatMessage(logged.getFirst());
+        assertTrue(text.contains("IOException") && !text.contains("Ali") && !text.contains("example.com"), text);
+    }
+
+    @Test
     void aBlockedEmailDoesNotBlockPayment() throws Exception {
         Order paid = submitted();
         service.pay(paid.id());

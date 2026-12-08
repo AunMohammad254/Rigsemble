@@ -51,12 +51,12 @@ final class SmtpEmailSender implements EmailSender {
             }
             return EmailStatus.SENT;
         } catch (AuthenticationFailedException e) {
-            throw new IOException("The mail server refused the sign-in");
+            throw new EmailSendException("The mail server refused the sign-in");
         } catch (MessagingException e) {
-            throw new IOException("Couldn't send the confirmation email (" + e.getClass().getSimpleName() + ")");
+            throw new EmailSendException("Couldn't send the confirmation email (" + e.getClass().getSimpleName() + ")");
         } catch (RuntimeException e) {
             // the library text can contain the recipient's address, so say nothing about it
-            throw new IOException("Couldn't send the confirmation email");
+            throw new EmailSendException("Couldn't send the confirmation email");
         }
     }
 

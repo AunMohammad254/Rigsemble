@@ -44,8 +44,11 @@ final class OutboxEmailSender implements EmailSender {
             }
             temp = null;
             return EmailStatus.SAVED_TO_OUTBOX;
+        } catch (IOException e) {
+            // A file's error text holds paths, so only the kind of failure is kept.
+            throw new EmailSendException("Couldn't save the email to the outbox (" + e.getClass().getSimpleName() + ")");
         } catch (MessagingException e) {
-            throw new IOException("Couldn't build the confirmation email");
+            throw new EmailSendException("Couldn't build the confirmation email");
         } finally {
             if (temp != null) {
                 try {

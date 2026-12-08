@@ -1,5 +1,6 @@
 package com.rigsemble.checkout;
 
+import com.rigsemble.notify.EmailSendException;
 import com.rigsemble.notify.EmailSender;
 import com.rigsemble.order.Cart;
 import com.rigsemble.order.CheckoutDetails;
@@ -133,6 +134,11 @@ public final class OrderService {
             EmailStatus result;
             try {
                 result = sender.send(order);
+            } catch (EmailSendException e) {
+                // Its text is written by the sender and holds no customer details, a password or a path.
+                LOG.log(System.Logger.Level.WARNING, "Email sender failed for order {0}: {1}: {2}",
+                        order.number(), e.getClass().getName(), e.getMessage());
+                result = EmailStatus.FAILED;
             } catch (IOException | RuntimeException e) {
                 LOG.log(System.Logger.Level.WARNING, "Email sender failed for order {0}: {1}",
                         order.number(), e.getClass().getName());
