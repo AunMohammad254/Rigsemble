@@ -234,14 +234,15 @@ public final class FinalBuildScreen extends BorderPane {
         sample.getStyleClass().addAll("muted", "part-category");
         Label total = new Label(Money.format(build.totalPkr()));
         total.getStyleClass().add("total");
-        content.getChildren().add(new VBox(3, baselineRow(totalKicker, sample), total));
-
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         VBox.setVgrow(scroll, Priority.ALWAYS);
-        // Below the scrolling part, so that the button can always be seen.
-        VBox summary = new VBox(scroll, addToCart());
+        // Below the scrolling part, so that the total and the button can always be seen.
+        VBox bottom = new VBox(10, new VBox(3, baselineRow(totalKicker, sample), total), addToCart());
+        bottom.getStyleClass().add("summary-action");
+        bottom.setMinHeight(Region.USE_PREF_SIZE);
+        VBox summary = new VBox(scroll, bottom);
         summary.getStyleClass().add("summary");
         summary.setMinWidth(400);
         summary.setPrefWidth(400);
@@ -308,8 +309,6 @@ public final class FinalBuildScreen extends BorderPane {
             }
             box.getChildren().add(list);
         }
-        box.getStyleClass().add("summary-action");
-        box.setMinHeight(Region.USE_PREF_SIZE);
         return box;
     }
 

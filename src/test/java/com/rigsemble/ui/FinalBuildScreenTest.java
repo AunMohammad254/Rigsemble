@@ -191,7 +191,7 @@ class FinalBuildScreenTest {
     }
 
     @Test
-    void addToCartNeedsNoScrollingInTheSmallestWindow() throws Exception {
+    void theTotalAndAddToCartNeedNoScrollingInTheSmallestWindow() throws Exception {
         FxTest.onFx(() -> {
             FinalBuildScreen screen = show(true);
             for (Build build : List.of(Builds.with(), Builds.with("cpu-14700k", "gpu-rtx-4090", "ram-32-d4", "cool-basic"))) {
@@ -199,9 +199,14 @@ class FinalBuildScreenTest {
                 ((StackPane) screen.getScene().getRoot()).resize(1264, 620);
                 layOut(screen);
                 layOut(screen);
-                Button add = button(screen, "add-to-cart");
-                assertTrue(add.localToScene(add.getLayoutBounds()).getMaxY() <= 620, "bottom at "
-                        + add.localToScene(add.getLayoutBounds()).getMaxY());
+                for (String selector : List.of("#add-to-cart", ".total")) {
+                    Node node = screen.lookup(selector);
+                    double bottom = node.localToScene(node.getLayoutBounds()).getMaxY();
+                    assertTrue(bottom <= 620, selector + " ends at " + bottom);
+                    Node list = screen.lookup(".summary .scroll-pane");
+                    assertTrue(node.localToScene(node.getLayoutBounds()).getMinY()
+                            >= list.localToScene(list.getLayoutBounds()).getMaxY(), selector + " could be scrolled away");
+                }
             }
             return null;
         });
