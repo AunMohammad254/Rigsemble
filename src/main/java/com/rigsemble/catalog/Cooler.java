@@ -32,6 +32,11 @@ public abstract class Cooler extends Part {
         return sockets.stream().map(Socket::name).sorted().collect(Collectors.joining(","));
     }
 
+    /** The length of its radiator. A cooler without one, as most are, has 0. */
+    public int radiatorMm() {
+        return 0;
+    }
+
     public abstract boolean fits(Case pcCase);
 
     /** The size that decides whether it fits, in words. */

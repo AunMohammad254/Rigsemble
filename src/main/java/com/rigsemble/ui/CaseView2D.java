@@ -4,6 +4,7 @@ import com.rigsemble.build.Build;
 import com.rigsemble.build.CheckResult;
 import com.rigsemble.build.Compatibility;
 import com.rigsemble.catalog.Category;
+import com.rigsemble.catalog.Part;
 import com.rigsemble.ui.CaseLayout.Box;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -68,6 +70,9 @@ public final class CaseView2D extends Region {
     private final Region caseIcon = Icons.of(Category.CASE).node(10);
 
     private final Region cpuChip = region("cpu-chip");
+    private final Region coolerFins = region("cooler-fins");
+    private final Region pump = region("pump");
+    private final Region radiator = region("radiator");
     private final Fan coolerFan = new Fan("cooler-fan", Duration.millis(2400), 12, 0, 25, 50, 75);
     private final List<Fan> gpuFans = new ArrayList<>();
     private final List<Fan> intakeFans = new ArrayList<>();
@@ -103,11 +108,11 @@ public final class CaseView2D extends Region {
         // Added in the prototype's order, which is also the Tab order.
         addPart(Category.MOTHERBOARD, 8, this::arrangeBoard, boardName);
         addPart(Category.CPU, 5, this::arrangeCpu, cpuChip, cpuName);
-        addPart(Category.COOLER, 41, this::arrangeCooler, coolerFan, coolerName);
+        addPart(Category.COOLER, 41, this::arrangeCooler, coolerFins, coolerFan, pump, coolerName);
         addPart(Category.MEMORY, 6, this::arrangeMemory, join(memorySlots, memorySize));
         addPart(Category.STORAGE, 3, (w, h) -> { });
         addPart(Category.GPU, 6, this::arrangeGpu, join(gpuFans, gpuGlow, gpuName));
-        getChildren().add(intake);
+        getChildren().addAll(intake, radiator);
         getChildren().addAll(intakeFans);
         addPart(Category.PSU, 8, this::arrangePsu, psuWatts, psuDraw);
         addPart(Category.CASE, 6, this::arrangeCaseChip, caseIcon, caseLabel);
@@ -183,18 +188,31 @@ public final class CaseView2D extends Region {
     }
 
     private void showBuild(Build build) {
-        boardName.setText(build.motherboard().shortName());
-        cpuName.setText(build.cpu().shortName());
-        coolerName.setText(build.cooler().shortName());
-        memorySize.setText(build.memory().capacityGb() + "GB");
-        gpuName.setText(build.gpu().shortName());
-        psuWatts.setText(build.psu().watts() + "W PSU");
-        psuDraw.setText(build.drawW() + "W draw");
+        // A part that isn't chosen shows what belongs there.
+        boardName.setText(text(build, Category.MOTHERBOARD, Part::shortName));
+        cpuName.setText(text(build, Category.CPU, Part::shortName));
+        coolerName.setText(text(build, Category.COOLER, Part::shortName));
+        memorySize.setText(text(build, Category.MEMORY, part -> build.memory().capacityGb() + "GB"));
+        gpuName.setText(text(build, Category.GPU, Part::shortName));
+        psuWatts.setText(text(build, Category.PSU, part -> build.psu().watts() + "W PSU"));
+        psuDraw.setText(build.has(Category.PSU) ? build.drawW() + "W draw" : "");
+        boolean liquid = build.has(Category.COOLER) && build.cooler().radiatorMm() > 0;
+        pump.setVisible(liquid);
+        radiator.setVisible(liquid);
+        coolerFan.setVisible(!liquid);
+        coolerFins.setVisible(!liquid);
+        BuilderUi.toggle(casing, "empty", !build.has(Category.CASE));
+        caseGlow.setVisible(build.has(Category.CASE));
+        // The front fans come with the case.
+        intake.setVisible(build.has(Category.CASE));
+        intakeFans.forEach(fan -> fan.setVisible(build.has(Category.CASE)));
 
         List<CheckResult> issues = compatibility.issues(build);
         parts.forEach((category, button) -> {
-            button.setAccessibleText(category.label() + ": " + build.part(category).name()
-                    + (interactive ? ", change" : ""));
+            button.setChosen(build.has(category), !reducedMotion.get());
+            button.setAccessibleText(build.find(category)
+                    .map(part -> category.label() + ": " + part.name() + (interactive ? ", change" : ""))
+                    .orElse(category.label() + ": not chosen" + (interactive ? ", choose one" : "")));
             String problems = issues.stream()
                     .filter(issue -> issue.parts().contains(category))
                     .map(CheckResult::message)
@@ -206,7 +224,7 @@ public final class CaseView2D extends Region {
         });
 
         CaseLayout target = CaseLayout.of(build);
-        double glassOpacity = build.pcCase().glass() ? 1 : 0;
+        double glassOpacity = build.has(Category.CASE) && build.pcCase().glass() ? 1 : 0;
         for (int i = 0; i < MAX_GPU_FANS; i++) {
             gpuFans.get(i).setVisible(i < target.gpuFans());
         }
@@ -216,6 +234,10 @@ public final class CaseView2D extends Region {
         } else {
             resize.start(target, glassOpacity);
         }
+    }
+
+    private static String text(Build build, Category category, Function<Part, String> chosen) {
+        return build.find(category).map(chosen).orElse(category.label());
     }
 
     private void showActive(Category active) {
@@ -277,7 +299,8 @@ public final class CaseView2D extends Region {
         Box front = shown.intake();
         place(intake, front);
         // Each fan is 58% as wide as the area, with equal space around it.
-        double radius = 0.29 * front.w();
+        place(radiator, shown.radiator());
+        double radius = CaseLayout.FRONT_FAN_RADIUS * front.w();
         for (int i = 0; i < INTAKE_FANS; i++) {
             double centerY = front.y() + front.h() * (2 * i + 1) / (2.0 * INTAKE_FANS);
             intakeFans.get(i).place(front.x() + front.w() / 2, centerY, radius);
@@ -303,6 +326,8 @@ public final class CaseView2D extends Region {
     }
 
     private void arrangeCooler(double w, double h) {
+        coolerFins.resizeRelocate(w / 2 - 22, 6, 44, h - 12);
+        pump.resizeRelocate(w / 2 - 22, h / 2 - 22, 44, 44);
         coolerFan.place(w / 2, h / 2, 26);
         placeLabel(coolerName, (w - coolerName.prefWidth(-1)) / 2, h + 5);
     }

@@ -9,6 +9,7 @@ import javafx.animation.Timeline;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
@@ -35,6 +36,9 @@ final class PartButton extends Button {
 
     /** The drawing, which is the button's graphic. */
     private final Pane content = new Pane();
+    /** The part itself, without its labels. It fades in when the part is chosen. */
+    private final Pane art = new Pane();
+    private final Timeline artFade = new Timeline();
     private final Region activeGlow;
     private final Region conflictGlow;
     private final Region activeHighlight;
@@ -62,13 +66,35 @@ final class PartButton extends Button {
         content.getStyleClass().add("part-content");
         content.setMouseTransparent(true);
         content.getChildren().addAll(highlights);
-        content.getChildren().addAll(drawing);
+        art.getStyleClass().add("part-art");
+        content.getChildren().add(art);
+        for (Node node : drawing) {
+            (node instanceof Label ? content : art).getChildren().add(node);
+            node.setManaged(false);
+        }
         content.getChildren().add(focusRing);
         for (Node node : content.getChildren()) {
             node.setManaged(false);
         }
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         setGraphic(content);
+    }
+
+    /** Shows the part, or only its dashed outline while none is chosen. */
+    void setChosen(boolean chosen, boolean animate) {
+        boolean wasChosen = !getStyleClass().contains("empty");
+        if (chosen != wasChosen) {
+            toggleStyleClass("empty", !chosen);
+        }
+        double target = chosen ? 1 : 0;
+        if (!animate || getScene() == null) {
+            artFade.stop();
+            art.setOpacity(target);
+        } else if (chosen != wasChosen) {
+            artFade.stop();
+            artFade.getKeyFrames().setAll(new KeyFrame(FADE_TIME, new KeyValue(art.opacityProperty(), target, EASE)));
+            artFade.playFromStart();
+        }
     }
 
     void setActive(boolean value) {
@@ -89,6 +115,10 @@ final class PartButton extends Button {
 
     /** Jumps to the end of a running fade. */
     void finishFade() {
+        if (artFade.getStatus() == Animation.Status.RUNNING) {
+            artFade.stop();
+            art.setOpacity(getStyleClass().contains("empty") ? 0 : 1);
+        }
         if (fade.getStatus() == Animation.Status.RUNNING) {
             fade.stop();
             showHighlights();

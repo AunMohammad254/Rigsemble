@@ -489,11 +489,6 @@
     -fx-padding: 0;
 }
 
-.button.part.motherboard, .motherboard > .part-content > .conflict-highlight,
-.motherboard > .part-content > .active-highlight {
-    -fx-border-style: segments(3, 3) line-cap butt;
-}
-
 .button.part.gpu {
     -fx-background-color: linear-gradient(to right, -accent-a18, -accent-a6);
 }
@@ -549,6 +544,33 @@
 
 .gpu-glow > .glow-source {
     -fx-effect: dropshadow(gaussian, -accent-a25, 39, 0, 0, 0);
+}
+
+.cooler-fins {
+    -fx-background-color: -accent-a16;
+    -fx-background-radius: 4;
+}
+
+.pump {
+    -fx-background-color: -accent-700, -ground;
+    -fx-background-insets: 0, 6;
+    -fx-background-radius: 22, 16;
+}
+
+.radiator {
+    -fx-background-color: -accent-700;
+    -fx-background-radius: 2;
+}
+
+/* A part that isn't chosen yet: only a dashed outline and what belongs there. */
+.button.part.empty, .pc-case.empty {
+    -fx-background-color: transparent;
+    -fx-border-color: -neutral-700;
+    -fx-border-style: segments(4, 4) line-cap butt;
+}
+
+.part.empty .part-label {
+    -fx-text-fill: -neutral-400;
 }
 
 .cpu-chip {

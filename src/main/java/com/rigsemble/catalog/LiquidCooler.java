@@ -14,6 +14,7 @@ public final class LiquidCooler extends Cooler {
         this.radiatorMm = radiatorMm;
     }
 
+    @Override
     public int radiatorMm() {
         return radiatorMm;
     }

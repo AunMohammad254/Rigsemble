@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import static com.rigsemble.ui.PcShapes.ACCENT;
 import static com.rigsemble.ui.PcShapes.ACCENT_300;
@@ -59,6 +60,7 @@ public final class CaseView3D extends Region {
     private static final double BOARD_DEPTH = 6;
     private static final double GPU_DEPTH = 50;
     private static final double COOLER_DEPTH = 70;
+    private static final double RADIATOR_DEPTH = 45;
     private static final double MEMORY_DEPTH = 30;
     private static final double SSD_DEPTH = 4;
     private static final double PSU_DEPTH = 140;
@@ -202,7 +204,7 @@ public final class CaseView3D extends Region {
         return nodes.get(category);
     }
 
-    /** The front fans: decoration, not a part the customer chooses. */
+    /** The front fans, which come with the case, or null while no case is chosen. */
     Node frontFans() {
         return frontFans;
     }
@@ -395,18 +397,33 @@ public final class CaseView3D extends Region {
     // The parts
 
     private void createParts() {
-        nodes.put(Category.MOTHERBOARD, createBoard());
-        nodes.put(Category.CPU, createCpu());
-        nodes.put(Category.COOLER, createCooler());
-        nodes.put(Category.MEMORY, createMemory());
-        nodes.put(Category.STORAGE, createStorage());
-        nodes.put(Category.GPU, createGpu());
-        nodes.put(Category.PSU, createPsu());
-        frontFans = createFrontFans();
-        solids.addAll(List.of(nodes.get(Category.MOTHERBOARD), nodes.get(Category.CPU), nodes.get(Category.COOLER), nodes.get(Category.MEMORY),
-                nodes.get(Category.STORAGE), nodes.get(Category.GPU), nodes.get(Category.PSU), frontFans));
+        add(Category.MOTHERBOARD, this::createBoard);
+        add(Category.CPU, this::createCpu);
+        add(Category.COOLER, this::createCooler);
+        add(Category.MEMORY, this::createMemory);
+        add(Category.STORAGE, this::createStorage);
+        add(Category.GPU, this::createGpu);
+        add(Category.PSU, this::createPsu);
+        if (build.has(Category.CASE)) {
+            frontFans = createFrontFans();
+            solids.add(frontFans);
+        }
         caseNode = createCase();
         nodes.put(Category.CASE, caseNode);
+    }
+
+    /** Adds a part that is chosen. There is nothing to show for one that isn't. */
+    private void add(Category category, Supplier<Group> shape) {
+        if (build.has(category)) {
+            Group node = shape.get();
+            nodes.put(category, node);
+            solids.add(node);
+        }
+    }
+
+    /** A named piece of a part, for tests. */
+    Node lookupPart(Category category, String id) {
+        return nodes.get(category).lookup("#" + id);
     }
 
     /** A dark indigo board with a heatsink, a chipset block and slot lines raised a little from it. */
@@ -441,8 +458,30 @@ public final class CaseView3D extends Region {
                         shapes.glow(Category.CPU, ACCENT_400)));
     }
 
-    /** A round cooler: a cylinder with a fan of blades on its front. */
     private Group createCooler() {
+        return build.cooler().radiatorMm() > 0 ? createLiquidCooler() : createAirCooler();
+    }
+
+    /** A flat round pump with a glowing ring, and a radiator beside the front fans. */
+    private Group createLiquidCooler() {
+        Box box = layout.box(Category.COOLER);
+        Category c = Category.COOLER;
+        double radius = box.w() / 2;
+        double cx = box.x() + radius;
+        double cy = box.y() + box.h() / 2;
+        Box place = layout.radiator();
+        Node radiator = block(place.x(), place.y(), BACK_Z - RADIATOR_DEPTH, place.w(), place.h(), RADIATOR_DEPTH,
+                shapes.dark(c, ACCENT_700));
+        radiator.setId("radiator");
+        return new Group(
+                cylinder(cx, cy, BOARD_Z - 20, radius, 20, shapes.dark(c, ACCENT_800)),
+                cylinder(cx, cy, BOARD_Z - 26, radius * 0.72, 6, shapes.glow(c, ACCENT_500)),
+                cylinder(cx, cy, BOARD_Z - 30, radius * 0.56, 4, shapes.dark(c, CARD)),
+                radiator);
+    }
+
+    /** A cylinder with a fan of blades on its front. */
+    private Group createAirCooler() {
         Box box = layout.box(Category.COOLER);
         double radius = box.w() / 2;
         double cx = box.x() + radius;
@@ -538,7 +577,7 @@ public final class CaseView3D extends Region {
 
     private Group createFrontFans() {
         Box front = layout.intake();
-        double radius = 0.29 * front.w();
+        double radius = CaseLayout.FRONT_FAN_RADIUS * front.w();
         Group fans = new Group();
         for (int i = 0; i < FRONT_FANS; i++) {
             double cy = front.y() + front.h() * (2 * i + 1) / (2.0 * FRONT_FANS);
@@ -555,7 +594,7 @@ public final class CaseView3D extends Region {
     private Group createCase() {
         double w = layout.width();
         double h = layout.height();
-        boolean glass = build.pcCase().glass();
+        boolean glass = !build.has(Category.CASE) || build.pcCase().glass();
         boolean problem = conflicts.contains(Category.CASE);
         Group group = new Group();
         group.getChildren().add(block(0, 0, BACK_Z, w, h, BACK_PANEL,

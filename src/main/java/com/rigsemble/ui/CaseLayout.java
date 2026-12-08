@@ -14,6 +14,16 @@ public final class CaseLayout {
 
     /** Space kept between a long graphics card and the front fans. */
     private static final double INTAKE_GAP = 8;
+    /** The radius of a front fan, as a part of the width of the space for the fans. */
+    static final double FRONT_FAN_RADIUS = 0.29;
+    private static final double LONGEST_RADIATOR_MM = 360;
+
+    // Used while the case, graphics card or power supply isn't chosen yet.
+    private static final double EMPTY_WIDTH = 600;
+    private static final double EMPTY_HEIGHT = 460;
+    private static final double EMPTY_GPU_LENGTH = 300;
+    private static final double EMPTY_GPU_HEIGHT = 40;
+    private static final double EMPTY_PSU_WIDTH = 150;
 
     public record Box(double x, double y, double w, double h) {
     }
@@ -22,20 +32,26 @@ public final class CaseLayout {
     private final double height;
     private final Map<Category, Box> boxes;
     private final Box intake;
+    private final Box radiator;
     private final int gpuFans;
 
-    private CaseLayout(double width, double height, Map<Category, Box> boxes, Box intake, int gpuFans) {
+    private CaseLayout(double width, double height, Map<Category, Box> boxes, Box intake, Box radiator, int gpuFans) {
         this.width = width;
         this.height = height;
         this.boxes = boxes;
         this.intake = intake;
+        this.radiator = radiator;
         this.gpuFans = gpuFans;
     }
 
     public static CaseLayout of(Build build) {
-        double w = build.pcCase().widthPx();
-        double h = build.pcCase().heightPx();
-        Box gpu = new Box(0.07 * w, 0.51 * h, build.gpu().lengthPx(), build.gpu().heightPx());
+        boolean hasCase = build.has(Category.CASE);
+        double w = hasCase ? build.pcCase().widthPx() : EMPTY_WIDTH;
+        double h = hasCase ? build.pcCase().heightPx() : EMPTY_HEIGHT;
+        boolean hasGpu = build.has(Category.GPU);
+        Box gpu = new Box(0.07 * w, 0.51 * h, hasGpu ? build.gpu().lengthPx() : EMPTY_GPU_LENGTH,
+                hasGpu ? build.gpu().heightPx() : EMPTY_GPU_HEIGHT);
+        double psuWidth = build.has(Category.PSU) ? build.psu().widthPx() : EMPTY_PSU_WIDTH;
 
         Map<Category, Box> boxes = new EnumMap<>(Category.class);
         boxes.put(Category.MOTHERBOARD, new Box(0.05 * w, 0.06 * h, 0.62 * w, 0.62 * h));
@@ -45,12 +61,16 @@ public final class CaseLayout {
         boxes.put(Category.MEMORY, new Box(0.44 * w, 0.10 * h, 59, 116));
         boxes.put(Category.STORAGE, new Box(0.12 * w, 0.44 * h, 84, 14));
         boxes.put(Category.GPU, gpu);
-        boxes.put(Category.PSU, new Box(0.05 * w, 0.77 * h, build.psu().widthPx(), 0.18 * h));
+        boxes.put(Category.PSU, new Box(0.05 * w, 0.77 * h, psuWidth, 0.18 * h));
         boxes.put(Category.CASE, new Box(0.96 * w - 62, 0.95 * h - 26, 62, 26));
 
         double intakeLeft = Math.max(0.74 * w, gpu.x() + gpu.w() + INTAKE_GAP);
         Box intake = new Box(intakeLeft, 0.06 * h, 0.96 * w - intakeLeft, 0.62 * h);
-        return new CaseLayout(w, h, boxes, intake, build.gpu().fans());
+        // Beside the front fans, so that it doesn't cover them.
+        double radiatorMm = build.has(Category.COOLER) ? build.cooler().radiatorMm() : 0;
+        Box radiator = new Box(intake.x() + 1, intake.y() + 2, 8,
+                (intake.h() - 4) * Math.min(1, radiatorMm / LONGEST_RADIATOR_MM));
+        return new CaseLayout(w, h, boxes, intake, radiator, hasGpu ? build.gpu().fans() : 0);
     }
 
     /** The layout part of the way from this one to another, for animating a change. */
@@ -58,7 +78,7 @@ public final class CaseLayout {
         Map<Category, Box> between = new EnumMap<>(Category.class);
         boxes.forEach((category, box) -> between.put(category, mix(box, to.box(category), fraction)));
         return new CaseLayout(mix(width, to.width, fraction), mix(height, to.height, fraction),
-                between, mix(intake, to.intake, fraction), to.gpuFans);
+                between, mix(intake, to.intake, fraction), mix(radiator, to.radiator, fraction), to.gpuFans);
     }
 
     private static Box mix(Box a, Box b, double fraction) {
@@ -86,6 +106,11 @@ public final class CaseLayout {
     /** The front fans. They are decoration, not a part the customer chooses. */
     public Box intake() {
         return intake;
+    }
+
+    /** The radiator of a liquid cooler. Its height is 0 if there is none. */
+    public Box radiator() {
+        return radiator;
     }
 
     public int gpuFans() {
