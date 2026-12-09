@@ -42,7 +42,8 @@ public final class BuilderScreen extends HBox {
 
         ScrollPane setup = BuilderUi.column(new SetupPanel(state));
         fixWidth(setup, SETUP_WIDTH);
-        ScrollPane center = BuilderUi.column(center());
+        ScrollPane center = new ScrollPane(center());
+        center.setFitToWidth(true);
         // Only if the column is too narrow for its content; at 1280 wide that never happens.
         center.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         // The PC takes the height that is left, so the column only scrolls in a very low window.

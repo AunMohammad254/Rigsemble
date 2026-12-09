@@ -23,11 +23,6 @@
     -fx-padding: 20 14 20 14;
 }
 
-/* BuilderUi adds "scrolling" while the 10px scroll bar shows. */
-.setup-panel.scrolling {
-    -fx-padding: 20 4 20 14;
-}
-
 /* The second border is the focus ring, as on other buttons. */
 .purpose {
     -fx-alignment: center-left;
@@ -141,10 +136,6 @@
     -fx-padding: 20;
 }
 
-.scrolling > .center-content {
-    -fx-padding: 20 10 20 20;
-}
-
 /* An ellipse of 60% by 45% of the design's 820px column, centred 36% down. */
 .center-glow {
     -fx-background-color: radial-gradient(center 50% 48%, radius 60%, rgba(145, 132, 217, 0.13), transparent 70%);
@@ -219,10 +210,6 @@
 
 .summary-content {
     -fx-padding: 20 18 16 18;
-}
-
-.summary-content.scrolling {
-    -fx-padding: 20 8 16 18;
 }
 
 .total {

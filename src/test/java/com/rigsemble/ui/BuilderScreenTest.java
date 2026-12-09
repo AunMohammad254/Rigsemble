@@ -129,6 +129,61 @@ class BuilderScreenTest {
         });
     }
 
+    /**
+     * If the scroll bar changed how tall the side columns are, some heights would make it come and go forever, and the
+     * text would lose its colour meanwhile.
+     */
+    @Test
+    void theSideColumnsAreEquallyTallWithAndWithoutAScrollBar() throws Exception {
+        FxTest.onFx(() -> {
+            root = new StackPane(new BuilderScreen(state, navigator));
+            Theme.apply(new Scene(root, 1520, 825));
+            for (String cooler : List.of("cool-ak400", "cool-le720")) {
+                state.setBuild(Builds.with(cooler));
+                for (String content : List.of(".setup-panel", ".summary-content")) {
+                    root.resize(1520, 1400);
+                    settle(root);
+                    Region column = (Region) find(content);
+                    List<String> styles = List.copyOf(column.getStyleClass());
+                    double width = column.getWidth();
+                    double height = column.prefHeight(width);
+                    for (double windowHeight = 500; windowHeight <= 900; windowHeight += 7) {
+                        root.resize(1520, windowHeight);
+                        settle(root);
+                        String when = content + " with " + cooler + " at " + windowHeight;
+                        assertEquals(styles, column.getStyleClass(), when);
+                        assertEquals(width, column.getWidth(), 0.01, when);
+                        assertEquals(height, column.prefHeight(width), 0.01, when);
+                    }
+                }
+            }
+            clear();
+            return null;
+        });
+    }
+
+    @Test
+    void theSideColumnsDoNotMoveSideways() throws Exception {
+        FxTest.onFx(() -> {
+            root = new StackPane(new BuilderScreen(state, navigator));
+            Theme.apply(new Scene(root, 1280, 500));
+            settle(root);
+            for (String content : List.of(".setup-panel", ".summary-content")) {
+                Node node = find(content);
+                while (!(node instanceof ScrollPane)) {
+                    node = node.getParent();
+                }
+                ScrollPane pane = (ScrollPane) node;
+                assertTrue(barShows(pane, Orientation.VERTICAL), content);
+                assertFalse(barShows(pane, Orientation.HORIZONTAL), content);
+                pane.setHvalue(1);
+                assertEquals(0, pane.getHvalue(), content);
+            }
+            clear();
+            return null;
+        });
+    }
+
     @Test
     void aVeryLowWindowStillScrollsInsteadOfShrinkingThePcTooFar() throws Exception {
         FxTest.onFx(() -> {

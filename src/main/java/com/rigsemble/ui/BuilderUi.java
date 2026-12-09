@@ -55,15 +55,20 @@ final class BuilderUi {
     }
 
     /**
-     * A column that scrolls by itself. While its scroll bar shows, the content has the style class "scrolling", so the
-     * stylesheet can take the bar's width from the padding and nothing moves.
+     * A column that scrolls by itself. Its content is always as wide as the column, and the scroll bar lies over the empty
+     * space at its right edge. So the bar never changes the content's height, which could make it come and go forever.
      */
     static ScrollPane column(Region content) {
         ScrollPane scroll = new ScrollPane(content);
-        scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.viewportBoundsProperty().addListener((o, old, viewport) ->
-                toggle(content, "scrolling", viewport.getWidth() < scroll.getWidth() - 1));
+        content.minWidthProperty().bind(scroll.widthProperty());
+        content.maxWidthProperty().bind(scroll.widthProperty());
+        // The space under the bar must not be scrolled into view.
+        scroll.hvalueProperty().addListener((o, old, value) -> {
+            if (value.doubleValue() != 0) {
+                scroll.setHvalue(0);
+            }
+        });
         return scroll;
     }
 
