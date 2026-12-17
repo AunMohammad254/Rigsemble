@@ -4,3 +4,11 @@ outbox/
 email.properties
 .superpowers/
 !src/test/resources/version1.db
+*.zip
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
