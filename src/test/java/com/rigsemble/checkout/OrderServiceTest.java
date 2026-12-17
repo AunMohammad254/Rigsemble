@@ -610,14 +610,18 @@ class OrderServiceTest {
     }
 
     @Test
-    void aBlockedEmailDoesNotBlockPayment() throws Exception {
+    void aBlockedEmailDoesNotBlockPaymentOrOtherEmails() throws Exception {
         Order paid = submitted();
         service.pay(paid.id());
         Order other = service.submit(OptionalLong.empty(), cart, details("Bela"));
 
         CountDownLatch inSend = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean first = new AtomicBoolean(true);
         sender.beforeSend = () -> {
+            if (!first.getAndSet(false)) {
+                return;
+            }
             inSend.countDown();
             try {
                 release.await();
@@ -631,6 +635,9 @@ class OrderServiceTest {
             assertTrue(inSend.await(10, TimeUnit.SECONDS));
             Future<Order> pay = pool.submit(() -> service.pay(other.id()));
             assertEquals(OrderStatus.PAID, pay.get(10, TimeUnit.SECONDS).status());
+            // A mail server that doesn't answer for one order must not hold up the next customer's confirmation.
+            Future<Order> otherEmail = pool.submit(() -> service.sendEmail(other.id()));
+            assertEquals(EmailStatus.SENT, otherEmail.get(10, TimeUnit.SECONDS).emailStatus());
             assertTrue(!email.isDone());
             release.countDown();
             assertEquals(EmailStatus.SENT, email.get(10, TimeUnit.SECONDS).emailStatus());

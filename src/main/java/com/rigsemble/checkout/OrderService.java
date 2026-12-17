@@ -26,6 +26,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -49,8 +50,8 @@ public final class OrderService {
 
     /** Guards stock, submit, pay and the owner's steps. Held while the gateway answers, never while an email is sent. */
     private final Object payLock = new Object();
-    /** Guards sendEmail. Separate, so a slow mail server can't block a payment. */
-    private final Object emailLock = new Object();
+    /** One lock per order for sendEmail, so a mail server that is slow for one order blocks no payment or other email. */
+    private final Map<Long, Object> emailLocks = new ConcurrentHashMap<>();
 
     private final OrderRepository orders;
     private final InventoryRepository inventory;
@@ -253,7 +254,7 @@ public final class OrderService {
      * @throws NoSuchElementException if the id is unknown
      */
     public Order sendEmail(long orderId) {
-        synchronized (emailLock) {
+        synchronized (emailLocks.computeIfAbsent(orderId, id -> new Object())) {
             Order order = require(orderId);
             if (!order.status().isPaid()) {
                 throw new IllegalStateException("Order " + order.number() + " is not paid");
