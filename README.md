@@ -1,30 +1,114 @@
+<div align="center">
+
+<img src="src/main/resources/icon-256.png" width="96" alt="Rigsemble logo">
+
 # Rigsemble
 
-Rigsemble is a Windows desktop program for a PC shop, written in Java and JavaFX. Customers build a PC from parts and buy it. The owner signs in to the same program to handle orders, prices and stock.
+**Build a PC, check that every part fits, see it in 3D and order it, in one desktop app.**
 
-It checks that the parts work together, shows the PC in 2D and 3D as it is built, estimates its speed, keeps a cart, and takes the order through checkout, payment and a confirmation email.
+[![Release](https://img.shields.io/github/v/release/AunMohammad254/Rigsemble?color=9184d9)](https://github.com/AunMohammad254/Rigsemble/releases/latest)
+![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2c2850)
+![Java](https://img.shields.io/badge/Java-25-2c2850)
+![JavaFX](https://img.shields.io/badge/JavaFX-25-2c2850)
 
-**For the course:** [docs/OOP-GUIDE.md](docs/OOP-GUIDE.md) shows where the four pillars of object-oriented programming are in the code, with a class diagram and likely questions.
+[**Download**](https://github.com/AunMohammad254/Rigsemble/releases/latest) · [Features](#features) · [Build from source](#build-from-source) · [OOP guide](docs/OOP-GUIDE.md) · [Presentation](Rigsemble-Presentation.pdf)
 
-Two things are still pretend, on purpose:
+<img src="docs/images/builder.png" width="850" alt="The builder, with a finished PC, its price, its compatibility checks and its scores">
 
-* **Payment is a test.** No money moves. The payment screen lets the tester choose whether the payment is approved, declined or gets no answer. It says "Test payment: no money is taken".
-* **Prices are sample prices.** They are made-up numbers in Pakistani rupees (PKR).
+</div>
 
-You can replace both when you are ready. The sections "The owner's side" and "Adding a real payment gateway" explain how, and "Known limits" says what to do before real customers use it.
+Rigsemble is a Windows desktop program for a PC shop, written in Java and JavaFX as an object-oriented programming project. Customers build a PC from parts and buy it. The owner signs in to the same program to handle orders, prices and stock.
 
-## What you need
+> [!NOTE]
+> This is a demonstration. **No money is ever taken**, because payment is a test, and the prices are made-up numbers in Pakistani rupees (PKR).
 
-| To do this | You need |
+## Download and try it
+
+You need 64-bit Windows. Nothing else has to be installed, because Java is included.
+
+1. Download **`Rigsemble.zip`** from the [latest release](https://github.com/AunMohammad254/Rigsemble/releases/latest).
+2. Right-click the zip and choose **Extract All**. The app doesn't start from inside the zip.
+3. Open the extracted `Rigsemble` folder and double-click **`Rigsemble.exe`**.
+
+Windows may show "Windows protected your PC", because the app is not code-signed. Choose **More info**, then **Run anyway**.
+
+**A quick tour**
+
+1. Choose a processor and a motherboard, and watch them appear in the case.
+2. Choose an Intel processor for an AMD motherboard to see a compatibility warning.
+3. Set a budget and choose **Auto-build**.
+4. Choose **Review build**, then **3D**, and drag to turn the PC.
+5. Add it to the cart and check out. Made-up details are fine.
+6. Choose **Owner**, set a password, and mark the order as packed.
+7. Follow the order under **Find my order**.
+
+To remove Rigsemble, delete its folder. Its data is in `%APPDATA%\Rigsemble`, which you can delete too.
+
+## Features
+
+| For customers | For the shop owner |
 | --- | --- |
-| Run the finished `Rigsemble.exe` | Windows, 64-bit (checked on Windows 11). Nothing else. Java is already inside the folder. |
-| Run it from the source code, run the tests, or make the `.exe` | A JDK (Java Development Kit), version 25 or newer, and an internet connection the first time, so Maven can download the libraries. |
+| Build a PC from eight kinds of parts | Sign in with a password |
+| Seven compatibility checks while you build | Search and filter orders |
+| Auto-build for a purpose and a budget | Move orders from paid to delivered, or cancel them |
+| 2D and 3D views of the PC | Change prices and stock |
+| Performance scores, an fps estimate and upgrade advice | Add new parts, or hide them from customers |
+| Cart, checkout, test payment and order tracking | Stock goes down and up with orders |
 
-To install a JDK, download Temurin 25 from <https://adoptium.net> (Windows, x64, the `.msi` installer) and run it. The installer sets everything up. Maven does not need to be installed: the project brings its own (`mvnw.cmd`).
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/view-3d.png" alt="The finished PC in 3D"><br><b>3D view.</b> Turn and zoom the finished PC.</td>
+    <td width="50%"><img src="docs/images/compatibility.png" alt="A socket mismatch between a processor and a motherboard"><br><b>Compatibility.</b> Problems are explained at once.</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/owner-orders.png" width="70%" alt="The owner's order list"><br><b>Owner's side.</b> Orders, parts, prices and stock.</td>
+  </tr>
+</table>
 
-Open a PowerShell window in the project folder for the commands below (in File Explorer, open the folder, click the address bar, type `powershell` and press Enter).
+## How it is made
 
-## Run it from the source code
+| Area | Technology |
+| --- | --- |
+| Language and interface | Java 25, JavaFX 25 |
+| Database | SQLite |
+| Email | Angus Mail (SMTP) |
+| Tests | JUnit, GreenMail |
+| Build and packaging | Maven, jlink, jpackage |
+
+The code is in `src/main/java/com/rigsemble`:
+
+| Package | What it does |
+| --- | --- |
+| `catalog` | The kinds of parts, and their stock |
+| `build` | Compatibility rules, Auto-build, scores and advice |
+| `order`, `checkout`, `payment` | The cart, orders, delivery and payment |
+| `notify` | Confirmation emails |
+| `owner` | The owner's account and session |
+| `storage` | The database |
+| `ui` | The screens, and the 2D and 3D views |
+
+**For the course:** [docs/OOP-GUIDE.md](docs/OOP-GUIDE.md) shows where encapsulation, abstraction, inheritance and polymorphism are in the code, with a class diagram and likely questions. [docs/PART-SOURCES.md](docs/PART-SOURCES.md) lists where the part measurements come from.
+
+## Contents
+
+- [Build from source](#build-from-source)
+- [Where Rigsemble keeps its files](#where-rigsemble-keeps-its-files)
+- [Email](#email)
+- [The owner's side](#the-owners-side)
+- [Adding a real payment gateway](#adding-a-real-payment-gateway)
+- [Known limits](#known-limits)
+- [Licences](#licences)
+
+## Build from source
+
+You need a JDK (Java Development Kit), version 25 or newer, and an internet connection the first time, so Maven can download the libraries. To install a JDK, download Temurin 25 from <https://adoptium.net> (Windows, x64, the `.msi` installer) and run it. Maven does not need to be installed: the project brings its own (`mvnw.cmd`).
+
+```powershell
+git clone https://github.com/AunMohammad254/Rigsemble.git
+cd Rigsemble
+```
+
+### Run it
 
 ```powershell
 .\mvnw.cmd javafx:run
@@ -32,7 +116,15 @@ Open a PowerShell window in the project folder for the commands below (in File E
 
 The first run downloads libraries and takes a few minutes. A window called Rigsemble opens.
 
-## Create Rigsemble.exe
+### Run the tests
+
+```powershell
+.\mvnw.cmd test
+```
+
+This runs the automated tests (over 500): the compatibility rules, the price and power formulas, totals, order states, payment results, email (including encrypted sending to a local test server), the database, the owner's side, the OOP guide, and the whole customer journey through the real screens. They use temporary folders and never touch `%APPDATA%\Rigsemble`. Some tests open short-lived windows. A few lines that start with WARNING come from tests that cause problems on purpose. The end says BUILD SUCCESS when everything passes.
+
+### Create Rigsemble.exe
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\package.ps1
@@ -160,14 +252,6 @@ The rules for an implementation, written in `PaymentGateway.java`, are:
 
 * **Secret keys must not be in the desktop app.** A payment gateway gives you a secret key. Anything inside an installed program can be taken out of it, and whoever has the key can charge or refund money. The same is true for a shared email password. So before real customers use Rigsemble, you need a **small server** that you run: the app asks the server to take the payment and send the email, and only the server holds the keys. The server sits behind the same two interfaces (`PaymentGateway` and `EmailSender`). The mock and an email account on the owner's own computer are fine until then.
 * **"No answer" does not mean "not charged".** With a real gateway, a timeout can happen after the customer was charged. Today the app treats `UNAVAILABLE` as "not charged" and lets the customer edit the order and pay again. With real money that can charge twice, or leave a paid order that the app thinks is unpaid. A real gateway therefore needs a saved **"payment unknown"** state for orders. While an order is in that state, it must not be edited or submitted again. The app has to ask the gateway for the real answer first, using a status check with the order number. That check must also run **at startup**, in case the app crashed while a payment was in progress. Without it, the app can lose track of money.
-
-## Run the tests
-
-```powershell
-.\mvnw.cmd test
-```
-
-This runs the automated tests (over 500): the compatibility rules, the price and power formulas, totals, order states, payment results, email (including encrypted sending to a local test server), the database, the owner's side, the OOP guide, and the whole customer journey through the real screens. They use temporary folders and never touch `%APPDATA%\Rigsemble`. Some tests open short-lived windows. A few lines that start with WARNING come from tests that cause problems on purpose. The end says BUILD SUCCESS when everything passes.
 
 ## Known limits
 
