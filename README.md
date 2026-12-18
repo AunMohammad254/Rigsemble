@@ -7,6 +7,7 @@
 **Build a PC, check that every part fits, see it in 3D and order it, in one desktop app.**
 
 [![Release](https://img.shields.io/github/v/release/AunMohammad254/Rigsemble?color=9184d9)](https://github.com/AunMohammad254/Rigsemble/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2c2850)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2c2850)
 ![Java](https://img.shields.io/badge/Java-25-2c2850)
 ![JavaFX](https://img.shields.io/badge/JavaFX-25-2c2850)
@@ -291,4 +292,4 @@ Also inside the package, because the mail and database libraries need them:
 
 Test-only libraries (JUnit and GreenMail) are not part of the package.
 
-The Rigsemble program itself has no licence file yet. Decide on one before you give it to others.
+Rigsemble's own code is released under the [MIT License](LICENSE). The parts listed above keep their own licences.

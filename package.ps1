@@ -8,7 +8,7 @@
     3. Uses jpackage to create target\dist\Rigsemble, which contains Rigsemble.exe and its own copy of Java.
 
     The whole target\dist\Rigsemble folder is the app. Copy the whole folder, not only the .exe.
-    README.md and email.properties.example are copied into the Rigsemble folder too.
+    README.md, LICENSE and email.properties.example are copied into the Rigsemble folder too.
     Works in Windows PowerShell 5.1 and can be started from any folder:  powershell -File path\to\package.ps1
 
 .PARAMETER FullRuntime
@@ -209,6 +209,7 @@ try {
 
     # The setup guide and the email settings example go in the app folder, so they travel with it.
     Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $appFolder
+    Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $appFolder
     Copy-Item -LiteralPath (Join-Path $root 'email.properties.example') -Destination $appFolder
 
     $exe = Join-Path $appFolder 'Rigsemble.exe'
