@@ -277,7 +277,7 @@ Rigsemble bundles these. The licences below come from the files and project desc
 | Inter (font) | the two files in `src/main/resources/fonts` | SIL Open Font License 1.1, copyright The Inter Project Authors | `src/main/resources/licenses/Inter-LICENSE.txt` |
 | Phosphor Icons | the icons in `src/main/resources/icons` | MIT, copyright 2023 Phosphor Icons | `src/main/resources/licenses/Phosphor-LICENSE.txt` |
 | JavaFX (OpenJFX) | 25.0.5.1 | GNU GPL version 2 with the Classpath Exception | the JavaFX POM (`GPLv2+CE`) |
-| SQLite JDBC (org.xerial) | 3.54.1.0 | Apache License 2.0 | its POM, and `META-INF/maven/org.xerial/sqlite-jdbc/LICENSE` inside the jar (the jar also holds `LICENSE.zentus`, a BSD-style notice for the original driver code) |
+| SQLite JDBC (org.xerial) | 3.55.0.0 | Apache License 2.0 | its POM, and `META-INF/maven/org.xerial/sqlite-jdbc/LICENSE` inside the jar (the jar also holds `LICENSE.zentus`, a BSD-style notice for the original driver code) |
 | Angus Mail | 2.0.5 | Eclipse Public License 2.0, or GNU GPL version 2 with the Classpath Exception | the `SPDX-License-Identifier` line in its POM, and `META-INF/NOTICE.md` inside the jar |
 
 Also inside the package, because the mail and database libraries need them:
