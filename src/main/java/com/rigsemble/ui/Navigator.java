@@ -47,8 +47,10 @@ public final class Navigator {
         if (factory == null) {
             throw new IllegalStateException("No screen registered for " + screen);
         }
-        view.getChildren().setAll(factory.get());
+        Node node = factory.get();
+        // First, because replacing the old screen can send a mouse event, and OwnerWatch must not take it for use of that screen.
         current.set(screen);
+        view.getChildren().setAll(node);
     }
 
     /** The screen on show, or null before the first {@link #show}. */

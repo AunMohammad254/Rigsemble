@@ -1,9 +1,14 @@
 package com.rigsemble.ui;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -160,6 +165,48 @@ class OwnerSignInTest {
             return null;
         });
         shop.waitFor("#field-OWNER_PASSWORD");
+    }
+
+    /** JavaFX says that the mouse left the button while the owner's screen is being replaced. */
+    @Test
+    void signingOutWithTheMouseShowsTheBuilder() throws Exception {
+        shop.signIn();
+        shop.waitFor("#sign-out");
+        FxTest.onFx(() -> {
+            Button signOut = shop.button("#sign-out");
+            mouse(MouseEvent.MOUSE_MOVED, signOut);
+            mouse(MouseEvent.MOUSE_PRESSED, signOut);
+            mouse(MouseEvent.MOUSE_RELEASED, signOut);
+            assertFalse(shop.owner.isSignedIn());
+            assertNull(shop.find("#field-OWNER_PASSWORD"), "not the sign-in screen");
+            assertFalse(shop.text().contains("Signed out after 10 minutes without use"));
+            return null;
+        });
+    }
+
+    @Test
+    void movingTheMouseAfterTenMinutesShowsTheSignInScreen() throws Exception {
+        shop.signIn();
+        shop.waitFor("#sign-out");
+        FxTest.onFx(() -> {
+            Button signOut = shop.button("#sign-out");
+            mouse(MouseEvent.MOUSE_MOVED, signOut);
+            shop.now = shop.now.plus(Duration.ofMinutes(11));
+            mouse(MouseEvent.MOUSE_MOVED, signOut);
+            assertNull(shop.find("#sign-out"));
+            return null;
+        });
+        shop.waitFor("#field-OWNER_PASSWORD");
+        shop.waitForText("Signed out after 10 minutes without use");
+    }
+
+    /** Sent the way the window does it, so that JavaFX knows what the mouse is over. */
+    private void mouse(EventType<MouseEvent> type, Button over) {
+        Point2D at = over.localToScene(over.getWidth() / 2, over.getHeight() / 2);
+        boolean moved = type == MouseEvent.MOUSE_MOVED;
+        SceneHelper.processMouseEvent(shop.scene, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
+                moved ? MouseButton.NONE : MouseButton.PRIMARY, moved ? 0 : 1, false, false, false, false,
+                type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null));
     }
 
     @Test
